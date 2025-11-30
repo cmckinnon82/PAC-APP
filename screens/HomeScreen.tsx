@@ -72,20 +72,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     navigation.navigate("EventDetail", { eventId: String(eventId), eventTitle });
   };
 
-  const hasError = programsError || campsError || eventsError;
-  const isLoading = programsLoading || campsLoading || eventsLoading;
-
-  if (hasError && !isLoading) {
-    return (
-      <ScreenScrollView
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />
-        }
-      >
-        <ErrorState onRetry={onRefresh} />
-      </ScreenScrollView>
-    );
-  }
+  const hasError = programsError && campsError && eventsError;
 
   return (
     <ScreenScrollView
@@ -134,80 +121,92 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         </View>
       </View>
 
-      <View style={styles.section}>
-        <SectionHeader
-          title="Featured Programs"
-          actionLabel="See All"
-          onAction={() => tabNavigation.navigate("ProgramsTab")}
-        />
-        {programsLoading ? (
-          <>
-            <CardSkeleton />
-            <CardSkeleton />
-          </>
-        ) : (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalScroll}
-          >
-            {featuredPrograms.map((program) => (
-              <View key={program.id} style={styles.horizontalCard}>
-                <ProgramCard
-                  program={program}
-                  classes={classes?.filter((c) => c.category1 === program.category1)}
-                  onPress={() => handleProgramPress(program.id, program.name)}
-                />
-              </View>
-            ))}
-          </ScrollView>
-        )}
-      </View>
+      {hasError ? (
+        <ErrorState onRetry={onRefresh} />
+      ) : (
+        <>
+          <View style={styles.section}>
+            <SectionHeader
+              title="Featured Programs"
+              actionLabel="See All"
+              onAction={() => tabNavigation.navigate("ProgramsTab")}
+            />
+            {programsLoading ? (
+              <>
+                <CardSkeleton />
+                <CardSkeleton />
+              </>
+            ) : programsError ? (
+              <ThemedText style={styles.errorText}>Unable to load programs. Pull to refresh.</ThemedText>
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.horizontalScroll}
+              >
+                {featuredPrograms.map((program) => (
+                  <View key={program.id} style={styles.horizontalCard}>
+                    <ProgramCard
+                      program={program}
+                      classes={classes?.filter((c) => c.category1 === program.category1)}
+                      onPress={() => handleProgramPress(program.id, program.name)}
+                    />
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+          </View>
 
-      {featuredCamps.length > 0 ? (
-        <View style={styles.section}>
-          <SectionHeader
-            title="Camps"
-            actionLabel="See All"
-            onAction={() => tabNavigation.navigate("CampsTab")}
-          />
-          {campsLoading ? (
-            <CardSkeleton />
-          ) : (
-            featuredCamps.map((camp) => (
-              <View key={camp.id} style={styles.cardContainer}>
-                <CampCard
-                  camp={camp}
-                  onPress={() => handleCampPress(camp.id, camp.name)}
-                />
-              </View>
-            ))
-          )}
-        </View>
-      ) : null}
-
-      <View style={styles.section}>
-        <SectionHeader
-          title="Upcoming Events"
-          actionLabel="See All"
-          onAction={() => tabNavigation.navigate("EventsTab")}
-        />
-        {eventsLoading ? (
-          <>
-            <CardSkeleton />
-            <CardSkeleton />
-          </>
-        ) : (
-          upcomingEvents.map((event) => (
-            <View key={event.id} style={styles.cardContainer}>
-              <EventCard
-                event={event}
-                onPress={() => handleEventPress(event.id, event.title)}
+          {(featuredCamps.length > 0 || campsLoading) ? (
+            <View style={styles.section}>
+              <SectionHeader
+                title="Camps"
+                actionLabel="See All"
+                onAction={() => tabNavigation.navigate("CampsTab")}
               />
+              {campsLoading ? (
+                <CardSkeleton />
+              ) : campsError ? (
+                <ThemedText style={styles.errorText}>Unable to load camps. Pull to refresh.</ThemedText>
+              ) : (
+                featuredCamps.map((camp) => (
+                  <View key={camp.id} style={styles.cardContainer}>
+                    <CampCard
+                      camp={camp}
+                      onPress={() => handleCampPress(camp.id, camp.name)}
+                    />
+                  </View>
+                ))
+              )}
             </View>
-          ))
-        )}
-      </View>
+          ) : null}
+
+          <View style={styles.section}>
+            <SectionHeader
+              title="Upcoming Events"
+              actionLabel="See All"
+              onAction={() => tabNavigation.navigate("EventsTab")}
+            />
+            {eventsLoading ? (
+              <>
+                <CardSkeleton />
+                <CardSkeleton />
+              </>
+            ) : eventsError ? (
+              <ThemedText style={styles.errorText}>Unable to load events. Pull to refresh.</ThemedText>
+            ) : (
+              upcomingEvents.map((event) => (
+                <View key={event.id} style={styles.cardContainer}>
+                  <EventCard
+                    event={event}
+                    onPress={() => handleEventPress(event.id, event.title)}
+                  />
+                </View>
+              ))
+            )}
+          </View>
+        </>
+      )}
     </ScreenScrollView>
   );
 }
@@ -246,5 +245,10 @@ const styles = StyleSheet.create({
   },
   cardContainer: {
     marginBottom: Spacing.md,
+  },
+  errorText: {
+    textAlign: "center",
+    color: Colors.light.textSecondary,
+    paddingVertical: Spacing.lg,
   },
 });
