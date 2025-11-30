@@ -1,52 +1,232 @@
-import React from "react";
+import React, { useCallback } from "react";
+import { View, StyleSheet, ScrollView, RefreshControl, Dimensions } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Card } from "@/components/Card";
-import { ScreenFlatList } from "@/components/ScreenFlatList";
-import Spacer from "@/components/Spacer";
-import { Spacing } from "@/constants/theme";
+import { useNavigation } from "@react-navigation/native";
 
-type HomeStackParamList = {
-  Home: undefined;
-  Detail: undefined;
-};
+import { ScreenScrollView } from "@/components/ScreenScrollView";
+import { ThemedText } from "@/components/ThemedText";
+import { AnnouncementBar } from "@/components/AnnouncementBar";
+import { ProgramCard } from "@/components/ProgramCard";
+import { CampCard } from "@/components/CampCard";
+import { EventCard } from "@/components/EventCard";
+import { QuickActionButton } from "@/components/QuickActionButton";
+import { SectionHeader } from "@/components/SectionHeader";
+import { CardSkeleton } from "@/components/SkeletonLoader";
+import { ErrorState } from "@/components/ErrorState";
+import { useTheme } from "@/hooks/useTheme";
+import { useAppStore } from "@/stores/appStore";
+import { usePrograms, useCamps, useEvents, useAnnouncements, useJackrabbitClasses } from "@/hooks/useApi";
+import { Spacing } from "@/constants/theme";
+import type { HomeStackParamList } from "@/navigation/HomeStackNavigator";
+import type { MainTabParamList } from "@/navigation/MainTabNavigator";
 
 type HomeScreenProps = {
   navigation: NativeStackNavigationProp<HomeStackParamList, "Home">;
 };
 
-interface CardData {
-  id: string;
-  elevation: number;
-}
-
-const CARD_DATA: CardData[] = [
-  { id: "1", elevation: 1 },
-  { id: "2", elevation: 2 },
-  { id: "3", elevation: 3 },
-  { id: "4", elevation: 1 },
-  { id: "5", elevation: 2 },
-  { id: "6", elevation: 3 },
-  { id: "7", elevation: 1 },
-  { id: "8", elevation: 2 },
-  { id: "9", elevation: 3 },
-];
+const { width } = Dimensions.get("window");
 
 export default function HomeScreen({ navigation }: HomeScreenProps) {
-  const renderItem = ({ item }: { item: CardData }) => (
-    <>
-      <Card
-        elevation={item.elevation}
-        onPress={() => navigation.navigate("Detail")}
-      />
-      <Spacer height={Spacing.lg} />
-    </>
+  const { theme } = useTheme();
+  const tabNavigation = useNavigation<any>();
+  const setLeoOpen = useAppStore((state) => state.setLeoOpen);
+  const dismissedAnnouncements = useAppStore((state) => state.dismissedAnnouncements);
+  
+  const { data: programs, isLoading: programsLoading, refetch: refetchPrograms, error: programsError } = usePrograms();
+  const { data: camps, isLoading: campsLoading, refetch: refetchCamps, error: campsError } = useCamps();
+  const { data: events, isLoading: eventsLoading, refetch: refetchEvents, error: eventsError } = useEvents();
+  const { data: announcements, refetch: refetchAnnouncements } = useAnnouncements();
+  const { data: classes } = useJackrabbitClasses();
+
+  const [refreshing, setRefreshing] = React.useState(false);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await Promise.all([
+      refetchPrograms(),
+      refetchCamps(),
+      refetchEvents(),
+      refetchAnnouncements(),
+    ]);
+    setRefreshing(false);
+  }, []);
+
+  const activeAnnouncements = announcements?.filter(
+    (a) => !dismissedAnnouncements.includes(a.id)
   );
 
+  const featuredPrograms = programs?.slice(0, 3) || [];
+  const upcomingEvents = events?.slice(0, 3) || [];
+  const featuredCamps = camps?.slice(0, 2) || [];
+
+  const handleProgramPress = (programId: string, programName: string) => {
+    navigation.navigate("ProgramDetail", { programId, programName });
+  };
+
+  const handleCampPress = (campId: string, campName: string) => {
+    navigation.navigate("CampDetail", { campId, campName });
+  };
+
+  const handleEventPress = (eventId: string, eventTitle: string) => {
+    navigation.navigate("EventDetail", { eventId, eventTitle });
+  };
+
+  const hasError = programsError || campsError || eventsError;
+  const isLoading = programsLoading || campsLoading || eventsLoading;
+
+  if (hasError && !isLoading) {
+    return (
+      <ScreenScrollView
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />
+        }
+      >
+        <ErrorState onRetry={onRefresh} />
+      </ScreenScrollView>
+    );
+  }
+
   return (
-    <ScreenFlatList
-      data={CARD_DATA}
-      renderItem={renderItem}
-      keyExtractor={(item) => item.id}
-    />
+    <ScreenScrollView
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />
+      }
+    >
+      {activeAnnouncements?.map((announcement) => (
+        <View key={announcement.id} style={styles.announcementContainer}>
+          <AnnouncementBar announcement={announcement} />
+        </View>
+      ))}
+
+      <View style={styles.quickActions}>
+        <View style={styles.quickActionsRow}>
+          <QuickActionButton
+            icon="grid"
+            label="Find Classes"
+            onPress={() => tabNavigation.navigate("ProgramsTab")}
+          />
+          <QuickActionButton
+            icon="sun"
+            label="View Camps"
+            onPress={() => tabNavigation.navigate("CampsTab")}
+          />
+        </View>
+        <View style={styles.quickActionsRow}>
+          <QuickActionButton
+            icon="phone"
+            label="Contact Us"
+            onPress={() => tabNavigation.navigate("MoreTab", { screen: "Contact" })}
+          />
+          <QuickActionButton
+            icon="message-circle"
+            label="Chat with LEO"
+            onPress={() => setLeoOpen(true)}
+          />
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <SectionHeader
+          title="Featured Programs"
+          actionLabel="See All"
+          onAction={() => tabNavigation.navigate("ProgramsTab")}
+        />
+        {programsLoading ? (
+          <>
+            <CardSkeleton />
+            <CardSkeleton />
+          </>
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.horizontalScroll}
+          >
+            {featuredPrograms.map((program) => (
+              <View key={program.id} style={styles.horizontalCard}>
+                <ProgramCard
+                  program={program}
+                  classes={classes?.filter((c) => c.category1 === program.category1)}
+                  onPress={() => handleProgramPress(program.id, program.name)}
+                />
+              </View>
+            ))}
+          </ScrollView>
+        )}
+      </View>
+
+      {featuredCamps.length > 0 ? (
+        <View style={styles.section}>
+          <SectionHeader
+            title="Camps"
+            actionLabel="See All"
+            onAction={() => tabNavigation.navigate("CampsTab")}
+          />
+          {campsLoading ? (
+            <CardSkeleton />
+          ) : (
+            featuredCamps.map((camp) => (
+              <View key={camp.id} style={styles.cardContainer}>
+                <CampCard
+                  camp={camp}
+                  onPress={() => handleCampPress(camp.id, camp.name)}
+                />
+              </View>
+            ))
+          )}
+        </View>
+      ) : null}
+
+      <View style={styles.section}>
+        <SectionHeader
+          title="Upcoming Events"
+          actionLabel="See All"
+          onAction={() => tabNavigation.navigate("EventsTab")}
+        />
+        {eventsLoading ? (
+          <>
+            <CardSkeleton />
+            <CardSkeleton />
+          </>
+        ) : (
+          upcomingEvents.map((event) => (
+            <View key={event.id} style={styles.cardContainer}>
+              <EventCard
+                event={event}
+                onPress={() => handleEventPress(event.id, event.title)}
+              />
+            </View>
+          ))
+        )}
+      </View>
+    </ScreenScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  announcementContainer: {
+    marginBottom: Spacing.lg,
+  },
+  quickActions: {
+    marginBottom: Spacing.xl,
+    gap: Spacing.md,
+  },
+  quickActionsRow: {
+    flexDirection: "row",
+    gap: Spacing.md,
+  },
+  section: {
+    marginBottom: Spacing.xl,
+  },
+  horizontalScroll: {
+    marginHorizontal: -Spacing.xl,
+    paddingHorizontal: Spacing.xl,
+  },
+  horizontalCard: {
+    width: width * 0.75,
+    marginRight: Spacing.md,
+  },
+  cardContainer: {
+    marginBottom: Spacing.md,
+  },
+});

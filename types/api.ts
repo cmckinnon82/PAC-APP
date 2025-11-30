@@ -1,0 +1,138 @@
+export interface Program {
+  id: string;
+  name: string;
+  description: string;
+  category1: string;
+  category2?: string;
+  ageRange: string;
+  imageUrl?: string;
+  slug: string;
+}
+
+export interface MeetingDays {
+  mon: boolean;
+  tue: boolean;
+  wed: boolean;
+  thu: boolean;
+  fri: boolean;
+  sat: boolean;
+  sun: boolean;
+}
+
+export interface ClassOpenings {
+  calculated_openings: number;
+  days: string[];
+}
+
+export interface ClassTuition {
+  fee: number;
+  days: string;
+}
+
+export interface JackrabbitClass {
+  id: string;
+  name: string;
+  category1: string;
+  category2?: string;
+  start_date: string;
+  end_date: string;
+  start_time: string;
+  end_time: string;
+  meeting_days: MeetingDays;
+  openings: ClassOpenings;
+  tuition: ClassTuition;
+  online_reg_link: string;
+}
+
+export interface Camp {
+  id: string;
+  name: string;
+  description: string;
+  imageUrl?: string;
+  sessions: CampSession[];
+  category: string;
+  ageRange: string;
+}
+
+export interface CampSession {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  days: string[];
+  price: number;
+  multiDayPrice?: number;
+  availability: number;
+  online_reg_link: string;
+}
+
+export interface Event {
+  id: string;
+  title: string;
+  description: string;
+  startDate: string;
+  endDate?: string;
+  isAllDay: boolean;
+  category: string;
+  location?: string;
+}
+
+export interface FAQ {
+  id: string;
+  question: string;
+  answer: string;
+  category: string;
+  programIds?: string[];
+}
+
+export interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  timestamp: number;
+}
+
+export interface Announcement {
+  id: string;
+  title: string;
+  message: string;
+  type: "info" | "warning" | "urgent";
+  expiresAt?: string;
+}
+
+export interface Promotion {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl?: string;
+  link?: string;
+}
+
+export interface WelcomeData {
+  studentName: string;
+  schedules: StudentSchedule[];
+  paperworkLinks: PaperworkLink[];
+  lineUpInfo: string;
+}
+
+export interface StudentSchedule {
+  className: string;
+  day: string;
+  time: string;
+  instructor: string;
+  location: string;
+}
+
+export interface PaperworkLink {
+  title: string;
+  url: string;
+  completed: boolean;
+}
+
+export interface ContactFormData {
+  inquiryType: string;
+  name: string;
+  email: string;
+  phone?: string;
+  message: string;
+}

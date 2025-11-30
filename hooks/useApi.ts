@@ -1,0 +1,52 @@
+import { useQuery } from "@tanstack/react-query";
+import { apiClient } from "@/services/api";
+
+export function usePrograms() {
+  return useQuery({
+    queryKey: ["programs"],
+    queryFn: () => apiClient.getPrograms(),
+  });
+}
+
+export function useJackrabbitClasses() {
+  return useQuery({
+    queryKey: ["jackrabbitClasses"],
+    queryFn: () => apiClient.getJackrabbitClasses(),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useCamps() {
+  return useQuery({
+    queryKey: ["camps"],
+    queryFn: () => apiClient.getCamps(),
+  });
+}
+
+export function useEvents() {
+  return useQuery({
+    queryKey: ["events"],
+    queryFn: () => apiClient.getEvents(),
+  });
+}
+
+export function useFaqs() {
+  return useQuery({
+    queryKey: ["faqs"],
+    queryFn: () => apiClient.getFaqs(),
+  });
+}
+
+export function useAnnouncements() {
+  return useQuery({
+    queryKey: ["announcements"],
+    queryFn: () => apiClient.getAnnouncements(),
+  });
+}
+
+export function usePromotions() {
+  return useQuery({
+    queryKey: ["promotions"],
+    queryFn: () => apiClient.getPromotions(),
+  });
+}

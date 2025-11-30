@@ -1,0 +1,50 @@
+import React from "react";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import MoreScreen from "@/screens/MoreScreen";
+import FAQScreen from "@/screens/FAQScreen";
+import ContactScreen from "@/screens/ContactScreen";
+import { useTheme } from "@/hooks/useTheme";
+import { getCommonScreenOptions } from "@/navigation/screenOptions";
+
+export type MoreStackParamList = {
+  More: undefined;
+  FAQ: undefined;
+  Contact: undefined;
+};
+
+const Stack = createNativeStackNavigator<MoreStackParamList>();
+
+export default function MoreStackNavigator() {
+  const { theme, isDark } = useTheme();
+
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        ...getCommonScreenOptions({ theme, isDark }),
+      }}
+    >
+      <Stack.Screen
+        name="More"
+        component={MoreScreen}
+        options={{
+          headerTitle: "More",
+        }}
+      />
+      <Stack.Screen
+        name="FAQ"
+        component={FAQScreen}
+        options={{
+          headerTitle: "FAQs",
+        }}
+      />
+      <Stack.Screen
+        name="Contact"
+        component={ContactScreen}
+        options={{
+          headerTitle: "Contact Us",
+          presentation: "modal",
+        }}
+      />
+    </Stack.Navigator>
+  );
+}

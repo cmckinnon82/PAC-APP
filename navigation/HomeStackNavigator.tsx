@@ -1,14 +1,18 @@
 import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import HomeScreen from "@/screens/HomeScreen";
-import DetailScreen from "@/screens/DetailScreen";
+import ProgramDetailScreen from "@/screens/ProgramDetailScreen";
+import CampDetailScreen from "@/screens/CampDetailScreen";
+import EventDetailScreen from "@/screens/EventDetailScreen";
 import { HeaderTitle } from "@/components/HeaderTitle";
 import { useTheme } from "@/hooks/useTheme";
 import { getCommonScreenOptions } from "@/navigation/screenOptions";
 
 export type HomeStackParamList = {
   Home: undefined;
-  Detail: undefined;
+  ProgramDetail: { programId: string; programName: string };
+  CampDetail: { campId: string; campName: string };
+  EventDetail: { eventId: string; eventTitle: string };
 };
 
 const Stack = createNativeStackNavigator<HomeStackParamList>();
@@ -26,13 +30,32 @@ export default function HomeStackNavigator() {
         name="Home"
         component={HomeScreen}
         options={{
-          headerTitle: () => <HeaderTitle title="My App" />,
+          headerTitle: () => <HeaderTitle title="Pioneer Athletic" />,
         }}
       />
       <Stack.Screen
-        name="Detail"
-        component={DetailScreen}
-        options={{ headerTitle: "Detail" }}
+        name="ProgramDetail"
+        component={ProgramDetailScreen}
+        options={({ route }) => ({
+          headerTitle: route.params.programName,
+          headerTransparent: true,
+        })}
+      />
+      <Stack.Screen
+        name="CampDetail"
+        component={CampDetailScreen}
+        options={({ route }) => ({
+          headerTitle: route.params.campName,
+          headerTransparent: true,
+        })}
+      />
+      <Stack.Screen
+        name="EventDetail"
+        component={EventDetailScreen}
+        options={({ route }) => ({
+          headerTitle: route.params.eventTitle,
+          headerTransparent: true,
+        })}
       />
     </Stack.Navigator>
   );

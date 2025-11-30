@@ -1,0 +1,329 @@
+import React, { useMemo } from "react";
+import { View, StyleSheet, ImageBackground, Pressable, Linking, Platform } from "react-native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { RouteProp } from "@react-navigation/native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Feather } from "@expo/vector-icons";
+import * as WebBrowser from "expo-web-browser";
+
+import { ScreenScrollView } from "@/components/ScreenScrollView";
+import { ThemedText } from "@/components/ThemedText";
+import { Card } from "@/components/Card";
+import { Badge } from "@/components/Badge";
+import { Button } from "@/components/Button";
+import { CardSkeleton } from "@/components/SkeletonLoader";
+import { ErrorState } from "@/components/ErrorState";
+import { useTheme } from "@/hooks/useTheme";
+import { usePrograms, useJackrabbitClasses } from "@/hooks/useApi";
+import { Spacing, BorderRadius } from "@/constants/theme";
+import type { ProgramsStackParamList } from "@/navigation/ProgramsStackNavigator";
+
+type ProgramDetailScreenProps = {
+  navigation: NativeStackNavigationProp<ProgramsStackParamList, "ProgramDetail">;
+  route: RouteProp<ProgramsStackParamList, "ProgramDetail">;
+};
+
+export default function ProgramDetailScreen({ navigation, route }: ProgramDetailScreenProps) {
+  const { theme, isDark } = useTheme();
+  const { programId } = route.params;
+
+  const { data: programs, isLoading: programsLoading, error: programsError, refetch } = usePrograms();
+  const { data: allClasses, isLoading: classesLoading } = useJackrabbitClasses();
+
+  const program = useMemo(() => {
+    return programs?.find((p) => p.id === programId);
+  }, [programs, programId]);
+
+  const classes = useMemo(() => {
+    if (!allClasses || !program) return [];
+    return allClasses.filter(
+      (c) =>
+        c.category1.toLowerCase() === program.category1.toLowerCase() ||
+        c.name.toLowerCase().includes(program.name.toLowerCase())
+    );
+  }, [allClasses, program]);
+
+  const handleRegister = async (registrationLink: string) => {
+    try {
+      if (Platform.OS === "web") {
+        Linking.openURL(registrationLink);
+      } else {
+        await WebBrowser.openBrowserAsync(registrationLink);
+      }
+    } catch (error) {
+      console.error("Failed to open registration link:", error);
+    }
+  };
+
+  const formatMeetingDays = (meetingDays: any) => {
+    const days = [];
+    if (meetingDays.mon) days.push("Mon");
+    if (meetingDays.tue) days.push("Tue");
+    if (meetingDays.wed) days.push("Wed");
+    if (meetingDays.thu) days.push("Thu");
+    if (meetingDays.fri) days.push("Fri");
+    if (meetingDays.sat) days.push("Sat");
+    if (meetingDays.sun) days.push("Sun");
+    return days.join(", ");
+  };
+
+  if (programsError) {
+    return (
+      <ScreenScrollView>
+        <ErrorState onRetry={refetch} />
+      </ScreenScrollView>
+    );
+  }
+
+  if (programsLoading || !program) {
+    return (
+      <ScreenScrollView>
+        <View style={styles.heroSkeleton}>
+          <CardSkeleton />
+        </View>
+        <CardSkeleton />
+        <CardSkeleton />
+      </ScreenScrollView>
+    );
+  }
+
+  return (
+    <ScreenScrollView contentContainerStyle={styles.container}>
+      <View style={styles.heroContainer}>
+        <ImageBackground
+          source={{ uri: program.imageUrl || `https://picsum.photos/seed/${program.id}/800/400` }}
+          style={styles.hero}
+          imageStyle={styles.heroImage}
+        >
+          <LinearGradient
+            colors={["transparent", "rgba(0,0,0,0.8)"]}
+            style={styles.heroGradient}
+          >
+            <View style={styles.heroBadges}>
+              <Badge label={program.category1} variant="primary" />
+              {program.category2 ? <Badge label={program.category2} variant="default" /> : null}
+            </View>
+            <ThemedText type="h1" style={styles.heroTitle}>
+              {program.name}
+            </ThemedText>
+            <ThemedText style={styles.heroSubtitle}>
+              Ages {program.ageRange}
+            </ThemedText>
+          </LinearGradient>
+        </ImageBackground>
+      </View>
+
+      <View style={styles.section}>
+        <ThemedText type="h3" style={styles.sectionTitle}>
+          About This Program
+        </ThemedText>
+        <ThemedText style={styles.description}>
+          {program.description || "Join us for this exciting program designed to help athletes develop their skills in a fun and supportive environment. Our experienced coaches provide personalized instruction for all skill levels."}
+        </ThemedText>
+      </View>
+
+      <View style={styles.section}>
+        <ThemedText type="h3" style={styles.sectionTitle}>
+          Available Classes
+        </ThemedText>
+        {classesLoading ? (
+          <>
+            <CardSkeleton />
+            <CardSkeleton />
+          </>
+        ) : classes.length > 0 ? (
+          classes.map((classItem) => (
+            <Card key={classItem.id} style={styles.classCard}>
+              <View style={styles.classHeader}>
+                <View style={styles.classInfo}>
+                  <ThemedText type="h4">{classItem.name}</ThemedText>
+                  <View style={styles.classMeta}>
+                    <View style={styles.metaRow}>
+                      <Feather name="calendar" size={14} color={theme.textSecondary} />
+                      <ThemedText secondary style={styles.metaText}>
+                        {formatMeetingDays(classItem.meeting_days)}
+                      </ThemedText>
+                    </View>
+                    <View style={styles.metaRow}>
+                      <Feather name="clock" size={14} color={theme.textSecondary} />
+                      <ThemedText secondary style={styles.metaText}>
+                        {classItem.start_time} - {classItem.end_time}
+                      </ThemedText>
+                    </View>
+                  </View>
+                </View>
+                <Badge
+                  label={
+                    classItem.openings.calculated_openings > 0
+                      ? `${classItem.openings.calculated_openings} spots`
+                      : "Waitlist"
+                  }
+                  variant={classItem.openings.calculated_openings > 0 ? "success" : "warning"}
+                />
+              </View>
+              <View style={styles.classFooter}>
+                <View style={styles.priceContainer}>
+                  <ThemedText type="h3" style={{ color: theme.primary }}>
+                    ${classItem.tuition.fee}
+                  </ThemedText>
+                  <ThemedText secondary style={styles.priceNote}>
+                    /month
+                  </ThemedText>
+                </View>
+                <Pressable
+                  onPress={() => handleRegister(classItem.online_reg_link)}
+                  style={({ pressed }) => [
+                    styles.registerButton,
+                    { backgroundColor: theme.primary, opacity: pressed ? 0.8 : 1 },
+                  ]}
+                  accessibilityLabel="Register for class"
+                  accessibilityRole="button"
+                >
+                  <ThemedText style={styles.registerButtonText}>Register</ThemedText>
+                </Pressable>
+              </View>
+            </Card>
+          ))
+        ) : (
+          <Card>
+            <View style={styles.noClassesContainer}>
+              <Feather name="calendar" size={24} color={theme.textSecondary} />
+              <ThemedText secondary style={styles.noClassesText}>
+                No classes currently available. Check back soon or contact us for more information.
+              </ThemedText>
+            </View>
+          </Card>
+        )}
+      </View>
+
+      <View style={styles.infoSection}>
+        <Card>
+          <View style={styles.infoRow}>
+            <Feather name="info" size={20} color={theme.primary} />
+            <ThemedText style={styles.infoText}>
+              Family discounts available! Contact us for multi-child pricing.
+            </ThemedText>
+          </View>
+        </Card>
+      </View>
+    </ScreenScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    paddingTop: 0,
+  },
+  heroContainer: {
+    marginHorizontal: -Spacing.xl,
+    marginTop: -Spacing.xl,
+    marginBottom: Spacing.xl,
+  },
+  hero: {
+    height: 280,
+    justifyContent: "flex-end",
+  },
+  heroImage: {
+    resizeMode: "cover",
+  },
+  heroGradient: {
+    padding: Spacing.xl,
+    paddingTop: 100,
+  },
+  heroBadges: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
+  },
+  heroTitle: {
+    color: "#FFFFFF",
+    marginBottom: Spacing.xs,
+  },
+  heroSubtitle: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 16,
+  },
+  heroSkeleton: {
+    height: 240,
+    marginBottom: Spacing.xl,
+  },
+  section: {
+    marginBottom: Spacing.xl,
+  },
+  sectionTitle: {
+    marginBottom: Spacing.lg,
+  },
+  description: {
+    lineHeight: 24,
+  },
+  classCard: {
+    marginBottom: Spacing.md,
+  },
+  classHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: Spacing.lg,
+  },
+  classInfo: {
+    flex: 1,
+    marginRight: Spacing.md,
+  },
+  classMeta: {
+    marginTop: Spacing.sm,
+    gap: Spacing.xs,
+  },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
+  metaText: {
+    fontSize: 13,
+  },
+  classFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingTop: Spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(128,128,128,0.1)",
+  },
+  priceContainer: {
+    flexDirection: "row",
+    alignItems: "baseline",
+  },
+  priceNote: {
+    fontSize: 14,
+    marginLeft: Spacing.xs,
+  },
+  registerButton: {
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.sm,
+  },
+  registerButtonText: {
+    color: "#FFFFFF",
+    fontWeight: "600",
+  },
+  noClassesContainer: {
+    alignItems: "center",
+    gap: Spacing.md,
+    paddingVertical: Spacing.md,
+  },
+  noClassesText: {
+    textAlign: "center",
+  },
+  infoSection: {
+    marginBottom: Spacing.xl,
+  },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+  },
+  infoText: {
+    flex: 1,
+    fontSize: 14,
+  },
+});

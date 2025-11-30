@@ -4,12 +4,18 @@ import { Feather } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { Platform, StyleSheet } from "react-native";
 import HomeStackNavigator from "@/navigation/HomeStackNavigator";
-import ProfileStackNavigator from "@/navigation/ProfileStackNavigator";
+import ProgramsStackNavigator from "@/navigation/ProgramsStackNavigator";
+import CampsStackNavigator from "@/navigation/CampsStackNavigator";
+import EventsStackNavigator from "@/navigation/EventsStackNavigator";
+import MoreStackNavigator from "@/navigation/MoreStackNavigator";
 import { useTheme } from "@/hooks/useTheme";
 
 export type MainTabParamList = {
   HomeTab: undefined;
-  ProfileTab: undefined;
+  ProgramsTab: undefined;
+  CampsTab: undefined;
+  EventsTab: undefined;
+  MoreTab: undefined;
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -29,7 +35,8 @@ export default function MainTabNavigator() {
             ios: "transparent",
             android: theme.backgroundRoot,
           }),
-          borderTopWidth: 0,
+          borderTopWidth: isDark ? 1 : 0,
+          borderTopColor: theme.border,
           elevation: 0,
         },
         tabBarBackground: () =>
@@ -54,12 +61,42 @@ export default function MainTabNavigator() {
         }}
       />
       <Tab.Screen
-        name="ProfileTab"
-        component={ProfileStackNavigator}
+        name="ProgramsTab"
+        component={ProgramsStackNavigator}
         options={{
-          title: "Profile",
+          title: "Programs",
           tabBarIcon: ({ color, size }) => (
-            <Feather name="user" size={size} color={color} />
+            <Feather name="grid" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="CampsTab"
+        component={CampsStackNavigator}
+        options={{
+          title: "Camps",
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="sun" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="EventsTab"
+        component={EventsStackNavigator}
+        options={{
+          title: "Events",
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="calendar" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="MoreTab"
+        component={MoreStackNavigator}
+        options={{
+          title: "More",
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="menu" size={size} color={color} />
           ),
         }}
       />

@@ -1,0 +1,147 @@
+import { API_BASE_URL, API_ENDPOINTS } from "@/constants/api";
+import type {
+  Program,
+  JackrabbitClass,
+  Camp,
+  Event,
+  FAQ,
+  Announcement,
+  Promotion,
+  WelcomeData,
+  ContactFormData,
+} from "@/types/api";
+
+class ApiClient {
+  private baseUrl: string;
+
+  constructor(baseUrl: string) {
+    this.baseUrl = baseUrl;
+  }
+
+  private async fetch<T>(endpoint: string, options?: RequestInit): Promise<T> {
+    const url = `${this.baseUrl}${endpoint}`;
+    
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          ...options?.headers,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`API Error: ${response.status} ${response.statusText}`);
+      }
+
+      return response.json();
+    } catch (error) {
+      if (error instanceof Error) {
+        throw error;
+      }
+      throw new Error("Network error occurred");
+    }
+  }
+
+  async getPrograms(): Promise<Program[]> {
+    return this.fetch<Program[]>(API_ENDPOINTS.programs);
+  }
+
+  async getProgramDetail(id: string): Promise<Program> {
+    return this.fetch<Program>(API_ENDPOINTS.programDetail(id));
+  }
+
+  async getJackrabbitClasses(): Promise<JackrabbitClass[]> {
+    return this.fetch<JackrabbitClass[]>(API_ENDPOINTS.jackrabbitClasses);
+  }
+
+  async getCamps(): Promise<Camp[]> {
+    return this.fetch<Camp[]>(API_ENDPOINTS.camps);
+  }
+
+  async getEvents(): Promise<Event[]> {
+    return this.fetch<Event[]>(API_ENDPOINTS.events);
+  }
+
+  async getFaqs(): Promise<FAQ[]> {
+    return this.fetch<FAQ[]>(API_ENDPOINTS.faqs);
+  }
+
+  async getAnnouncements(): Promise<Announcement[]> {
+    return this.fetch<Announcement[]>(API_ENDPOINTS.announcements);
+  }
+
+  async getPromotions(): Promise<Promotion[]> {
+    return this.fetch<Promotion[]>(API_ENDPOINTS.promotions);
+  }
+
+  async getWelcomeData(token: string): Promise<WelcomeData> {
+    return this.fetch<WelcomeData>(API_ENDPOINTS.welcome(token));
+  }
+
+  async submitContactForm(data: ContactFormData): Promise<{ success: boolean }> {
+    return this.fetch<{ success: boolean }>(API_ENDPOINTS.contacts, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async sendChatMessage(
+    message: string,
+    history: { role: string; content: string }[],
+    onChunk: (chunk: string) => void
+  ): Promise<void> {
+    const url = `${this.baseUrl}${API_ENDPOINTS.chat}`;
+    
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ message, history }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Chat API Error: ${response.status}`);
+      }
+
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error("No response body");
+      }
+
+      const decoder = new TextDecoder();
+      
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        
+        const chunk = decoder.decode(value, { stream: true });
+        const lines = chunk.split("\n");
+        
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            const data = line.slice(6);
+            if (data === "[DONE]") continue;
+            
+            try {
+              const parsed = JSON.parse(data);
+              if (parsed.content) {
+                onChunk(parsed.content);
+              }
+            } catch {
+              if (data.trim()) {
+                onChunk(data);
+              }
+            }
+          }
+        }
+      }
+    } catch (error) {
+      throw error;
+    }
+  }
+}
+
+export const apiClient = new ApiClient(API_BASE_URL);

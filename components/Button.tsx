@@ -1,5 +1,5 @@
 import React, { ReactNode } from "react";
-import { StyleSheet, Pressable, ViewStyle, StyleProp } from "react-native";
+import { StyleSheet, Pressable, ViewStyle, StyleProp, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -16,6 +16,7 @@ interface ButtonProps {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   disabled?: boolean;
+  variant?: "primary" | "secondary" | "ghost";
 }
 
 const springConfig: WithSpringConfig = {
@@ -33,8 +34,9 @@ export function Button({
   children,
   style,
   disabled = false,
+  variant = "primary",
 }: ButtonProps) {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -53,6 +55,35 @@ export function Button({
     }
   };
 
+  const getButtonStyle = () => {
+    switch (variant) {
+      case "secondary":
+        return {
+          backgroundColor: "transparent",
+          borderWidth: 1.5,
+          borderColor: theme.primary,
+        };
+      case "ghost":
+        return {
+          backgroundColor: "transparent",
+        };
+      default:
+        return {
+          backgroundColor: theme.primary,
+        };
+    }
+  };
+
+  const getTextColor = () => {
+    switch (variant) {
+      case "secondary":
+      case "ghost":
+        return theme.primary;
+      default:
+        return theme.buttonText;
+    }
+  };
+
   return (
     <AnimatedPressable
       onPress={disabled ? undefined : onPress}
@@ -61,20 +92,26 @@ export function Button({
       disabled={disabled}
       style={[
         styles.button,
+        getButtonStyle(),
         {
-          backgroundColor: theme.link,
           opacity: disabled ? 0.5 : 1,
         },
         style,
         animatedStyle,
       ]}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
     >
-      <ThemedText
-        type="body"
-        style={[styles.buttonText, { color: theme.buttonText }]}
-      >
-        {children}
-      </ThemedText>
+      {typeof children === "string" ? (
+        <ThemedText
+          type="button"
+          style={[styles.buttonText, { color: getTextColor() }]}
+        >
+          {children}
+        </ThemedText>
+      ) : (
+        <View style={styles.childrenContainer}>{children}</View>
+      )}
     </AnimatedPressable>
   );
 }
@@ -82,11 +119,17 @@ export function Button({
 const styles = StyleSheet.create({
   button: {
     height: Spacing.buttonHeight,
-    borderRadius: BorderRadius.full,
+    borderRadius: BorderRadius.sm,
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: Spacing.xl,
   },
   buttonText: {
     fontWeight: "600",
+  },
+  childrenContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
