@@ -2,6 +2,7 @@ import React, { useCallback } from "react";
 import { View, StyleSheet, ScrollView, RefreshControl, Dimensions } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
+import { Image } from "expo-image";
 
 import { ScreenScrollView } from "@/components/ScreenScrollView";
 import { ThemedText } from "@/components/ThemedText";
@@ -16,7 +17,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { useTheme } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/appStore";
 import { usePrograms, useCamps, useEvents, useAnnouncements, useJackrabbitClasses } from "@/hooks/useApi";
-import { Spacing } from "@/constants/theme";
+import { Spacing, Colors } from "@/constants/theme";
 import type { HomeStackParamList } from "@/navigation/HomeStackNavigator";
 import type { MainTabParamList } from "@/navigation/MainTabNavigator";
 
@@ -92,6 +93,14 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />
       }
     >
+      <View style={styles.heroBanner}>
+        <Image
+          source={require("@/assets/images/pac-logo.png")}
+          style={styles.heroLogo}
+          contentFit="contain"
+        />
+      </View>
+
       {activeAnnouncements?.map((announcement) => (
         <View key={announcement.id} style={styles.announcementContainer}>
           <AnnouncementBar announcement={announcement} />
@@ -204,6 +213,15 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 }
 
 const styles = StyleSheet.create({
+  heroBanner: {
+    alignItems: "center",
+    marginBottom: Spacing.xl,
+    marginTop: Spacing.md,
+  },
+  heroLogo: {
+    width: width * 0.5,
+    height: 80,
+  },
   announcementContainer: {
     marginBottom: Spacing.lg,
   },
