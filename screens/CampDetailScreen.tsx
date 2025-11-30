@@ -29,7 +29,7 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
   const { data: camps, isLoading, error, refetch } = useCamps();
 
   const camp = useMemo(() => {
-    return camps?.find((c) => c.id === campId);
+    return camps?.find((c) => String(c.id) === String(campId));
   }, [camps, campId]);
 
   const handleRegister = async (registrationLink: string) => {

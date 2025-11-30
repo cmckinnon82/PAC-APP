@@ -31,7 +31,7 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
   const { data: allClasses, isLoading: classesLoading } = useJackrabbitClasses();
 
   const program = useMemo(() => {
-    return programs?.find((p) => p.id === programId);
+    return programs?.find((p) => String(p.id) === String(programId));
   }, [programs, programId]);
 
   const classes = useMemo(() => {
