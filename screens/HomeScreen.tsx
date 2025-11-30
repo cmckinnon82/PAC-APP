@@ -59,16 +59,16 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   const upcomingEvents = events?.slice(0, 3) || [];
   const featuredCamps = camps?.slice(0, 2) || [];
 
-  const handleProgramPress = (programId: string, programName: string) => {
-    navigation.navigate("ProgramDetail", { programId, programName });
+  const handleProgramPress = (programId: string | number, programName: string) => {
+    navigation.navigate("ProgramDetail", { programId: String(programId), programName });
   };
 
-  const handleCampPress = (campId: string, campName: string) => {
-    navigation.navigate("CampDetail", { campId, campName });
+  const handleCampPress = (campId: string | number, campName: string) => {
+    navigation.navigate("CampDetail", { campId: String(campId), campName });
   };
 
-  const handleEventPress = (eventId: string, eventTitle: string) => {
-    navigation.navigate("EventDetail", { eventId, eventTitle });
+  const handleEventPress = (eventId: string | number, eventTitle: string) => {
+    navigation.navigate("EventDetail", { eventId: String(eventId), eventTitle });
   };
 
   const hasError = programsError || campsError || eventsError;

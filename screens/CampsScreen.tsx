@@ -41,8 +41,8 @@ export default function CampsScreen({ navigation }: CampsScreenProps) {
     );
   }, [camps, selectedCategory]);
 
-  const handleCampPress = (campId: string, campName: string) => {
-    navigation.navigate("CampDetail", { campId, campName });
+  const handleCampPress = (campId: string | number, campName: string) => {
+    navigation.navigate("CampDetail", { campId: String(campId), campName });
   };
 
   const resetFilters = () => {
@@ -106,7 +106,7 @@ export default function CampsScreen({ navigation }: CampsScreenProps) {
     <ScreenFlatList
       data={filteredCamps}
       renderItem={renderItem}
-      keyExtractor={(item) => item.id}
+      keyExtractor={(item) => String(item.id)}
       ListHeaderComponent={renderHeader}
       ListEmptyComponent={
         <EmptyState

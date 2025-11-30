@@ -44,8 +44,8 @@ export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
     );
   }, [programs, selectedCategory]);
 
-  const handleProgramPress = (programId: string, programName: string) => {
-    navigation.navigate("ProgramDetail", { programId, programName });
+  const handleProgramPress = (programId: string | number, programName: string) => {
+    navigation.navigate("ProgramDetail", { programId: String(programId), programName });
   };
 
   const resetFilters = () => {
@@ -110,7 +110,7 @@ export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
     <ScreenFlatList
       data={filteredPrograms}
       renderItem={renderItem}
-      keyExtractor={(item) => item.id}
+      keyExtractor={(item) => String(item.id)}
       ListHeaderComponent={renderHeader}
       ListEmptyComponent={
         <EmptyState
