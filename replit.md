@@ -1,7 +1,7 @@
 # Pioneer Athletic Center Mobile App
 
 ## Overview
-A cross-platform mobile application for Pioneer Athletic Center built with Expo React Native. The app provides program browsing, camp registration, event calendars, LEO AI chatbot integration, and comprehensive phase 2 features including favorites, offline caching, push notifications, parent portal, and payment integration.
+A cross-platform mobile application for Pioneer Athletic Center built with Expo React Native. The app provides program browsing, camp registration, event calendars, LEO AI chatbot integration, and comprehensive phase 2 features including favorites, offline caching, push notifications, and parent portal. Payments are handled through the external Jackrabbit parent portal.
 
 ## Architecture
 
@@ -21,11 +21,11 @@ A cross-platform mobile application for Pioneer Athletic Center built with Expo 
 │   ├── Card.tsx
 │   ├── ErrorBoundary.tsx
 │   ├── FavoriteButton.tsx
+│   ├── HeaderTitle.tsx
 │   ├── LeoFAB.tsx
 │   ├── LeoChatModal.tsx
 │   ├── MenuListItem.tsx
 │   ├── OfflineBanner.tsx
-│   ├── PaymentCard.tsx
 │   ├── ProgramCard.tsx
 │   ├── CampCard.tsx
 │   └── ...
@@ -73,7 +73,6 @@ A cross-platform mobile application for Pioneer Athletic Center built with Expo 
 - **Offline Caching**: React Query persistence with 24-hour cache duration
 - **Push Notifications**: expo-notifications with preference settings
 - **Parent Portal**: Quick access to Jackrabbit account, billing, paperwork
-- **Payment Integration**: Foundation through parent portal integration
 
 ## Design Guidelines
 
@@ -124,13 +123,13 @@ External portal via Jackrabbit: `https://app.jackrabbitclass.com/jr3.0/ParentPor
 ## Recent Changes (Phase 2 Implementation)
 
 ### November 30, 2025
+- Updated header to match website style with Pioneer Blue (#0297db) background and PAC logo
 - Added FavoriteButton component with heart icon animation
 - Created FavoritesScreen with empty state and saved items display
 - Implemented NotificationSettingsScreen with expo-notifications
 - Built ParentPortalScreen with quick access to Jackrabbit features
 - Set up offline caching with queryPersister service with timestamps and automatic stale data refetch
 - Added OfflineBanner component for network status awareness
-- Created PaymentCard component for payment display foundation
 - Enhanced MenuListItem with rightContent prop for badges
 - Updated appStore with notification settings and push token persistence
 - Made favorites add/remove operations idempotent to prevent duplicates
