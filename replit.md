@@ -128,11 +128,13 @@ External portal via Jackrabbit: `https://app.jackrabbitclass.com/jr3.0/ParentPor
 - Created FavoritesScreen with empty state and saved items display
 - Implemented NotificationSettingsScreen with expo-notifications
 - Built ParentPortalScreen with quick access to Jackrabbit features
-- Set up offline caching with queryPersister service
-- Added OfflineBanner component for network status
-- Created PaymentCard component for payment display
+- Set up offline caching with queryPersister service with timestamps and automatic stale data refetch
+- Added OfflineBanner component for network status awareness
+- Created PaymentCard component for payment display foundation
 - Enhanced MenuListItem with rightContent prop for badges
 - Updated appStore with notification settings and push token persistence
+- Made favorites add/remove operations idempotent to prevent duplicates
+- Added robust error handling for notification permission requests and device settings navigation
 
 ## Development Notes
 
