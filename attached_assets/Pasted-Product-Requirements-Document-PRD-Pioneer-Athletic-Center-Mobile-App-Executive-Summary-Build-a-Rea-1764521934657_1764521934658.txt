@@ -1,0 +1,158 @@
+Product Requirements Document (PRD)
+Pioneer Athletic Center Mobile App
+Executive Summary
+Build a React Native mobile app for Pioneer Athletic Center that enables parents to discover programs, register for classes/camps, view schedules, access the LEO AI chatbot, and manage their family's activities. The app integrates with the existing Express.js backend via REST APIs.
+
+Target Audience & Personas
+Persona	Description	Key Needs
+Primary Caregiver	Parents managing 1-4 children in various programs	Class discovery, registration status, schedules, billing access, paperwork
+Prospective Family	Parents exploring options before signing up	Program info, pricing, FAQs, tour requests, contact
+Teen Athlete	Older students checking their own schedules	Camp info, class times, event dates
+MVP Feature Requirements
+1. Home Screen
+Announcement bar (facility closures, priority alerts)
+Featured programs carousel
+Upcoming events highlights
+Quick action buttons (Find Classes, View Camps, Contact Us, Chat with LEO)
+2. Programs Browser
+List all programs with images and descriptions
+Filter by age group, category, day of week
+Program detail view with:
+Real-time class availability from Jackrabbit
+Pricing information (including family discounts)
+Schedule and instructor info
+Register button (opens Jackrabbit webview)
+3. Camps Catalog
+Vacation camps and summer camps
+Camp detail with session options
+Daily availability display (Mon, Tue, Fri, etc.)
+Pricing with multi-day rates
+Registration via Jackrabbit webview
+4. Events Calendar
+Monthly/list view of events
+Multi-day event support
+Event details with date, time, location
+Kids Fun Night, facility closures, special events
+5. LEO AI Chatbot
+Floating chat button (matches web design)
+SSE streaming responses
+Context-aware answers from FAQs, programs, events, business info
+Real-time Jackrabbit class availability (5-minute cache)
+Conversation history within session
+6. FAQ Search
+Searchable FAQ database
+Category filtering
+Expandable answers with full content
+7. Contact Form
+Inquiry type selection
+Form submission to backend
+Success confirmation
+8. Welcome Page (Token-based)
+Deep link support for personalized welcome URLs
+Student schedule display
+Paperwork links
+Line-up location info
+Future Features (Post-MVP)
+Push notifications (class reminders, announcements)
+Saved favorites / watchlist
+Offline caching for viewed content
+Biometric authentication
+In-app payment integration
+Parent portal with account management
+Admin/coach dashboard
+Technical Requirements
+Technology Stack
+Framework: React Native with Expo
+Language: TypeScript
+State Management: Zustand or React Context
+Data Fetching: TanStack Query (React Query)
+Navigation: React Navigation (bottom tabs + stack)
+Secure Storage: expo-secure-store for tokens/API keys
+Styling: NativeWind (Tailwind for React Native) or StyleSheet
+API Integration
+The mobile app consumes the existing REST API:
+
+Endpoint	Purpose
+GET /api/programs	List all programs
+GET /api/programs/:id	Program details
+GET /api/jackrabbit/classes	Live class data with availability
+GET /api/camps	Camp listings
+GET /api/events	Events calendar
+GET /api/faqs	FAQ database
+POST /api/chat	LEO chatbot (SSE streaming)
+POST /api/contacts	Contact form submission
+GET /api/welcome/:token	Welcome page data
+GET /api/announcements	Active announcements
+GET /api/promotions	Active promotions
+Authentication
+JWT-based authentication (reuse existing /api/auth/* endpoints)
+Secure token storage
+Session refresh handling
+LEO Chat Integration
+SSE streaming for real-time responses
+User's OpenAI API key (stored securely, not Replit AI)
+5-minute Jackrabbit data cache on server
+Context injection from FAQs, programs, events
+UI/UX Requirements
+Design System
+Primary Color: Pioneer Blue (#0297db)
+Gradients: Dark gradients (from-black via-[#0297db] to-black)
+Typography: Clean, readable fonts (16px minimum for body)
+Dark Mode: Support matching web dark theme
+Navigation Structure
+Bottom Tabs:
+├── Home
+├── Programs
+├── Camps
+├── Events
+└── More (FAQ, Contact, Account)
+Floating: LEO Chat Button (bottom-right)
+
+Key UX Patterns
+Skeleton loaders during data fetch
+Pull-to-refresh on all lists
+Error states with retry buttons
+Empty states with helpful messaging
+Deep links for registration (Jackrabbit webview)
+Environment Variables Required
+API_BASE_URL=https://your-replit-app.replit.app
+
+The backend handles all external API keys (Jackrabbit, OpenAI for LEO). Mobile app only needs the API base URL.
+
+Success Metrics
+Metric	Target
+App installs (3 months)	60% of active web parents
+Registrations via mobile	30% of total
+App Store rating	≥ 4.6
+LEO chat satisfaction	≥ 4.5/5
+Crash-free sessions	≥ 99.5%
+Data Models (Key Schemas)
+The app works with these primary data types from the backend:
+
+// Program
+{ id, name, description, category1, category2, ageRange, imageUrl, slug }
+// JackrabbitClass (real-time availability)
+{ id, name, category1, category2, start_date, end_date, start_time, end_time, 
+  meeting_days: {mon, tue, wed, thu, fri, sat, sun}, 
+  openings: {calculated_openings, days}, 
+  tuition: {fee, days}, 
+  online_reg_link }
+// Event
+{ id, title, description, startDate, endDate, isAllDay, category }
+// FAQ
+{ id, question, answer, category, programIds }
+// ChatMessage
+{ role: 'user' | 'assistant', content: string }
+
+Implementation Notes
+Jackrabbit Registration: Opens in-app webview using online_reg_link from class data
+LEO Chat: Use fetch with ReadableStream for SSE, or fallback to polling
+Caching: Implement React Query staleTime of 5 minutes for Jackrabbit data
+Deep Links: Support pioneerathletic://welcome/{token} for personalized URLs
+Accessibility: Ensure all interactive elements have proper labels
+Getting Started
+Create new Expo/React Native project with TypeScript template
+Set up React Navigation with bottom tabs
+Configure TanStack Query with API base URL
+Implement authentication flow
+Build screens in priority order: Home → Programs → Camps → Events → Chat
