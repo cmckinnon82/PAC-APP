@@ -1,0 +1,152 @@
+# Pioneer Athletic Center Mobile App
+
+## Overview
+A cross-platform mobile application for Pioneer Athletic Center built with Expo React Native. The app provides program browsing, camp registration, event calendars, LEO AI chatbot integration, and comprehensive phase 2 features including favorites, offline caching, push notifications, parent portal, and payment integration.
+
+## Architecture
+
+### Stack
+- **Framework**: Expo React Native (SDK 54)
+- **Navigation**: React Navigation 7+
+- **State Management**: Zustand + React Query
+- **Styling**: StyleSheet with iOS 26 liquid glass design
+- **Storage**: AsyncStorage for persistence
+
+### Project Structure
+```
+/
+├── App.tsx                 # Root component with providers
+├── components/             # Reusable UI components
+│   ├── Button.tsx
+│   ├── Card.tsx
+│   ├── ErrorBoundary.tsx
+│   ├── FavoriteButton.tsx
+│   ├── LeoFAB.tsx
+│   ├── LeoChatModal.tsx
+│   ├── MenuListItem.tsx
+│   ├── OfflineBanner.tsx
+│   ├── PaymentCard.tsx
+│   ├── ProgramCard.tsx
+│   ├── CampCard.tsx
+│   └── ...
+├── screens/                # Screen components
+│   ├── HomeScreen.tsx
+│   ├── ProgramsScreen.tsx
+│   ├── CampsScreen.tsx
+│   ├── EventsScreen.tsx
+│   ├── MoreScreen.tsx
+│   ├── FavoritesScreen.tsx
+│   ├── NotificationSettingsScreen.tsx
+│   ├── ParentPortalScreen.tsx
+│   └── ...
+├── navigation/             # Navigation configuration
+│   ├── MainTabNavigator.tsx
+│   ├── MoreStackNavigator.tsx
+│   └── screenOptions.ts
+├── services/               # API and external services
+│   ├── api.ts              # Pioneer Athletic Center API client
+│   └── queryPersister.ts   # React Query cache persistence
+├── hooks/                  # Custom React hooks
+│   ├── useApi.ts           # React Query hooks
+│   ├── useTheme.ts
+│   ├── useScreenInsets.ts
+│   └── useNetworkStatus.ts
+├── stores/                 # Zustand stores
+│   └── appStore.ts         # App-wide state (chat, favorites, notifications)
+├── constants/              # Theme and configuration
+│   └── theme.ts            # Colors, spacing, typography
+└── types/                  # TypeScript types
+    └── api.ts
+```
+
+## Features
+
+### Core Features (MVP)
+- **Home Screen**: Announcements, featured programs, quick actions
+- **Programs**: Browse and view program details with Jackrabbit class listings
+- **Camps**: Summer and specialty camp registration
+- **Events**: Calendar of upcoming events
+- **LEO AI Chatbot**: SSE streaming AI assistant with FAB button
+
+### Phase 2 Features
+- **Favorites/Watchlist**: Save programs and camps with AsyncStorage persistence
+- **Offline Caching**: React Query persistence with 24-hour cache duration
+- **Push Notifications**: expo-notifications with preference settings
+- **Parent Portal**: Quick access to Jackrabbit account, billing, paperwork
+- **Payment Integration**: Foundation through parent portal integration
+
+## Design Guidelines
+
+### Colors
+- Primary: #0297db (Pioneer Blue)
+- Success: #28A745
+- Warning: #FFC107
+- Error: #DC3545
+- Info: #17A2B8
+
+### Design Principles
+- iOS 26 liquid glass interface design
+- Mobile-first responsive layout
+- Dark mode support with border-based elevation
+- No emojis in the application
+- Safe area insets handled on all screens
+
+## API Integration
+
+### Pioneer Athletic Center API
+Base URL: `https://pioneerathleticcenter.com`
+
+Endpoints:
+- `/wp-json/leo/v1/programs` - Programs list
+- `/wp-json/leo/v1/camps` - Camps list  
+- `/wp-json/leo/v1/events` - Events calendar
+- `/wp-json/leo/v1/faqs` - FAQs
+- `/wp-json/leo/v1/jackrabbit-classes` - Class schedules
+- `/wp-json/leo/v1/chat` - LEO AI chatbot (SSE streaming)
+
+### Parent Portal
+External portal via Jackrabbit: `https://app.jackrabbitclass.com/jr3.0/ParentPortal/Login`
+
+## State Management
+
+### App Store (Zustand)
+- `chatMessages`: LEO AI conversation history
+- `favorites`: Saved programs and camps
+- `notificationSettings`: Push notification preferences
+- `pushToken`: Expo push notification token
+- `dismissedAnnouncements`: Hidden announcements
+
+### Query Cache (React Query)
+- 5-minute stale time for fresh data
+- 24-hour garbage collection time for offline access
+- Persisted to AsyncStorage on app background
+
+## Recent Changes (Phase 2 Implementation)
+
+### November 30, 2025
+- Added FavoriteButton component with heart icon animation
+- Created FavoritesScreen with empty state and saved items display
+- Implemented NotificationSettingsScreen with expo-notifications
+- Built ParentPortalScreen with quick access to Jackrabbit features
+- Set up offline caching with queryPersister service
+- Added OfflineBanner component for network status
+- Created PaymentCard component for payment display
+- Enhanced MenuListItem with rightContent prop for badges
+- Updated appStore with notification settings and push token persistence
+
+## Development Notes
+
+### Testing
+- Use Expo Go for mobile testing (scan QR code)
+- Web version available but may differ from native
+- expo-notifications limited on web (expected behavior)
+
+### Environment
+- Dev server on port 8081
+- Frontend binds to 0.0.0.0:5000
+- Hot module reloading enabled
+
+### Known Limitations
+- Push notifications only work in Expo Go on mobile
+- Background location requires development build
+- Some native features show web fallback messages

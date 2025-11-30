@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Card } from "@/components/Card";
 import { ThemedText } from "@/components/ThemedText";
 import { Badge } from "@/components/Badge";
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { Program, JackrabbitClass } from "@/types/api";
@@ -13,9 +14,10 @@ interface ProgramCardProps {
   program: Program;
   classes?: JackrabbitClass[];
   onPress: () => void;
+  showFavorite?: boolean;
 }
 
-export function ProgramCard({ program, classes, onPress }: ProgramCardProps) {
+export function ProgramCard({ program, classes, onPress, showFavorite = true }: ProgramCardProps) {
   const { theme } = useTheme();
   
   const totalOpenings = classes?.reduce(
@@ -36,6 +38,16 @@ export function ProgramCard({ program, classes, onPress }: ProgramCardProps) {
           colors={["transparent", "rgba(0,0,0,0.8)"]}
           style={styles.gradient}
         >
+          {showFavorite ? (
+            <View style={styles.favoriteContainer}>
+              <FavoriteButton
+                id={program.id}
+                type="program"
+                name={program.name}
+                size={22}
+              />
+            </View>
+          ) : null}
           <View style={styles.content}>
             <View style={styles.badges}>
               <Badge
@@ -79,8 +91,18 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
   },
   gradient: {
+    flex: 1,
     padding: Spacing.lg,
     borderRadius: BorderRadius.md,
+    justifyContent: "flex-end",
+  },
+  favoriteContainer: {
+    position: "absolute",
+    top: Spacing.sm,
+    right: Spacing.sm,
+    backgroundColor: "rgba(255,255,255,0.9)",
+    borderRadius: BorderRadius.full,
+    padding: Spacing.xs,
   },
   content: {
     gap: Spacing.xs,

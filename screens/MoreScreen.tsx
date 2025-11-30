@@ -7,6 +7,7 @@ import { ScreenScrollView } from "@/components/ScreenScrollView";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { MenuListItem } from "@/components/MenuListItem";
+import { Badge } from "@/components/Badge";
 import { useTheme } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/appStore";
 import { Spacing } from "@/constants/theme";
@@ -19,6 +20,7 @@ type MoreScreenProps = {
 export default function MoreScreen({ navigation }: MoreScreenProps) {
   const { theme } = useTheme();
   const setLeoOpen = useAppStore((state) => state.setLeoOpen);
+  const favorites = useAppStore((state) => state.favorites);
 
   const handlePhoneCall = () => {
     Linking.openURL("tel:+15555551234");
@@ -44,6 +46,43 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
 
   return (
     <ScreenScrollView>
+      <View style={styles.section}>
+        <ThemedText type="h3" style={styles.sectionTitle}>
+          My Account
+        </ThemedText>
+        <Card style={styles.menuCard}>
+          <MenuListItem
+            icon="heart"
+            label="My Favorites"
+            subtitle={
+              favorites.length > 0
+                ? `${favorites.length} saved items`
+                : "Save programs and camps"
+            }
+            onPress={() => navigation.navigate("Favorites")}
+            rightContent={
+              favorites.length > 0 ? (
+                <Badge label={String(favorites.length)} variant="primary" />
+              ) : undefined
+            }
+          />
+          <View style={[styles.divider, { backgroundColor: theme.border }]} />
+          <MenuListItem
+            icon="bell"
+            label="Notifications"
+            subtitle="Manage push notifications"
+            onPress={() => navigation.navigate("NotificationSettings")}
+          />
+          <View style={[styles.divider, { backgroundColor: theme.border }]} />
+          <MenuListItem
+            icon="user"
+            label="Parent Portal"
+            subtitle="Account, billing & paperwork"
+            onPress={() => navigation.navigate("ParentPortal")}
+          />
+        </Card>
+      </View>
+
       <View style={styles.section}>
         <ThemedText type="h3" style={styles.sectionTitle}>
           Help & Support

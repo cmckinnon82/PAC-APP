@@ -1,4 +1,4 @@
-import React from "react";
+import React, { ReactNode } from "react";
 import { StyleSheet, Pressable, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 
@@ -13,6 +13,7 @@ interface MenuListItemProps {
   onPress: () => void;
   showChevron?: boolean;
   iconColor?: string;
+  rightContent?: ReactNode;
 }
 
 export function MenuListItem({
@@ -22,6 +23,7 @@ export function MenuListItem({
   onPress,
   showChevron = true,
   iconColor,
+  rightContent,
 }: MenuListItemProps) {
   const { theme } = useTheme();
 
@@ -52,6 +54,9 @@ export function MenuListItem({
           </ThemedText>
         ) : null}
       </View>
+      {rightContent ? (
+        <View style={styles.rightContent}>{rightContent}</View>
+      ) : null}
       {showChevron ? (
         <Feather name="chevron-right" size={20} color={theme.textSecondary} />
       ) : null}
@@ -82,5 +87,8 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 13,
+  },
+  rightContent: {
+    marginRight: Spacing.xs,
   },
 });
