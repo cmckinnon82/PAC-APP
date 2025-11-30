@@ -31,13 +31,10 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
+          "image": "./assets/images/pac-logo-black-bg.png",
+          "imageWidth": 280,
           "resizeMode": "contain",
-          "backgroundColor": "#0297db",
-          "dark": {
-            "backgroundColor": "#000000"
-          }
+          "backgroundColor": "#000000"
         }
       ],
       "expo-web-browser"

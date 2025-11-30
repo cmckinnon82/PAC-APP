@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, AppState, AppStateStatus } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -8,6 +8,7 @@ import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import MainTabNavigator from "@/navigation/MainTabNavigator";
+import WelcomeScreen from "@/screens/WelcomeScreen";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { LeoFAB } from "@/components/LeoFAB";
 import { LeoChatModal } from "@/components/LeoChatModal";
@@ -26,6 +27,7 @@ const queryClient = new QueryClient({
 });
 
 export default function App() {
+  const [showWelcome, setShowWelcome] = useState(true);
   const loadPersistedState = useAppStore((state) => state.loadPersistedState);
   const appState = useRef(AppState.currentState);
 
@@ -44,6 +46,17 @@ export default function App() {
       subscription.remove();
     };
   }, []);
+
+  if (showWelcome) {
+    return (
+      <ErrorBoundary>
+        <GestureHandlerRootView style={styles.root}>
+          <WelcomeScreen onFinish={() => setShowWelcome(false)} />
+          <StatusBar style="light" />
+        </GestureHandlerRootView>
+      </ErrorBoundary>
+    );
+  }
 
   return (
     <ErrorBoundary>
