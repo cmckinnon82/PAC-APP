@@ -44,7 +44,13 @@ class ApiClient {
   }
 
   async getPrograms(): Promise<Program[]> {
-    return this.fetch<Program[]>(API_ENDPOINTS.programs);
+    const rawPrograms = await this.fetch<any[]>(API_ENDPOINTS.programs);
+    return rawPrograms.map((p) => ({
+      ...p,
+      name: p.name || p.title || p.jackrabbitData?.name || "Program",
+      ageRange: p.ageRange || p.ageGroup || "All Ages",
+      category1: p.category1 || p.category || p.jackrabbitData?.category1 || "General",
+    }));
   }
 
   async getProgramDetail(id: string): Promise<Program> {

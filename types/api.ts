@@ -1,12 +1,28 @@
 export interface Program {
-  id: string;
+  id: string | number;
   name: string;
+  title?: string;
   description: string;
   category1: string;
   category2?: string;
+  category?: string;
   ageRange: string;
+  ageGroup?: string;
   imageUrl?: string;
-  slug: string;
+  slug?: string;
+  price?: number;
+  capacity?: number;
+  active?: boolean;
+  jackrabbitData?: {
+    id: number;
+    name: string;
+    category1: string;
+    category2?: string;
+    online_reg_link: string;
+    openings: {
+      calculated_openings: number;
+    };
+  };
 }
 
 export interface MeetingDays {
@@ -45,13 +61,15 @@ export interface JackrabbitClass {
 }
 
 export interface Camp {
-  id: string;
+  id: string | number;
   name: string;
+  title?: string;
   description: string;
   imageUrl?: string;
   sessions: CampSession[];
   category: string;
   ageRange: string;
+  ageGroup?: string;
 }
 
 export interface CampSession {

@@ -41,7 +41,7 @@ export function ProgramCard({ program, classes, onPress, showFavorite = true }: 
           {showFavorite ? (
             <View style={styles.favoriteContainer}>
               <FavoriteButton
-                id={program.id}
+                id={String(program.id)}
                 type="program"
                 name={program.name}
                 size={22}

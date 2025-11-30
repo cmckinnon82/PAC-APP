@@ -43,7 +43,7 @@ export function CampCard({ camp, onPress, showFavorite = true }: CampCardProps) 
           {showFavorite ? (
             <View style={styles.favoriteContainer}>
               <FavoriteButton
-                id={camp.id}
+                id={String(camp.id)}
                 type="camp"
                 name={camp.name}
                 size={22}
