@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { View, StyleSheet, Dimensions } from "react-native";
 import { Image } from "expo-image";
 import Animated, {
@@ -7,51 +7,75 @@ import Animated, {
   withTiming,
   withSpring,
   withSequence,
-  withDelay,
   Easing,
   runOnJS,
+  ReduceMotion,
 } from "react-native-reanimated";
 
-const { width, height } = Dimensions.get("window");
+const { width } = Dimensions.get("window");
 
 interface WelcomeScreenProps {
   onFinish: () => void;
 }
 
 export default function WelcomeScreen({ onFinish }: WelcomeScreenProps) {
-  const logoScale = useSharedValue(0.3);
+  const [isVisible, setIsVisible] = useState(true);
+  const logoScale = useSharedValue(0.5);
   const logoOpacity = useSharedValue(0);
-  const logoRotate = useSharedValue(-10);
 
   useEffect(() => {
-    logoOpacity.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.ease) });
+    logoOpacity.value = withTiming(1, { 
+      duration: 800, 
+      easing: Easing.out(Easing.ease),
+      reduceMotion: ReduceMotion.Never,
+    });
     
     logoScale.value = withSequence(
-      withSpring(1.1, { damping: 8, stiffness: 100 }),
-      withSpring(1, { damping: 12, stiffness: 150 })
+      withSpring(1.05, { 
+        damping: 10, 
+        stiffness: 80,
+        reduceMotion: ReduceMotion.Never,
+      }),
+      withSpring(1, { 
+        damping: 12, 
+        stiffness: 100,
+        reduceMotion: ReduceMotion.Never,
+      })
     );
-    
-    logoRotate.value = withSpring(0, { damping: 15, stiffness: 80 });
 
     const timeout = setTimeout(() => {
-      logoOpacity.value = withTiming(0, { duration: 400 }, (finished) => {
+      logoOpacity.value = withTiming(0, { 
+        duration: 500,
+        reduceMotion: ReduceMotion.Never,
+      }, (finished) => {
         if (finished) {
           runOnJS(onFinish)();
         }
       });
-      logoScale.value = withTiming(1.2, { duration: 400 });
-    }, 2000);
+      logoScale.value = withTiming(1.1, { 
+        duration: 500,
+        reduceMotion: ReduceMotion.Never,
+      });
+    }, 2500);
 
-    return () => clearTimeout(timeout);
+    const fallbackTimeout = setTimeout(() => {
+      onFinish();
+    }, 3500);
+
+    return () => {
+      clearTimeout(timeout);
+      clearTimeout(fallbackTimeout);
+    };
   }, []);
 
   const animatedLogoStyle = useAnimatedStyle(() => ({
     opacity: logoOpacity.value,
     transform: [
       { scale: logoScale.value },
-      { rotate: `${logoRotate.value}deg` },
     ],
   }));
+
+  if (!isVisible) return null;
 
   return (
     <View style={styles.container}>
