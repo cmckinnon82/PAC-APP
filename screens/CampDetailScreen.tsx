@@ -45,12 +45,16 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
 
   const campClasses = useMemo(() => {
     if (!allClasses || !camp) return [];
-    return allClasses.filter(
-      (c) =>
-        (camp.jackrabbitCategory1 && c.category1.toLowerCase() === camp.jackrabbitCategory1.toLowerCase()) ||
-        c.name.toLowerCase().includes(camp.name.toLowerCase()) ||
-        c.category1.toLowerCase().includes("camp")
-    ).sort((a, b) => {
+    return allClasses.filter((c) => {
+      const category1Match = camp.jackrabbitCategory1 && 
+        c.category1.toLowerCase() === camp.jackrabbitCategory1.toLowerCase();
+      const category3Match = camp.jackrabbitCategory3 && 
+        c.category3.toLowerCase() === camp.jackrabbitCategory3.toLowerCase();
+      const nameMatch = c.name.toLowerCase().includes(camp.name.toLowerCase());
+      const campKeyword = c.category1.toLowerCase().includes("camp") || 
+        c.category3.toLowerCase().includes("camp");
+      return category1Match || category3Match || nameMatch || campKeyword;
+    }).sort((a, b) => {
       const dateA = new Date(a.start_date).getTime();
       const dateB = new Date(b.start_date).getTime();
       return dateA - dateB;
