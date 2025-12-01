@@ -9,7 +9,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Keyboard,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -129,6 +128,9 @@ export function LeoChatModal() {
     </View>
   );
 
+  const HEADER_HEIGHT = 60;
+  const INPUT_CONTAINER_HEIGHT = 70;
+
   return (
     <Modal
       visible={isLeoOpen}
@@ -136,44 +138,51 @@ export function LeoChatModal() {
       presentationStyle="pageSheet"
       onRequestClose={handleClose}
     >
-      <ThemedView style={styles.container}>
-        <View
-          style={[
-            styles.header,
-            { 
-              paddingTop: insets.top + Spacing.md,
-              borderBottomColor: theme.border,
-            },
-          ]}
-        >
-          <View style={styles.headerTitleContainer}>
-            <View style={[styles.headerIcon, { backgroundColor: theme.primary }]}>
-              <Feather name="message-circle" size={20} color="#FFFFFF" />
-            </View>
-            <ThemedText type="h4">LEO Assistant</ThemedText>
-          </View>
-          <Pressable
-            onPress={handleClose}
-            style={({ pressed }) => [
-              styles.closeButton,
-              { opacity: pressed ? 0.6 : 1 },
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
+      >
+        <ThemedView style={styles.container}>
+          <View
+            style={[
+              styles.header,
+              { 
+                paddingTop: insets.top + Spacing.md,
+                borderBottomColor: theme.border,
+                backgroundColor: theme.backgroundRoot,
+              },
             ]}
-            accessibilityLabel="Close chat"
-            accessibilityRole="button"
           >
-            <Feather name="x" size={24} color={theme.text} />
-          </Pressable>
-        </View>
+            <View style={styles.headerTitleContainer}>
+              <View style={[styles.headerIcon, { backgroundColor: theme.primary }]}>
+                <Feather name="message-circle" size={20} color="#FFFFFF" />
+              </View>
+              <ThemedText type="h4">LEO Assistant</ThemedText>
+            </View>
+            <Pressable
+              onPress={handleClose}
+              style={({ pressed }) => [
+                styles.closeButton,
+                { opacity: pressed ? 0.6 : 1 },
+              ]}
+              accessibilityLabel="Close chat"
+              accessibilityRole="button"
+            >
+              <Feather name="x" size={24} color={theme.text} />
+            </Pressable>
+          </View>
 
-        <View style={styles.keyboardAvoid}>
           <FlatList
             ref={flatListRef}
             data={chatMessages}
             renderItem={renderMessage}
             keyExtractor={(item) => item.id}
+            style={styles.messageList}
             contentContainerStyle={[
               styles.messagesList,
               chatMessages.length === 0 && styles.emptyList,
+              { paddingBottom: INPUT_CONTAINER_HEIGHT + Spacing.md },
             ]}
             ListEmptyComponent={renderEmptyState}
             onContentSizeChange={() => {
@@ -183,65 +192,58 @@ export function LeoChatModal() {
             }}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
-            automaticallyAdjustKeyboardInsets={true}
-            onScrollBeginDrag={Keyboard.dismiss}
           />
 
-          <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-            keyboardVerticalOffset={0}
+          <View
+            style={[
+              styles.inputContainer,
+              { 
+                paddingBottom: Math.max(insets.bottom, Spacing.md),
+                borderTopColor: theme.border,
+                backgroundColor: theme.backgroundRoot,
+              },
+            ]}
           >
-            <View
+            <TextInput
               style={[
-                styles.inputContainer,
-                { 
-                  paddingBottom: Math.max(insets.bottom, Spacing.md),
-                  borderTopColor: theme.border,
-                  backgroundColor: isDark ? theme.backgroundSecondary : theme.background,
+                styles.input,
+                {
+                  backgroundColor: theme.backgroundDefault,
+                  color: theme.text,
                 },
               ]}
+              placeholder="Type a message..."
+              placeholderTextColor={theme.textSecondary}
+              value={inputText}
+              onChangeText={setInputText}
+              multiline
+              maxLength={1000}
+              onSubmitEditing={handleSend}
+              returnKeyType="send"
+              blurOnSubmit={false}
+            />
+            <Pressable
+              onPress={handleSend}
+              disabled={!inputText.trim() || isChatLoading}
+              style={({ pressed }) => [
+                styles.sendButton,
+                {
+                  backgroundColor: theme.primary,
+                  opacity: (!inputText.trim() || isChatLoading) ? 0.5 : pressed ? 0.8 : 1,
+                },
+              ]}
+              accessibilityLabel="Send message"
+              accessibilityRole="button"
             >
-              <TextInput
-                style={[
-                  styles.input,
-                  {
-                    backgroundColor: theme.backgroundDefault,
-                    color: theme.text,
-                  },
-                ]}
-                placeholder="Type a message..."
-                placeholderTextColor={theme.textSecondary}
-                value={inputText}
-                onChangeText={setInputText}
-                multiline
-                maxLength={1000}
-                onSubmitEditing={handleSend}
-                returnKeyType="send"
-                blurOnSubmit={false}
-              />
-              <Pressable
-                onPress={handleSend}
-                disabled={!inputText.trim() || isChatLoading}
-                style={({ pressed }) => [
-                  styles.sendButton,
-                  {
-                    backgroundColor: theme.primary,
-                    opacity: (!inputText.trim() || isChatLoading) ? 0.5 : pressed ? 0.8 : 1,
-                  },
-                ]}
-                accessibilityLabel="Send message"
-                accessibilityRole="button"
-              >
-                {isChatLoading ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Feather name="send" size={20} color="#FFFFFF" />
-                )}
-              </Pressable>
-            </View>
-          </KeyboardAvoidingView>
-        </View>
-      </ThemedView>
+              {isChatLoading ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Feather name="send" size={20} color="#FFFFFF" />
+              )}
+            </Pressable>
+          </View>
+        </ThemedView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -250,7 +252,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  keyboardAvoid: {
+  messageList: {
     flex: 1,
   },
   header: {
