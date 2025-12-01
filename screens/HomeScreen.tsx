@@ -189,21 +189,21 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         isOpen: true, 
         isClosed: false, 
         hoursText, 
-        statusText: `Open until ${nextCloseTime}` 
+        statusText: `We're Open until ${nextCloseTime}` 
       };
     } else if (nextOpenTime) {
       return { 
         isOpen: false, 
         isClosed: false, 
         hoursText, 
-        statusText: `Opens at ${nextOpenTime}` 
+        statusText: `We're Closed, We open at ${nextOpenTime}` 
       };
     } else {
       return { 
         isOpen: false, 
         isClosed: false, 
         hoursText, 
-        statusText: "Closed for the day" 
+        statusText: "We're Closed for today" 
       };
     }
   }, [footerSettings]);
