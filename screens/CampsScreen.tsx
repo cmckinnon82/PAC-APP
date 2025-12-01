@@ -24,12 +24,12 @@ const CATEGORIES = ["All", "Summer", "Vacation", "Holiday", "Sports"];
 export default function CampsScreen({ navigation }: CampsScreenProps) {
   const { theme } = useTheme();
   const route = useRoute<RouteProp<CampsStackParamList, "Camps">>();
-  const initialFilter = route.params?.filter;
+  const filterParam = route.params?.filter;
   
   const [selectedCategory, setSelectedCategory] = useState(() => {
-    if (initialFilter) {
+    if (filterParam) {
       const matchedCategory = CATEGORIES.find(
-        (c) => c.toLowerCase() === initialFilter.toLowerCase()
+        (c) => c.toLowerCase() === filterParam.toLowerCase()
       );
       return matchedCategory || "All";
     }
@@ -38,15 +38,15 @@ export default function CampsScreen({ navigation }: CampsScreenProps) {
   const [refreshing, setRefreshing] = useState(false);
   
   useEffect(() => {
-    if (initialFilter) {
+    if (filterParam) {
       const matchedCategory = CATEGORIES.find(
-        (c) => c.toLowerCase() === initialFilter.toLowerCase()
+        (c) => c.toLowerCase() === filterParam.toLowerCase()
       );
       if (matchedCategory) {
         setSelectedCategory(matchedCategory);
       }
     }
-  }, [initialFilter]);
+  }, [filterParam]);
 
   const { data: camps, isLoading, refetch, error } = useCamps();
 
