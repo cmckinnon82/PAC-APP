@@ -183,29 +183,29 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
       <View style={styles.quickActionsGrid}>
         <QuickActionItem
-          icon="grid"
-          label="Find Classes"
+          icon="activity"
+          label="Classes"
           onPress={() => tabNavigation.navigate("ProgramsTab")}
           theme={theme}
           isDark={isDark}
         />
         <QuickActionItem
           icon="sun"
-          label="View Camps"
+          label="Camps"
           onPress={() => tabNavigation.navigate("CampsTab")}
           theme={theme}
           isDark={isDark}
         />
         <QuickActionItem
           icon="phone"
-          label="Contact Us"
+          label="Contact"
           onPress={() => tabNavigation.navigate("MoreTab", { screen: "Contact" })}
           theme={theme}
           isDark={isDark}
         />
         <QuickActionItem
           icon="message-circle"
-          label="Chat with LEO"
+          label="Ask LEO"
           onPress={() => setLeoOpen(true)}
           theme={theme}
           isDark={isDark}
