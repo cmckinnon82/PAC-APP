@@ -266,16 +266,13 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
                 {dayGroup.classes.map((classItem) => (
                   <View key={classItem.id} style={[styles.carouselCard, { width: CARD_WIDTH }]}>
                     <View style={styles.classInnerCard}>
-                      <ThemedText type="body" style={styles.classTitle}>
-                        {classItem.category1 || classItem.name.split("|")[0].trim()}
+                      <ThemedText type="h2" style={styles.startTimeText}>
+                        {formatTime(classItem.start_time, use12Hour)}
                       </ThemedText>
                       
-                      <View style={styles.classTimeRow}>
-                        <Feather name="clock" size={14} color={theme.textSecondary} />
-                        <ThemedText secondary style={styles.timeText}>
-                          {formatTime(classItem.start_time, use12Hour)} - {formatTime(classItem.end_time, use12Hour)}
-                        </ThemedText>
-                      </View>
+                      <ThemedText secondary style={styles.endTimeText}>
+                        to {formatTime(classItem.end_time, use12Hour)}
+                      </ThemedText>
                       
                       <Badge
                         label={
@@ -498,19 +495,13 @@ const styles = StyleSheet.create({
     padding: Spacing.md,
     alignItems: "center",
   },
-  classTitle: {
-    fontWeight: "600",
+  startTimeText: {
+    fontWeight: "700",
     textAlign: "center",
-    marginBottom: Spacing.xs,
   },
-  classTimeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.xs,
+  endTimeText: {
+    fontSize: 13,
     marginBottom: Spacing.sm,
-  },
-  timeText: {
-    fontSize: 12,
   },
   spotsBadge: {
     marginBottom: Spacing.sm,
