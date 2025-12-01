@@ -106,6 +106,20 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
   const hasClasses = matchedClasses.length > 0;
   const isLoadingData = optionsLoading || classesLoading;
 
+  const parseIsoAge = (ageString: string | undefined): number | null => {
+    if (!ageString) return null;
+    const match = ageString.match(/P(\d+)Y(\d+)?M?/);
+    if (match) {
+      const years = parseInt(match[1], 10);
+      return years;
+    }
+    const numericMatch = ageString.match(/^(\d+)$/);
+    if (numericMatch) {
+      return parseInt(numericMatch[1], 10);
+    }
+    return null;
+  };
+
   const computedAgeRange = useMemo(() => {
     if (!matchedClasses || matchedClasses.length === 0) {
       return camp?.ageRange || "All Ages";
@@ -115,14 +129,17 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
     let maxAge: number | null = null;
     
     matchedClasses.forEach((c) => {
-      if (c.min_age !== undefined && c.min_age !== null) {
-        if (minAge === null || c.min_age < minAge) {
-          minAge = c.min_age;
+      const parsedMin = parseIsoAge(c.min_age);
+      const parsedMax = parseIsoAge(c.max_age);
+      
+      if (parsedMin !== null) {
+        if (minAge === null || parsedMin < minAge) {
+          minAge = parsedMin;
         }
       }
-      if (c.max_age !== undefined && c.max_age !== null) {
-        if (maxAge === null || c.max_age > maxAge) {
-          maxAge = c.max_age;
+      if (parsedMax !== null) {
+        if (maxAge === null || parsedMax > maxAge) {
+          maxAge = parsedMax;
         }
       }
     });
