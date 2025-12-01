@@ -61,12 +61,28 @@ interface DayGroup {
   classes: JackrabbitClass[];
 }
 
-const formatAgeRange = (minAge?: string, maxAge?: string): string => {
-  if (minAge && maxAge) {
-    return `${minAge}-${maxAge}`;
+const parseIsoAge = (isoAge?: string): number | null => {
+  if (!isoAge) return null;
+  const match = isoAge.match(/P(\d+)Y/);
+  if (match) {
+    return parseInt(match[1], 10);
   }
-  if (minAge) {
-    return `${minAge}+`;
+  const numMatch = isoAge.match(/^(\d+)/);
+  if (numMatch) {
+    return parseInt(numMatch[1], 10);
+  }
+  return null;
+};
+
+const formatAgeRange = (minAge?: string, maxAge?: string): string => {
+  const minYears = parseIsoAge(minAge);
+  const maxYears = parseIsoAge(maxAge);
+  
+  if (minYears !== null && maxYears !== null) {
+    return `${minYears}-${maxYears}`;
+  }
+  if (minYears !== null) {
+    return `${minYears}+`;
   }
   return "All Ages";
 };
