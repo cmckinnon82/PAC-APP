@@ -135,12 +135,26 @@ class ApiClient {
     });
   }
 
+  private chatSessionId: string | null = null;
+
+  getChatSessionId(): string {
+    if (!this.chatSessionId) {
+      this.chatSessionId = `mobile_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    }
+    return this.chatSessionId;
+  }
+
+  resetChatSession(): void {
+    this.chatSessionId = null;
+  }
+
   async sendChatMessage(
     message: string,
     history: { role: string; content: string }[],
     onChunk: (chunk: string) => void
   ): Promise<void> {
     const url = `${this.baseUrl}${API_ENDPOINTS.chat}`;
+    const sessionId = this.getChatSessionId();
     
     try {
       const response = await fetch(url, {
@@ -148,7 +162,7 @@ class ApiClient {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ message, history }),
+        body: JSON.stringify({ sessionId, message }),
       });
 
       if (!response.ok) {
