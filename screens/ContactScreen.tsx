@@ -1,14 +1,11 @@
 import React, { useState } from "react";
 import { View, StyleSheet, TextInput, Alert, ActivityIndicator, Pressable } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { Feather } from "@expo/vector-icons";
 
 import { ScreenKeyboardAwareScrollView } from "@/components/ScreenKeyboardAwareScrollView";
 import { ThemedText } from "@/components/ThemedText";
-import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
-import { usePrograms } from "@/hooks/useApi";
 import { apiClient } from "@/services/api";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
@@ -44,11 +41,7 @@ export default function ContactScreen({ navigation }: ContactScreenProps) {
     email: "",
     phone: "",
     message: "",
-    childName: "",
-    program: "",
   });
-
-  const { data: programs } = usePrograms();
 
   const inputStyle = [
     styles.input,
@@ -102,14 +95,6 @@ export default function ContactScreen({ navigation }: ContactScreenProps) {
         submitData.message = formData.message.trim();
       }
 
-      if (formData.childName.trim()) {
-        submitData.childName = formData.childName.trim();
-      }
-
-      if (formData.program.trim()) {
-        submitData.program = formData.program.trim();
-      }
-
       if (selectedType === "Make-up" && selectedDays.length > 0) {
         submitData.availableDays = selectedDays.join(", ");
       }
@@ -131,7 +116,6 @@ export default function ContactScreen({ navigation }: ContactScreenProps) {
     }
   };
 
-  const showChildFields = ["Program Information", "Make-up", "Private Training", "Birthday Parties", "Camps", "Schedule Information"].includes(selectedType);
   const showMakeUpFields = selectedType === "Make-up";
 
   return (
@@ -234,34 +218,6 @@ export default function ContactScreen({ navigation }: ContactScreenProps) {
             keyboardType="phone-pad"
           />
         </View>
-
-        {showChildFields && (
-          <>
-            <View style={styles.fieldGroup}>
-              <ThemedText style={styles.label}>Child's Name</ThemedText>
-              <TextInput
-                style={inputStyle}
-                placeholder="Child's name"
-                placeholderTextColor={theme.textSecondary}
-                value={formData.childName}
-                onChangeText={(text) => setFormData({ ...formData, childName: text })}
-                autoCapitalize="words"
-              />
-            </View>
-
-            <View style={styles.fieldGroup}>
-              <ThemedText style={styles.label}>Program Interested In</ThemedText>
-              <TextInput
-                style={inputStyle}
-                placeholder="e.g., Gymnastics, Ninja Training"
-                placeholderTextColor={theme.textSecondary}
-                value={formData.program}
-                onChangeText={(text) => setFormData({ ...formData, program: text })}
-                autoCapitalize="words"
-              />
-            </View>
-          </>
-        )}
 
         {showMakeUpFields && (
           <View style={styles.fieldGroup}>
