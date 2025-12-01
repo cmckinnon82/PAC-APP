@@ -39,8 +39,8 @@ export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
     if (selectedCategory === "All") return programs;
     return programs.filter(
       (p) =>
-        p.category1.toLowerCase().includes(selectedCategory.toLowerCase()) ||
-        p.category2?.toLowerCase().includes(selectedCategory.toLowerCase())
+        p.jackrabbitCat1?.toLowerCase().includes(selectedCategory.toLowerCase()) ||
+        p.programCategory?.name?.toLowerCase().includes(selectedCategory.toLowerCase())
     );
   }, [programs, selectedCategory]);
 
@@ -75,7 +75,7 @@ export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
     <View style={styles.cardContainer}>
       <ProgramCard
         program={item}
-        classes={classes?.filter((c) => c.category1 === item.category1)}
+        classes={classes?.filter((c) => c.category1 === item.jackrabbitCat1)}
         onPress={() => handleProgramPress(item.id, item.name)}
       />
     </View>

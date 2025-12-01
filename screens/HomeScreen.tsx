@@ -139,7 +139,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                   <View key={program.id} style={styles.horizontalCard}>
                     <ProgramCard
                       program={program}
-                      classes={classes?.filter((c) => c.category1 === program.category1)}
+                      classes={classes?.filter((c) => c.category1 === program.jackrabbitCat1)}
                       onPress={() => handleProgramPress(program.id, program.name)}
                     />
                   </View>

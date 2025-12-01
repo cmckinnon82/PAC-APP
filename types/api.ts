@@ -1,28 +1,31 @@
 export interface Program {
   id: string | number;
   name: string;
-  title?: string;
   description: string;
-  category1: string;
-  category2?: string;
-  category?: string;
-  ageRange: string;
-  ageGroup?: string;
+  jackrabbitCat1: string;
   imageUrl?: string;
-  slug?: string;
-  price?: number;
-  capacity?: number;
+  programCategoryId?: number;
+  programCategory?: ProgramCategory;
+  displayOrder?: number;
   active?: boolean;
-  jackrabbitData?: {
-    id: number;
-    name: string;
-    category1: string;
-    category2?: string;
-    online_reg_link: string;
-    openings: {
-      calculated_openings: number;
-    };
-  };
+  ageRange?: string;
+  pricingType?: string;
+  accessType?: string;
+}
+
+export interface ProgramCategory {
+  id: number;
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  displayOrder?: number;
+}
+
+export interface ProgramBenefit {
+  id: number;
+  programMappingId: number;
+  benefit: string;
+  displayOrder: number;
 }
 
 export interface MeetingDays {

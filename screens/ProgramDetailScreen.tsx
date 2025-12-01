@@ -38,7 +38,7 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
     if (!allClasses || !program) return [];
     return allClasses.filter(
       (c) =>
-        c.category1.toLowerCase() === program.category1.toLowerCase() ||
+        (program.jackrabbitCat1 && c.category1.toLowerCase() === program.jackrabbitCat1.toLowerCase()) ||
         c.name.toLowerCase().includes(program.name.toLowerCase())
     );
   }, [allClasses, program]);
@@ -100,8 +100,7 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
             style={styles.heroGradient}
           >
             <View style={styles.heroBadges}>
-              <Badge label={program.category1} variant="primary" />
-              {program.category2 ? <Badge label={program.category2} variant="default" /> : null}
+              <Badge label={program.programCategory?.name || program.jackrabbitCat1 || "Program"} variant="primary" />
             </View>
             <ThemedText type="h1" style={styles.heroTitle}>
               {program.name}

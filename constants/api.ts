@@ -1,8 +1,9 @@
 export const API_BASE_URL = "https://pioneerathleticcenter.com";
 
 export const API_ENDPOINTS = {
-  programs: "/api/programs",
-  programDetail: (id: string) => `/api/programs/${id}`,
+  programs: "/api/program-mappings",
+  programDetail: (id: string) => `/api/program-mappings/${id}`,
+  programBenefits: (programId: string) => `/api/program-benefits/${programId}`,
   jackrabbitClasses: "/api/jackrabbit/classes",
   camps: "/api/camps",
   events: "/api/events",

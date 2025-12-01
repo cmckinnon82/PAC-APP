@@ -1,6 +1,7 @@
 import { API_BASE_URL, API_ENDPOINTS } from "@/constants/api";
 import type {
   Program,
+  ProgramBenefit,
   JackrabbitClass,
   Camp,
   Event,
@@ -45,16 +46,45 @@ class ApiClient {
 
   async getPrograms(): Promise<Program[]> {
     const rawPrograms = await this.fetch<any[]>(API_ENDPOINTS.programs);
-    return rawPrograms.map((p) => ({
-      ...p,
-      name: p.name || p.title || p.jackrabbitData?.name || "Program",
-      ageRange: p.ageRange || p.ageGroup || "All Ages",
-      category1: p.category1 || p.category || p.jackrabbitData?.category1 || "General",
-    }));
+    return rawPrograms
+      .filter((p) => p.active !== false)
+      .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0))
+      .map((p) => ({
+        id: p.id,
+        name: p.name || "Program",
+        description: p.description || "",
+        jackrabbitCat1: p.jackrabbitCat1 || "",
+        imageUrl: p.imageUrl,
+        programCategoryId: p.programCategoryId,
+        programCategory: p.programCategory,
+        displayOrder: p.displayOrder,
+        active: p.active,
+        ageRange: p.ageRange || "All Ages",
+        pricingType: p.pricingType,
+        accessType: p.accessType,
+      }));
   }
 
   async getProgramDetail(id: string): Promise<Program> {
-    return this.fetch<Program>(API_ENDPOINTS.programDetail(id));
+    const program = await this.fetch<any>(API_ENDPOINTS.programDetail(id));
+    return {
+      id: program.id,
+      name: program.name || "Program",
+      description: program.description || "",
+      jackrabbitCat1: program.jackrabbitCat1 || "",
+      imageUrl: program.imageUrl,
+      programCategoryId: program.programCategoryId,
+      programCategory: program.programCategory,
+      displayOrder: program.displayOrder,
+      active: program.active,
+      ageRange: program.ageRange || "All Ages",
+      pricingType: program.pricingType,
+      accessType: program.accessType,
+    };
+  }
+
+  async getProgramBenefits(programId: string): Promise<ProgramBenefit[]> {
+    return this.fetch<ProgramBenefit[]>(API_ENDPOINTS.programBenefits(programId));
   }
 
   async getJackrabbitClasses(): Promise<JackrabbitClass[]> {

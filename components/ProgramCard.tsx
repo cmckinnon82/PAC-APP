@@ -51,7 +51,7 @@ export function ProgramCard({ program, classes, onPress, showFavorite = true }: 
           <View style={styles.content}>
             <View style={styles.badges}>
               <Badge
-                label={program.category1}
+                label={program.programCategory?.name || program.jackrabbitCat1 || "Program"}
                 variant="primary"
               />
               {hasAvailability ? (

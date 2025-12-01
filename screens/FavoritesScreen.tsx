@@ -74,7 +74,7 @@ export default function FavoritesScreen({ navigation }: FavoritesScreenProps) {
       const program = item.data as Program;
       const programClasses = classes?.filter(
         (c) =>
-          c.category1.toLowerCase() === program.category1.toLowerCase() ||
+          (program.jackrabbitCat1 && c.category1.toLowerCase() === program.jackrabbitCat1.toLowerCase()) ||
           c.name.toLowerCase().includes(program.name.toLowerCase())
       );
       
@@ -83,7 +83,7 @@ export default function FavoritesScreen({ navigation }: FavoritesScreenProps) {
           <ProgramCard
             program={program}
             classes={programClasses}
-            onPress={() => handleProgramPress(program.id, program.name)}
+            onPress={() => handleProgramPress(String(program.id), program.name)}
           />
         </View>
       );
@@ -93,7 +93,7 @@ export default function FavoritesScreen({ navigation }: FavoritesScreenProps) {
         <View style={styles.cardContainer}>
           <CampCard
             camp={camp}
-            onPress={() => handleCampPress(camp.id, camp.name)}
+            onPress={() => handleCampPress(String(camp.id), camp.name)}
           />
         </View>
       );
