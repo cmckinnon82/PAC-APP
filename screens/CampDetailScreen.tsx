@@ -424,7 +424,10 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
                 <View style={styles.sessionFooter}>
                   <View style={styles.priceContainer}>
                     <ThemedText type="h3" style={{ color: theme.primary }}>
-                      ${classItem.tuition.fee}
+                      ${(classItem.tuition.fee * days.length).toFixed(2)}
+                    </ThemedText>
+                    <ThemedText secondary style={styles.priceNote}>
+                      (${classItem.tuition.fee}/day)
                     </ThemedText>
                   </View>
                   <View style={styles.actionRow}>
