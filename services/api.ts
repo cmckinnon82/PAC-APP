@@ -51,33 +51,46 @@ class ApiClient {
       .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0))
       .map((p) => ({
         id: p.id,
-        name: p.name || "Program",
-        description: p.description || "",
+        name: p.displayName || p.name || "Program",
+        description: p.description || p.longDescription || "",
         jackrabbitCat1: p.jackrabbitCat1 || "",
         imageUrl: p.imageUrl,
         programCategoryId: p.programCategoryId,
         programCategory: p.programCategory,
         displayOrder: p.displayOrder,
         active: p.active,
-        ageRange: p.ageRange || "All Ages",
+        ageRange: this.formatAgeRange(p.minAge, p.maxAge, p.ageRange),
         pricingType: p.pricingType,
         accessType: p.accessType,
       }));
+  }
+
+  private formatAgeRange(minAge?: number, maxAge?: number, ageRange?: string): string {
+    if (minAge !== undefined && minAge !== null && maxAge !== undefined && maxAge !== null) {
+      return `${minAge}-${maxAge}`;
+    }
+    if (minAge !== undefined && minAge !== null) {
+      return `${minAge}+`;
+    }
+    if (ageRange) {
+      return ageRange;
+    }
+    return "All Ages";
   }
 
   async getProgramDetail(id: string): Promise<Program> {
     const program = await this.fetch<any>(API_ENDPOINTS.programDetail(id));
     return {
       id: program.id,
-      name: program.name || "Program",
-      description: program.description || "",
+      name: program.displayName || program.name || "Program",
+      description: program.description || program.longDescription || "",
       jackrabbitCat1: program.jackrabbitCat1 || "",
       imageUrl: program.imageUrl,
       programCategoryId: program.programCategoryId,
       programCategory: program.programCategory,
       displayOrder: program.displayOrder,
       active: program.active,
-      ageRange: program.ageRange || "All Ages",
+      ageRange: this.formatAgeRange(program.minAge, program.maxAge, program.ageRange),
       pricingType: program.pricingType,
       accessType: program.accessType,
     };
