@@ -58,7 +58,24 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   );
 
   const featuredPrograms = programs?.slice(0, 3) || [];
-  const upcomingEvents = events?.slice(0, 3) || [];
+  
+  const upcomingEvents = React.useMemo(() => {
+    if (!events) return [];
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    
+    return events
+      .filter((event) => {
+        const eventDate = new Date(event.startDate);
+        return eventDate >= now;
+      })
+      .sort((a, b) => {
+        const dateA = new Date(a.startDate).getTime();
+        const dateB = new Date(b.startDate).getTime();
+        return dateA - dateB;
+      })
+      .slice(0, 3);
+  }, [events]);
 
   const handleProgramPress = (programId: string | number, programName: string) => {
     navigation.navigate("ProgramDetail", { programId: String(programId), programName });
