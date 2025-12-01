@@ -3,7 +3,7 @@ import { View, StyleSheet, ImageBackground, Pressable, Linking, Platform, Scroll
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RouteProp } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 
 import { ScreenScrollView } from "@/components/ScreenScrollView";
@@ -310,15 +310,17 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
                       <View style={styles.actionRow}>
                         <Pressable
                           onPress={() => handleToggleFavorite(classItem.id, classItem.name)}
-                          hitSlop={8}
-                          style={styles.favoriteButton}
+                          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                          style={({ pressed }) => [
+                            styles.favoriteButton,
+                            { opacity: pressed ? 0.5 : 1 },
+                          ]}
                         >
-                          <Feather
-                            name="heart"
-                            size={22}
-                            color={isClassFavorite(classItem.id) ? theme.error : theme.textSecondary}
-                            style={{ opacity: isClassFavorite(classItem.id) ? 1 : 0.5 }}
-                          />
+                          {isClassFavorite(classItem.id) ? (
+                            <Ionicons name="heart" size={22} color={theme.error} />
+                          ) : (
+                            <Ionicons name="heart-outline" size={22} color={theme.textSecondary} />
+                          )}
                         </Pressable>
                         {isInviteOnly(classItem.name) ? (
                           <Pressable
