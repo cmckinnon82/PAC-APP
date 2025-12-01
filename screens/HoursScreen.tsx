@@ -9,6 +9,7 @@ import { CardSkeleton } from "@/components/SkeletonLoader";
 import { useTheme } from "@/hooks/useTheme";
 import { useFooterSettings, useEvents } from "@/hooks/useApi";
 import { Spacing } from "@/constants/theme";
+import { useAppStore } from "@/stores/appStore";
 
 export default function HoursScreen() {
   const { theme } = useTheme();
@@ -62,6 +63,120 @@ export default function HoursScreen() {
 
   const isTodayClosed = closureEvents.length > 0;
 
+  const timeFormat = useAppStore((state) => state.timeFormat);
+  
+  const formatTimeForDisplay = (time: string): string => {
+    if (!time) return time;
+    const parts = time.split(":");
+    if (parts.length < 2) return time;
+    
+    let hours = parseInt(parts[0], 10);
+    const minutes = parts[1];
+    
+    if (timeFormat === "24h") {
+      return `${hours.toString().padStart(2, "0")}:${minutes}`;
+    }
+    
+    const period = hours >= 12 ? "PM" : "AM";
+    if (hours === 0) hours = 12;
+    else if (hours > 12) hours -= 12;
+    return `${hours}:${minutes} ${period}`;
+  };
+
+  const currentStatus = useMemo(() => {
+    if (isTodayClosed) {
+      return {
+        isOpen: false,
+        statusText: "We're Closed",
+        subText: closureEvents[0]?.title || "Special closure",
+      };
+    }
+
+    if (!footerSettings?.businessHours) {
+      return { isOpen: false, statusText: "Hours Unavailable", subText: "" };
+    }
+
+    const now = new Date();
+    const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+    const todayKey = dayNames[now.getDay()];
+    const todayHours = footerSettings.businessHours[todayKey as keyof typeof footerSettings.businessHours] || [];
+
+    if (!todayHours.length || todayHours[0]?.toUpperCase() === "CLOSED") {
+      return { isOpen: false, statusText: "We're Closed", subText: "Closed today" };
+    }
+
+    if (todayHours[0]?.toUpperCase() === "EVENTS ONLY") {
+      return { isOpen: false, statusText: "Events Only", subText: "Open for scheduled events" };
+    }
+
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+    const parseTimeToMinutes = (timeStr: string): number => {
+      const match = timeStr.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+      if (!match) return 0;
+      let hours = parseInt(match[1], 10);
+      const mins = parseInt(match[2], 10);
+      const period = match[3]?.toUpperCase();
+      if (period === "PM" && hours !== 12) hours += 12;
+      if (period === "AM" && hours === 12) hours = 0;
+      return hours * 60 + mins;
+    };
+
+    let isCurrentlyOpen = false;
+    let nextCloseTime = "";
+    let nextOpenTime = "";
+
+    for (const slot of todayHours) {
+      const parts = slot.split("-").map((p) => p.trim());
+      if (parts.length !== 2) continue;
+
+      const openMins = parseTimeToMinutes(parts[0]);
+      const closeMins = parseTimeToMinutes(parts[1]);
+
+      if (currentMinutes >= openMins && currentMinutes < closeMins) {
+        isCurrentlyOpen = true;
+        const closeMatch = parts[1].match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+        if (closeMatch) {
+          nextCloseTime = formatTimeForDisplay(`${closeMatch[1]}:${closeMatch[2]}`);
+          if (closeMatch[3]) {
+            nextCloseTime = parts[1].trim();
+          }
+        }
+        break;
+      }
+
+      if (currentMinutes < openMins && !nextOpenTime) {
+        const openMatch = parts[0].match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+        if (openMatch) {
+          nextOpenTime = formatTimeForDisplay(`${openMatch[1]}:${openMatch[2]}`);
+          if (openMatch[3]) {
+            nextOpenTime = parts[0].trim();
+          }
+        }
+      }
+    }
+
+    if (isCurrentlyOpen) {
+      return {
+        isOpen: true,
+        statusText: "We're Open",
+        subText: `Until ${nextCloseTime}`,
+      };
+    } else if (nextOpenTime) {
+      return {
+        isOpen: false,
+        statusText: "We're Closed",
+        subText: `We open at ${nextOpenTime}`,
+      };
+    } else {
+      return {
+        isOpen: false,
+        statusText: "We're Closed",
+        subText: "Closed for today",
+      };
+    }
+  }, [footerSettings, isTodayClosed, closureEvents, timeFormat]);
+
   const formatHours = (hoursArray: string[], day: string) => {
     if (!hoursArray || hoursArray.length === 0) {
       return "Closed";
@@ -105,6 +220,23 @@ export default function HoursScreen() {
 
   return (
     <ScreenScrollView>
+      <View style={[
+        styles.statusBanner,
+        { backgroundColor: currentStatus.isOpen ? "#0297db" : "#DC3545" }
+      ]}>
+        <View style={styles.statusDot} />
+        <View style={styles.statusTextContainer}>
+          <ThemedText style={styles.statusMainText}>
+            {currentStatus.statusText}
+          </ThemedText>
+          {currentStatus.subText ? (
+            <ThemedText style={styles.statusSubText}>
+              {currentStatus.subText}
+            </ThemedText>
+          ) : null}
+        </View>
+      </View>
+
       <View style={styles.header}>
         <Feather name="clock" size={24} color={theme.primary} />
         <ThemedText type="h3" style={styles.headerTitle}>
@@ -197,6 +329,34 @@ export default function HoursScreen() {
 }
 
 const styles = StyleSheet.create({
+  statusBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: Spacing.lg,
+    paddingHorizontal: Spacing.xl,
+    borderRadius: 16,
+    marginBottom: Spacing.xl,
+  },
+  statusDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: "#FFFFFF",
+    marginRight: Spacing.md,
+  },
+  statusTextContainer: {
+    flex: 1,
+  },
+  statusMainText: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: "#FFFFFF",
+  },
+  statusSubText: {
+    fontSize: 16,
+    color: "rgba(255, 255, 255, 0.9)",
+    marginTop: 2,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
