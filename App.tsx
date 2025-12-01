@@ -10,8 +10,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import MainTabNavigator from "@/navigation/MainTabNavigator";
 import WelcomeScreen from "@/screens/WelcomeScreen";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { LeoFAB } from "@/components/LeoFAB";
-import { LeoChatModal } from "@/components/LeoChatModal";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { useAppStore } from "@/stores/appStore";
 import { persistQueryCache, restoreQueryCache } from "@/services/queryPersister";
@@ -67,8 +65,6 @@ export default function App() {
               <NavigationContainer>
                 <OfflineBanner />
                 <MainTabNavigator />
-                <LeoFAB />
-                <LeoChatModal />
               </NavigationContainer>
               <StatusBar style="auto" />
             </KeyboardProvider>
