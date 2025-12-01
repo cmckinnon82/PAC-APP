@@ -42,12 +42,25 @@ export default function EventDetailScreen({ navigation, route }: EventDetailScre
     });
   };
 
-  const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
+  const formatTime = (timeString?: string) => {
+    if (!timeString) return "";
+    const [hours, minutes] = timeString.split(":").map(Number);
+    const date = new Date();
+    date.setHours(hours, minutes);
     return date.toLocaleTimeString("en-US", {
       hour: "numeric",
       minute: "2-digit",
     });
+  };
+
+  const getTimeDisplay = () => {
+    if (!event?.startTime) return "";
+    const startFormatted = formatTime(event.startTime);
+    if (event.endTime && event.endTime !== event.startTime) {
+      const endFormatted = formatTime(event.endTime);
+      return `${startFormatted} - ${endFormatted}`;
+    }
+    return startFormatted;
   };
 
   const isMultiDay = event?.endDate && event?.startDate !== event?.endDate;
@@ -121,7 +134,7 @@ export default function EventDetailScreen({ navigation, route }: EventDetailScre
           </View>
         </View>
 
-        {!event.isAllDay && !isMultiDay ? (
+        {!event.isAllDay && !isMultiDay && event.startTime ? (
           <View style={styles.infoRow}>
             <View style={[styles.iconContainer, { backgroundColor: `${theme.primary}15` }]}>
               <Feather name="clock" size={20} color={theme.primary} />
@@ -131,7 +144,7 @@ export default function EventDetailScreen({ navigation, route }: EventDetailScre
                 Time
               </ThemedText>
               <ThemedText secondary>
-                {formatTime(event.startDate)}
+                {getTimeDisplay()}
               </ThemedText>
             </View>
           </View>

@@ -141,7 +141,21 @@ class ApiClient {
   }
 
   async getEvents(): Promise<Event[]> {
-    return this.fetch<Event[]>(API_ENDPOINTS.events);
+    const rawEvents = await this.fetch<any[]>(API_ENDPOINTS.events);
+    return rawEvents
+      .filter((e) => e.active !== false && e.isPublished !== false)
+      .map((e) => ({
+        id: String(e.id),
+        title: e.title || "",
+        description: e.description || "",
+        startDate: e.startDate || e.eventDate,
+        endDate: e.endDate || null,
+        startTime: e.startTime || null,
+        endTime: e.endTime || null,
+        isAllDay: e.allDay === true,
+        category: e.category || "",
+        location: e.location || null,
+      }));
   }
 
   async getFaqs(): Promise<FAQ[]> {
