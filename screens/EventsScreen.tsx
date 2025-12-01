@@ -183,8 +183,12 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
     return calendarEvents[selectedDate];
   }, [selectedDate, calendarEvents]);
 
-  const handleEventPress = (eventId: string, eventTitle: string) => {
-    navigation.navigate("EventDetail", { eventId, eventTitle });
+  const handleEventPress = (event: Event) => {
+    navigation.navigate("EventDetail", { 
+      eventId: event.id, 
+      eventTitle: event.title,
+      event 
+    });
   };
 
   const renderHeader = () => (
@@ -242,7 +246,7 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
         <View key={event.id} style={styles.eventContainer}>
           <EventCard
             event={event}
-            onPress={() => handleEventPress(event.id, event.title)}
+            onPress={() => handleEventPress(event)}
           />
         </View>
       ))}
@@ -369,7 +373,7 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
                 <View key={event.id} style={styles.eventContainer}>
                   <EventCard
                     event={event}
-                    onPress={() => handleEventPress(event.id, event.title)}
+                    onPress={() => handleEventPress(event)}
                   />
                 </View>
               ))

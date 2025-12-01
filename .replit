@@ -13,7 +13,7 @@ localPort = 8082
 externalPort = 3000
 
 [[ports]]
-localPort = 33409
+localPort = 33529
 externalPort = 4200
 
 [[ports]]

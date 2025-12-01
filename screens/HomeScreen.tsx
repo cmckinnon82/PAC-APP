@@ -28,6 +28,7 @@ import { usePrograms, useEvents, useAnnouncements, useJackrabbitClasses } from "
 import { Spacing, BorderRadius, Colors, Shadows } from "@/constants/theme";
 import type { HomeStackParamList } from "@/navigation/HomeStackNavigator";
 import type { MainTabParamList } from "@/navigation/MainTabNavigator";
+import type { Event } from "@/types/api";
 
 type HomeScreenProps = {
   navigation: NativeStackNavigationProp<HomeStackParamList, "Home">;
@@ -137,8 +138,12 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     tabNavigation.navigate("CampsTab", { filter: campType });
   };
 
-  const handleEventPress = (eventId: string | number, eventTitle: string) => {
-    navigation.navigate("EventDetail", { eventId: String(eventId), eventTitle });
+  const handleEventPress = (event: Event) => {
+    navigation.navigate("EventDetail", { 
+      eventId: String(event.id), 
+      eventTitle: event.title,
+      event 
+    });
   };
 
   const hasError = programsError && eventsError;
@@ -345,7 +350,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                 <View key={event.id} style={styles.cardContainer}>
                   <EventCard
                     event={event}
-                    onPress={() => handleEventPress(event.id, event.title)}
+                    onPress={() => handleEventPress(event)}
                   />
                 </View>
               ))

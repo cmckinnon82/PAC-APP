@@ -23,13 +23,14 @@ type EventDetailScreenProps = {
 
 export default function EventDetailScreen({ navigation, route }: EventDetailScreenProps) {
   const { theme } = useTheme();
-  const { eventId } = route.params;
+  const { eventId, event: passedEvent } = route.params;
 
   const { data: events, isLoading, error, refetch } = useEvents();
 
   const event = useMemo(() => {
-    return events?.find((e) => e.id === eventId);
-  }, [events, eventId]);
+    if (passedEvent) return passedEvent;
+    return events?.find((e) => String(e.id) === String(eventId));
+  }, [passedEvent, events, eventId]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -74,11 +75,19 @@ export default function EventDetailScreen({ navigation, route }: EventDetailScre
     );
   }
 
-  if (isLoading || !event) {
+  if (!event && isLoading) {
     return (
       <ScreenScrollView>
         <CardSkeleton />
         <CardSkeleton />
+      </ScreenScrollView>
+    );
+  }
+
+  if (!event) {
+    return (
+      <ScreenScrollView>
+        <ErrorState onRetry={refetch} />
       </ScreenScrollView>
     );
   }

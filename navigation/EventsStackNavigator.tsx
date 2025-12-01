@@ -4,10 +4,11 @@ import EventsScreen from "@/screens/EventsScreen";
 import EventDetailScreen from "@/screens/EventDetailScreen";
 import { useTheme } from "@/hooks/useTheme";
 import { getCommonScreenOptions } from "@/navigation/screenOptions";
+import type { Event } from "@/types/api";
 
 export type EventsStackParamList = {
   Events: undefined;
-  EventDetail: { eventId: string; eventTitle: string };
+  EventDetail: { eventId: string; eventTitle: string; event?: Event };
 };
 
 const Stack = createNativeStackNavigator<EventsStackParamList>();

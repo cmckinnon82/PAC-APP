@@ -7,12 +7,13 @@ import EventDetailScreen from "@/screens/EventDetailScreen";
 import { HeaderTitle } from "@/components/HeaderTitle";
 import { useTheme } from "@/hooks/useTheme";
 import { getCommonScreenOptions } from "@/navigation/screenOptions";
+import type { Event } from "@/types/api";
 
 export type HomeStackParamList = {
   Home: undefined;
   ProgramDetail: { programId: string; programName: string };
   CampDetail: { campId: string; campName: string };
-  EventDetail: { eventId: string; eventTitle: string };
+  EventDetail: { eventId: string; eventTitle: string; event?: Event };
 };
 
 const Stack = createNativeStackNavigator<HomeStackParamList>();
