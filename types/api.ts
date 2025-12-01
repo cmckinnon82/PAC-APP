@@ -151,9 +151,14 @@ export interface PaperworkLink {
 }
 
 export interface ContactFormData {
-  inquiryType: string;
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   phone?: string;
-  message: string;
+  inquiryType: string;
+  message?: string;
+  childName?: string;
+  program?: string;
+  availableDays?: string;
+  availableTimeRange?: string;
 }

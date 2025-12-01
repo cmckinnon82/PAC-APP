@@ -1,0 +1,141 @@
+Here's the complete Contact Us API documentation for your mobile app:
+
+Contact Us API
+Endpoint
+POST /api/contacts
+
+Headers
+Content-Type: application/json
+
+Request Body Fields
+Field	Type	Required	Description
+firstName	string	Yes	Contact's first name
+lastName	string	Yes	Contact's last name
+email	string	Yes	Contact's email address
+phone	string	No	Phone number
+inquiryType	string	Yes	Type of inquiry (see options below)
+message	string	No	Message/question content
+childName	string	No	Child's name (for program inquiries)
+program	string	No	Program name interested in
+availableDays	string	No	Comma-separated days (for make-up requests)
+availableTimeRange	string	No	JSON string of time ranges per day
+Inquiry Types
+General
+Enrollment
+Make-Up (special handling for class make-up requests)
+Birthday Party
+Programs
+Pricing
+Other
+Example Request (General Inquiry)
+{
+  "firstName": "John",
+  "lastName": "Smith",
+  "email": "john@example.com",
+  "phone": "555-123-4567",
+  "inquiryType": "Enrollment",
+  "message": "I'd like to enroll my daughter in gymnastics classes",
+  "childName": "Emma",
+  "program": "Gymnastics"
+}
+
+Example Request (Make-Up Request)
+{
+  "firstName": "Jane",
+  "lastName": "Doe",
+  "email": "jane@example.com",
+  "phone": "555-987-6543",
+  "inquiryType": "Make-Up",
+  "childName": "Sophie",
+  "program": "Ninja Training",
+  "availableDays": "Monday, Wednesday, Friday",
+  "availableTimeRange": "{\"Monday\":\"4:00 PM - 6:00 PM\",\"Wednesday\":\"5:00 PM - 7:00 PM\",\"Friday\":\"3:00 PM - 5:00 PM\"}"
+}
+
+Success Response (201 Created)
+{
+  "id": 123,
+  "firstName": "John",
+  "lastName": "Smith",
+  "email": "john@example.com",
+  "phone": "555-123-4567",
+  "inquiryType": "Enrollment",
+  "message": "I'd like to enroll my daughter in gymnastics classes",
+  "childName": "Emma",
+  "program": "Gymnastics",
+  "availableDays": null,
+  "availableTimeRange": null,
+  "status": "new",
+  "zapierSent": true,
+  "zapierError": null,
+  "createdAt": "2025-12-01T15:30:00.000Z"
+}
+
+Error Response (400 Bad Request)
+{
+  "message": "Validation failed",
+  "errors": [
+    {
+      "path": ["firstName"],
+      "message": "Required"
+    }
+  ]
+}
+
+Process Flow
+┌─────────────────────────────────────────────────────┐
+│              MOBILE APP SUBMITS FORM                 │
+│    POST /api/contacts with JSON body                │
+└─────────────────────┬───────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────┐
+│            1. VALIDATE WITH ZOD SCHEMA              │
+│   Check required fields (firstName, lastName,       │
+│   email, inquiryType)                               │
+└─────────────────────┬───────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────┐
+│         2. SAVE TO POSTGRESQL DATABASE              │
+│   Creates new record with status = "new"            │
+└─────────────────────┬───────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────┐
+│       3. SEND TO ZAPIER (CRM/Slack Integration)     │
+│   Webhooks notify staff of new inquiry              │
+└─────────────────────┬───────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────┐
+│            4. RETURN SUCCESS RESPONSE               │
+│   201 Created with full contact record              │
+└─────────────────────────────────────────────────────┘
+
+React Native Example
+const submitContactForm = async (formData: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone?: string;
+  inquiryType: string;
+  message?: string;
+  childName?: string;
+  program?: string;
+}) => {
+  const response = await fetch('https://your-api-url.replit.app/api/contacts', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(formData),
+  });
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || 'Failed to submit contact form');
+  }
+  return response.json();
+};
+
+Would you like me to document any other API endpoints for the mobile app?
