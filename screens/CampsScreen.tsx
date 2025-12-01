@@ -19,7 +19,7 @@ type CampsScreenProps = {
   navigation: NativeStackNavigationProp<CampsStackParamList, "Camps">;
 };
 
-const CATEGORIES = ["All", "Summer", "Vacation", "Holiday", "Sports"];
+const CATEGORIES = ["All", "Summer", "Vacation"];
 
 export default function CampsScreen({ navigation }: CampsScreenProps) {
   const { theme } = useTheme();
