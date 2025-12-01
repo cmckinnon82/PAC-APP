@@ -96,6 +96,14 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     (a) => !dismissedAnnouncements.includes(a.id)
   );
 
+  const emergencyAnnouncements = activeAnnouncements?.filter(
+    (a) => a.type === "emergency" || a.type === "closure" || a.isEmergency === true
+  );
+
+  const regularAnnouncements = activeAnnouncements?.filter(
+    (a) => a.type !== "emergency" && a.type !== "closure" && a.isEmergency !== true
+  );
+
   const featuredPrograms = programs?.slice(0, 4) || [];
   
   const upcomingEvents = React.useMemo(() => {
@@ -144,14 +152,30 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />
       }
     >
-      {activeAnnouncements && activeAnnouncements.length > 0 ? (
+      {emergencyAnnouncements && emergencyAnnouncements.length > 0 ? (
+        <View style={styles.emergencyBanner}>
+          <View style={styles.emergencyIconContainer}>
+            <Feather name="alert-triangle" size={20} color="#FFFFFF" />
+          </View>
+          <View style={styles.emergencyContent}>
+            <ThemedText style={styles.emergencyTitle}>
+              {emergencyAnnouncements[0].title}
+            </ThemedText>
+            <ThemedText style={styles.emergencyMessage} numberOfLines={2}>
+              {emergencyAnnouncements[0].message}
+            </ThemedText>
+          </View>
+        </View>
+      ) : null}
+
+      {regularAnnouncements && regularAnnouncements.length > 0 ? (
         <Pressable 
           style={[styles.announcementBanner, { backgroundColor: theme.primary }]}
           onPress={() => {}}
         >
           <Feather name="bell" size={16} color="#FFFFFF" />
           <ThemedText style={styles.announcementText} numberOfLines={1}>
-            {activeAnnouncements[0].title}
+            {regularAnnouncements[0].title}
           </ThemedText>
           <Feather name="chevron-right" size={16} color="#FFFFFF" />
         </Pressable>
@@ -341,6 +365,38 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 13,
     fontWeight: "500",
+  },
+  emergencyBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#DC3545",
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.md,
+    gap: Spacing.md,
+  },
+  emergencyIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emergencyContent: {
+    flex: 1,
+    gap: Spacing.xs,
+  },
+  emergencyTitle: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  emergencyMessage: {
+    color: "rgba(255,255,255,0.9)",
+    fontSize: 14,
+    lineHeight: 20,
   },
   quickActionsGrid: {
     flexDirection: "row",

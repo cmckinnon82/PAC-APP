@@ -118,6 +118,10 @@ External portal via Jackrabbit: `https://app.jackrabbitclass.com/jr3.0/ParentPor
 ## Recent Changes (Phase 2 Implementation)
 
 ### December 1, 2025
+- Added emergency/closure banner at top of HomeScreen for urgent facility announcements
+- Emergency banner shows red background with alert icon when announcement type is "emergency" or "closure"
+- Regular announcements display separately below emergency banner in Pioneer Blue
+- Reduced HomeScreen top padding from 24px to 8px for tighter layout
 - Redesigned ProgramDetailScreen class layout: Each day now has its own card stacked vertically
 - Classes for each day are displayed in a horizontal swipeable carousel within the day card
 - Days are displayed in proper order (Monday through Sunday)

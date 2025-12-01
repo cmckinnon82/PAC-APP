@@ -154,8 +154,9 @@ export interface Announcement {
   id: string;
   title: string;
   message: string;
-  type: "info" | "warning" | "urgent";
+  type: "info" | "warning" | "urgent" | "emergency" | "closure";
   expiresAt?: string;
+  isEmergency?: boolean;
 }
 
 export interface Promotion {
