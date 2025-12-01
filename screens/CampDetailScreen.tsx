@@ -226,6 +226,11 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
             <ThemedText type="h1" style={styles.heroTitle}>
               {camp.name}
             </ThemedText>
+            {camp.startDate && camp.endDate ? (
+              <ThemedText style={styles.heroDate}>
+                {formatDateRange(camp.startDate, camp.endDate)}
+              </ThemedText>
+            ) : null}
             <ThemedText style={styles.heroSubtitle}>
               Ages {camp.ageRange}
             </ThemedText>
@@ -454,6 +459,12 @@ const styles = StyleSheet.create({
   },
   heroTitle: {
     color: "#FFFFFF",
+    marginBottom: Spacing.xs,
+  },
+  heroDate: {
+    color: "#FFFFFF",
+    fontSize: 20,
+    fontWeight: "600",
     marginBottom: Spacing.xs,
   },
   heroSubtitle: {
