@@ -228,3 +228,102 @@ export interface FooterSettings {
   createdAt?: string;
   updatedAt?: string;
 }
+
+export interface PartyPackage {
+  id: number;
+  name: string;
+  description: string;
+  price: number;
+  duration: number;
+  minGuests: number;
+  maxGuests: number;
+  active: boolean;
+  displayOrder: number;
+  includedItems: string[];
+  exclusiveUse: boolean;
+}
+
+export interface PartyAddOn {
+  id: number;
+  name: string;
+  description: string;
+  price: number;
+  requiresQuantity: boolean;
+  maxQuantity?: number;
+}
+
+export interface PartyBookingSettings {
+  max_advance_booking_days: string;
+  min_advance_booking_days: string;
+  min_booking_notice_hours: string;
+  time_slot_increment: string;
+  default_buffer_time: string;
+}
+
+export interface PartyTimeSlot {
+  startTime: string;
+  endTime: string;
+}
+
+export interface PartyBulkAvailability {
+  [date: string]: PartyTimeSlot[];
+}
+
+export interface PartyFormSection {
+  id: number;
+  name: string;
+  title: string;
+  description: string;
+  order: number;
+  active: boolean;
+}
+
+export interface PartyFormFieldOption {
+  label: string;
+  value: string;
+}
+
+export interface PartyFormField {
+  id: number;
+  name: string;
+  label: string;
+  type: "text" | "select" | "number" | "email" | "phone" | "textarea" | "checkbox";
+  section: string;
+  required: boolean;
+  options?: PartyFormFieldOption[];
+  conditionalDisplay?: string | null;
+  order: number;
+}
+
+export interface SelectedAddOn {
+  id: number;
+  name: string;
+  price: number;
+  quantity: number;
+  totalPrice: number;
+}
+
+export interface PartyBookingRequest {
+  date: string;
+  startTime: string;
+  childName: string;
+  childAge?: number;
+  guestCount: number;
+  customerName: string;
+  contactEmail: string;
+  contactPhone: string;
+  packageId: number;
+  notes?: string;
+  selectedAddOns?: SelectedAddOn[];
+  formData?: Record<string, string>;
+}
+
+export interface PartyBookingResponse {
+  id: number;
+  confirmationNumber: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  status: string;
+  waiverUrl: string;
+}

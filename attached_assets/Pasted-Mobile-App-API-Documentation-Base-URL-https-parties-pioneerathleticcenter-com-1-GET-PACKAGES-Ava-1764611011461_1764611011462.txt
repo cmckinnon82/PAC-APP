@@ -1,0 +1,224 @@
+Mobile App API Documentation
+Base URL
+https://parties.pioneerathleticcenter.com
+1. GET PACKAGES (Available Party Options)
+Endpoint: GET /api/packages
+
+Description: Get all active party packages with their details and pricing.
+
+Response:
+
+[
+  {
+    "id": 1,
+    "name": "Bronze",
+    "description": "Basic party package",
+    "price": 29900,           // In cents ($299.00)
+    "duration": 120,          // In minutes (2 hours)
+    "minGuests": 5,
+    "maxGuests": 15,
+    "active": true,
+    "displayOrder": 1,
+    "includedItems": ["Party room", "Decorations"],
+    "exclusiveUse": false
+  }
+]
+2. GET ADD-ONS (For a Package)
+Endpoint: GET /api/packages/:packageId/addons
+
+Parameters:
+
+packageId (path): The package ID
+Response:
+
+[
+  {
+    "id": 10,
+    "name": "Extra Pizza",
+    "description": "Additional large pizza",
+    "price": 1500,            // In cents ($15.00)
+    "requiresQuantity": true,
+    "maxQuantity": 10
+  }
+]
+3. GET BOOKING SETTINGS
+Endpoint: GET /api/booking-settings
+
+Description: Get configuration limits for booking.
+
+Response:
+
+{
+  "max_advance_booking_days": "120",    // Can book up to 120 days ahead
+  "min_advance_booking_days": "7",      // Must book at least 7 days ahead
+  "min_booking_notice_hours": "72",
+  "time_slot_increment": "120",         // Time slots in minutes
+  "default_buffer_time": "20"           // Buffer between parties
+}
+4. GET AVAILABILITY (Time Slots for a Date)
+Endpoint: GET /api/availability
+
+Query Parameters:
+
+Parameter	Type	Required	Description
+date	string	Yes	Date in YYYY-MM-DD format
+packageId	number	Yes	Package ID
+guestCount	number	No	Expected guest count
+Example:
+
+GET /api/availability?date=2025-01-15&packageId=1&guestCount=12
+Response:
+
+[
+  {
+    "startTime": "10:00",
+    "endTime": "12:00"
+  },
+  {
+    "startTime": "13:00",
+    "endTime": "15:00"
+  },
+  {
+    "startTime": "16:00",
+    "endTime": "18:00"
+  }
+]
+Note: Empty array [] means no availability for that date.
+
+5. GET BULK AVAILABILITY (Multiple Dates)
+Endpoint: GET /api/bulk-availability
+
+Query Parameters:
+
+Parameter	Type	Required	Description
+packageId	number	Yes	Package ID
+guestCount	number	No	Expected guest count
+startDate	string	No	Start date (YYYY-MM-DD)
+endDate	string	No	End date (YYYY-MM-DD)
+Example:
+
+GET /api/bulk-availability?packageId=1&startDate=2025-01-01&endDate=2025-01-31
+Response:
+
+{
+  "2025-01-15": [
+    { "startTime": "10:00", "endTime": "12:00" },
+    { "startTime": "13:00", "endTime": "15:00" }
+  ],
+  "2025-01-16": [
+    { "startTime": "10:00", "endTime": "12:00" }
+  ]
+}
+6. GET FORM SECTIONS & FIELDS
+Endpoint: GET /api/form-sections
+
+Response:
+
+[
+  {
+    "id": 1,
+    "name": "contact_info",
+    "title": "Contact Information",
+    "description": "Your contact details",
+    "order": 1,
+    "active": true
+  }
+]
+Endpoint: GET /api/form-fields
+
+Response:
+
+[
+  {
+    "id": 1,
+    "name": "partyTheme",
+    "label": "Party Theme",
+    "type": "select",
+    "section": "party_details",
+    "required": true,
+    "options": [
+      {"label": "Princess", "value": "princess"},
+      {"label": "Superhero", "value": "superhero"}
+    ],
+    "conditionalDisplay": null,
+    "order": 1
+  }
+]
+7. POST BOOKING (Create New Booking)
+Endpoint: POST /api/bookings
+
+Headers:
+
+Content-Type: application/json
+Request Body:
+
+{
+  "date": "2025-01-15",
+  "startTime": "13:00",
+  "childName": "Emma Smith",
+  "childAge": 8,
+  "guestCount": 15,
+  "customerName": "John Smith",
+  "contactEmail": "john@example.com",
+  "contactPhone": "5551234567",
+  "packageId": 1,
+  "notes": "Nut allergy - please be careful",
+  "selectedAddOns": [
+    {
+      "id": 10,
+      "name": "Extra Pizza",
+      "price": 1500,
+      "quantity": 2,
+      "totalPrice": 3000
+    }
+  ],
+  "formData": {
+    "partyTheme": "princess",
+    "pizza1": "cheese",
+    "breakfastDonuts": "assorted"
+  }
+}
+Required Fields:
+
+Field	Type	Description
+date	string	YYYY-MM-DD format
+startTime	string	HH:MM format (24-hour)
+childName	string	Birthday child's name
+guestCount	number	Number of guests
+customerName	string	Parent/guardian name
+contactEmail	string	Valid email
+contactPhone	string	Phone number (digits only)
+packageId	number	Selected package ID
+Optional Fields:
+
+Field	Type	Description
+childAge	number	Birthday child's age
+notes	string	Special requests
+selectedAddOns	array	Add-on selections
+formData	object	Custom form field responses
+Success Response (201):
+
+{
+  "id": 123,
+  "confirmationNumber": "PAC-20250115-ABC123",
+  "date": "2025-01-15",
+  "startTime": "13:00",
+  "endTime": "15:00",
+  "status": "pending",
+  "waiverUrl": "https://parties.pioneerathleticcenter.com/waiver/abc123xyz"
+}
+Error Response (400):
+
+{
+  "message": "Guest count exceeds package maximum of 20"
+}
+Time Format Notes
+Dates: Always use YYYY-MM-DD format
+Times: Always use HH:MM 24-hour format
+10:00 = 10 AM (Morning party - breakfast options)
+13:00 = 1 PM (Afternoon party - pizza options)
+Error Codes
+Code	Meaning
+400	Bad request - invalid parameters
+404	Not found - package/resource doesn't exist
+500	Server error
