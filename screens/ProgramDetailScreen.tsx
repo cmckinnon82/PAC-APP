@@ -55,6 +55,14 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
     }
   };
 
+  const handleEvaluationRequest = () => {
+    navigation.navigate("EvaluationRequest" as any, { programId, programName: program?.name });
+  };
+
+  const isInviteOnly = (className: string) => {
+    return className.toLowerCase().includes("invite only");
+  };
+
   const formatMeetingDays = (meetingDays: any) => {
     const days = [];
     if (meetingDays.mon) days.push("Mon");
@@ -169,17 +177,32 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
                     /month
                   </ThemedText>
                 </View>
-                <Pressable
-                  onPress={() => handleRegister(classItem.online_reg_link)}
-                  style={({ pressed }) => [
-                    styles.registerButton,
-                    { backgroundColor: theme.primary, opacity: pressed ? 0.8 : 1 },
-                  ]}
-                  accessibilityLabel="Register for class"
-                  accessibilityRole="button"
-                >
-                  <ThemedText style={styles.registerButtonText}>Register</ThemedText>
-                </Pressable>
+                {isInviteOnly(classItem.name) ? (
+                  <Pressable
+                    onPress={handleEvaluationRequest}
+                    style={({ pressed }) => [
+                      styles.registerButton,
+                      styles.evaluationButton,
+                      { opacity: pressed ? 0.8 : 1 },
+                    ]}
+                    accessibilityLabel="Request evaluation"
+                    accessibilityRole="button"
+                  >
+                    <ThemedText style={styles.registerButtonText}>Request Eval</ThemedText>
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    onPress={() => handleRegister(classItem.online_reg_link)}
+                    style={({ pressed }) => [
+                      styles.registerButton,
+                      { backgroundColor: theme.primary, opacity: pressed ? 0.8 : 1 },
+                    ]}
+                    accessibilityLabel="Register for class"
+                    accessibilityRole="button"
+                  >
+                    <ThemedText style={styles.registerButtonText}>Register</ThemedText>
+                  </Pressable>
+                )}
               </View>
             </Card>
           ))
@@ -300,6 +323,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.xl,
     paddingVertical: Spacing.md,
     borderRadius: BorderRadius.sm,
+  },
+  evaluationButton: {
+    backgroundColor: "#FF6B35",
   },
   registerButtonText: {
     color: "#FFFFFF",
