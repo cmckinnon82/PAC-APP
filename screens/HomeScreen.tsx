@@ -36,6 +36,11 @@ type HomeScreenProps = {
 
 const { width } = Dimensions.get("window");
 
+const parseLocalDate = (dateString: string) => {
+  const [year, month, day] = dateString.split("-").map(Number);
+  return new Date(year, month - 1, day);
+};
+
 interface QuickActionItemProps {
   icon?: keyof typeof Feather.glyphMap;
   customIcon?: ReactNode;
@@ -119,12 +124,12 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     
     return events
       .filter((event) => {
-        const eventDate = new Date(event.startDate);
+        const eventDate = parseLocalDate(event.startDate);
         return eventDate >= now;
       })
       .sort((a, b) => {
-        const dateA = new Date(a.startDate).getTime();
-        const dateB = new Date(b.startDate).getTime();
+        const dateA = parseLocalDate(a.startDate).getTime();
+        const dateB = parseLocalDate(b.startDate).getTime();
         return dateA - dateB;
       })
       .slice(0, 3);

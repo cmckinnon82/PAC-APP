@@ -17,8 +17,13 @@ interface EventCardProps {
 export function EventCard({ event, onPress }: EventCardProps) {
   const { theme } = useTheme();
 
+  const parseLocalDate = (dateString: string) => {
+    const [year, month, day] = dateString.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  };
+
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
+    const date = parseLocalDate(dateString);
     return date.toLocaleDateString("en-US", {
       weekday: "short",
       month: "short",
@@ -54,10 +59,10 @@ export function EventCard({ event, onPress }: EventCardProps) {
       <View style={styles.dateContainer}>
         <View style={[styles.dateBadge, { backgroundColor: theme.primary }]}>
           <ThemedText style={styles.dateMonth}>
-            {new Date(event.startDate).toLocaleDateString("en-US", { month: "short" }).toUpperCase()}
+            {parseLocalDate(event.startDate).toLocaleDateString("en-US", { month: "short" }).toUpperCase()}
           </ThemedText>
           <ThemedText style={styles.dateDay}>
-            {new Date(event.startDate).getDate()}
+            {parseLocalDate(event.startDate).getDate()}
           </ThemedText>
         </View>
       </View>

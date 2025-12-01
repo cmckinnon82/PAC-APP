@@ -19,6 +19,11 @@ import type { Event } from "@/types/api";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+const parseLocalDate = (dateString: string) => {
+  const [year, month, day] = dateString.split("-").map(Number);
+  return new Date(year, month - 1, day);
+};
+
 type EventsScreenProps = {
   navigation: NativeStackNavigationProp<EventsStackParamList, "Events">;
 };
@@ -51,7 +56,7 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
   const sortedEvents = useMemo(() => {
     if (!events) return [];
     return [...events].sort((a, b) => 
-      new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+      parseLocalDate(a.startDate).getTime() - parseLocalDate(b.startDate).getTime()
     );
   }, [events]);
 
@@ -67,7 +72,7 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
     let mostRecentPastEventThisMonth: Event | null = null;
     
     sortedEvents.forEach((event) => {
-      const eventDate = new Date(event.startDate);
+      const eventDate = parseLocalDate(event.startDate);
       const eventDay = new Date(eventDate.getFullYear(), eventDate.getMonth(), eventDate.getDate());
       
       if (eventDay >= today) {
@@ -93,7 +98,7 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
     const groups: { [key: string]: { date: Date; events: Event[] } } = {};
     
     upcomingEvents.forEach((event) => {
-      const date = new Date(event.startDate);
+      const date = parseLocalDate(event.startDate);
       const monthKey = date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
       
       if (!groups[monthKey]) {
@@ -115,7 +120,7 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
     
     const calendar: { [dateKey: string]: Event[] } = {};
     sortedEvents.forEach((event) => {
-      const dateKey = new Date(event.startDate).toISOString().split("T")[0];
+      const dateKey = event.startDate;
       if (!calendar[dateKey]) {
         calendar[dateKey] = [];
       }

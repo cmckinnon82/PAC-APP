@@ -32,8 +32,13 @@ export default function EventDetailScreen({ navigation, route }: EventDetailScre
     return events?.find((e) => String(e.id) === String(eventId));
   }, [passedEvent, events, eventId]);
 
+  const parseLocalDate = (dateString: string) => {
+    const [year, month, day] = dateString.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  };
+
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
+    const date = parseLocalDate(dateString);
     return date.toLocaleDateString("en-US", {
       weekday: "long",
       month: "long",
