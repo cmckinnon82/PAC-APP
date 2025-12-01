@@ -106,6 +106,38 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
   const hasClasses = matchedClasses.length > 0;
   const isLoadingData = optionsLoading || classesLoading;
 
+  const computedAgeRange = useMemo(() => {
+    if (!matchedClasses || matchedClasses.length === 0) {
+      return camp?.ageRange || "All Ages";
+    }
+    
+    let minAge: number | null = null;
+    let maxAge: number | null = null;
+    
+    matchedClasses.forEach((c) => {
+      if (c.min_age !== undefined && c.min_age !== null) {
+        if (minAge === null || c.min_age < minAge) {
+          minAge = c.min_age;
+        }
+      }
+      if (c.max_age !== undefined && c.max_age !== null) {
+        if (maxAge === null || c.max_age > maxAge) {
+          maxAge = c.max_age;
+        }
+      }
+    });
+    
+    if (minAge !== null && maxAge !== null) {
+      return `${minAge}-${maxAge}`;
+    } else if (minAge !== null) {
+      return `${minAge}+`;
+    } else if (maxAge !== null) {
+      return `Up to ${maxAge}`;
+    }
+    
+    return camp?.ageRange || "All Ages";
+  }, [matchedClasses, camp?.ageRange]);
+
   const handleToggleFavoriteOption = (optionId: number, optionName: string) => {
     const favoriteId = `camp-option-${optionId}`;
     if (isClassFavorite(favoriteId)) {
@@ -249,7 +281,7 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
               </ThemedText>
             ) : null}
             <ThemedText style={styles.heroSubtitle}>
-              Ages {camp.ageRange}
+              Ages {computedAgeRange}
             </ThemedText>
           </LinearGradient>
         </ImageBackground>

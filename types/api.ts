@@ -62,6 +62,10 @@ export interface JackrabbitClass {
   openings: ClassOpenings;
   tuition: ClassTuition;
   online_reg_link: string;
+  min_age?: number;
+  max_age?: number;
+  min_age_months?: number;
+  max_age_months?: number;
 }
 
 export interface Camp {
