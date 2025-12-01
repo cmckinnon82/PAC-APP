@@ -1,6 +1,7 @@
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { View, StyleSheet, ScrollView, RefreshControl } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { RouteProp, useRoute } from "@react-navigation/native";
 
 import { ScreenFlatList } from "@/components/ScreenFlatList";
 import { CampCard } from "@/components/CampCard";
@@ -22,8 +23,30 @@ const CATEGORIES = ["All", "Summer", "Vacation", "Holiday", "Sports"];
 
 export default function CampsScreen({ navigation }: CampsScreenProps) {
   const { theme } = useTheme();
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const route = useRoute<RouteProp<CampsStackParamList, "Camps">>();
+  const initialFilter = route.params?.filter;
+  
+  const [selectedCategory, setSelectedCategory] = useState(() => {
+    if (initialFilter) {
+      const matchedCategory = CATEGORIES.find(
+        (c) => c.toLowerCase() === initialFilter.toLowerCase()
+      );
+      return matchedCategory || "All";
+    }
+    return "All";
+  });
   const [refreshing, setRefreshing] = useState(false);
+  
+  useEffect(() => {
+    if (initialFilter) {
+      const matchedCategory = CATEGORIES.find(
+        (c) => c.toLowerCase() === initialFilter.toLowerCase()
+      );
+      if (matchedCategory) {
+        setSelectedCategory(matchedCategory);
+      }
+    }
+  }, [initialFilter]);
 
   const { data: camps, isLoading, refetch, error } = useCamps();
 

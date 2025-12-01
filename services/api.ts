@@ -106,7 +106,21 @@ class ApiClient {
   }
 
   async getCamps(): Promise<Camp[]> {
-    return this.fetch<Camp[]>(API_ENDPOINTS.camps);
+    const rawCamps = await this.fetch<any[]>(API_ENDPOINTS.camps);
+    return rawCamps.map((camp) => ({
+      id: camp.id,
+      name: camp.title || camp.name || "Camp",
+      title: camp.title,
+      description: camp.description || "",
+      imageUrl: camp.imageUrl,
+      sessions: camp.sessions || [],
+      category: camp.type || camp.category || "",
+      ageRange: camp.ageRange || "All Ages",
+      ageGroup: camp.ageGroup,
+      startDate: camp.startDate,
+      endDate: camp.endDate,
+      jackrabbitCategory1: camp.jackrabbitCategory1,
+    }));
   }
 
   async getEvents(): Promise<Event[]> {

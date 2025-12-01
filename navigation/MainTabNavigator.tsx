@@ -13,7 +13,7 @@ import { useTheme } from "@/hooks/useTheme";
 export type MainTabParamList = {
   HomeTab: undefined;
   ProgramsTab: undefined;
-  CampsTab: undefined;
+  CampsTab: { filter?: string } | undefined;
   EventsTab: undefined;
   MoreTab: undefined;
 };

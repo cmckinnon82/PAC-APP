@@ -73,6 +73,9 @@ export interface Camp {
   category: string;
   ageRange: string;
   ageGroup?: string;
+  startDate?: string;
+  endDate?: string;
+  jackrabbitCategory1?: string;
 }
 
 export interface CampSession {
