@@ -4,7 +4,6 @@ import { LinearGradient } from "expo-linear-gradient";
 
 import { Card } from "@/components/Card";
 import { ThemedText } from "@/components/ThemedText";
-import { Badge } from "@/components/Badge";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { Program, JackrabbitClass } from "@/types/api";
 
@@ -26,23 +25,23 @@ export function ProgramCard({ program, onPress }: ProgramCardProps) {
           colors={["transparent", "rgba(0,0,0,0.85)"]}
           style={styles.gradient}
         >
-          {program.inviteOnly ? (
-            <View style={styles.inviteOnlyContainer}>
-              <Badge
-                label="Invite Only"
-                variant="warning"
-                style={styles.inviteOnlyBadge}
-              />
-            </View>
-          ) : null}
-          <View style={styles.content}>
+          <View style={styles.topBadges}>
             {program.programCategory?.name ? (
-              <Badge
-                label={program.programCategory.name}
-                variant="primary"
-                style={styles.categoryBadge}
-              />
+              <View style={styles.categoryBadgeContainer}>
+                <ThemedText style={styles.categoryText}>
+                  {program.programCategory.name}
+                </ThemedText>
+              </View>
             ) : null}
+            {program.inviteOnly ? (
+              <View style={styles.inviteOnlyBadgeContainer}>
+                <ThemedText style={styles.inviteOnlyText}>
+                  Invite Only
+                </ThemedText>
+              </View>
+            ) : null}
+          </View>
+          <View style={styles.content}>
             <ThemedText type="h2" style={styles.title}>
               {program.name}
             </ThemedText>
@@ -75,18 +74,35 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.md,
     justifyContent: "space-between",
   },
-  inviteOnlyContainer: {
-    alignItems: "flex-end",
+  topBadges: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
   },
-  inviteOnlyBadge: {
-    alignSelf: "flex-end",
+  categoryBadgeContainer: {
+    backgroundColor: "rgba(0, 0, 0, 0.7)",
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: BorderRadius.xs,
+  },
+  categoryText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  inviteOnlyBadgeContainer: {
+    backgroundColor: "#F59E0B",
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: BorderRadius.xs,
+  },
+  inviteOnlyText: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "700",
   },
   content: {
     gap: Spacing.xs,
-  },
-  categoryBadge: {
-    alignSelf: "flex-start",
-    marginBottom: Spacing.xs,
   },
   title: {
     color: "#FFFFFF",
