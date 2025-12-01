@@ -104,7 +104,7 @@ export default function NotificationSettingsScreen({
           });
           setPushToken(token.data);
           
-          await registerPushToken({
+          const success = await registerPushToken({
             token: token.data,
             preferences: {
               classReminders: notificationSettings.classReminders,
@@ -114,6 +114,18 @@ export default function NotificationSettingsScreen({
               promotions: notificationSettings.promotions,
             },
           });
+          
+          if (success) {
+            Alert.alert(
+              "Notifications Enabled",
+              "You will now receive push notifications from Pioneer Athletic Center."
+            );
+          } else {
+            Alert.alert(
+              "Registration Failed",
+              "Could not register for push notifications. Please try again later."
+            );
+          }
         } catch (tokenError) {
           console.error("Failed to get push token:", tokenError);
           Alert.alert(

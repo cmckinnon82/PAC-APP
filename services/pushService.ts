@@ -20,32 +20,41 @@ export interface RegisterTokenParams {
 
 export async function registerPushToken(params: RegisterTokenParams): Promise<boolean> {
   try {
+    const payload = {
+      token: params.token,
+      platform: Platform.OS,
+      deviceId: params.deviceId || Constants.installationId || "unknown",
+      preferences: params.preferences || {
+        classReminders: true,
+        announcements: true,
+        eventUpdates: true,
+        emergencyAlerts: true,
+        promotions: false,
+      },
+    };
+    
+    console.log("Registering push token:", params.token);
+    console.log("Payload:", JSON.stringify(payload));
+    
     const response = await fetch(`${API_BASE_URL}/api/push-tokens`, {
       method: "POST",
       headers: {
         "X-API-Key": API_KEY,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        token: params.token,
-        platform: Platform.OS,
-        deviceId: params.deviceId || Constants.installationId || "unknown",
-        preferences: params.preferences || {
-          classReminders: true,
-          announcements: true,
-          eventUpdates: true,
-          emergencyAlerts: true,
-          promotions: false,
-        },
-      }),
+      body: JSON.stringify(payload),
     });
 
+    const responseText = await response.text();
+    console.log("Response status:", response.status);
+    console.log("Response body:", responseText);
+
     if (!response.ok) {
-      const error = await response.json();
-      console.error("Failed to register push token:", error);
+      console.error("Failed to register push token:", responseText);
       return false;
     }
 
+    console.log("Push token registered successfully!");
     return true;
   } catch (error) {
     console.error("Error registering push token:", error);
