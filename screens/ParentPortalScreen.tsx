@@ -17,7 +17,7 @@ type ParentPortalScreenProps = {
   navigation: NativeStackNavigationProp<MoreStackParamList, "ParentPortal">;
 };
 
-const PORTAL_URL = "https://app.jackrabbitclass.com/jr3.0/ParentPortal/Login";
+const PORTAL_URL = "https://app.jackrabbitclass.com/jr3.0/ParentPortal/Login?orgId=507514";
 
 export default function ParentPortalScreen({ navigation }: ParentPortalScreenProps) {
   const { theme, isDark } = useTheme();
