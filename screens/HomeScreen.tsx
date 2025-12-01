@@ -324,12 +324,12 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           <View style={styles.hoursLeft}>
             <View style={[
               styles.hoursStatusDot,
-              { backgroundColor: todayHoursInfo.isOpen ? "#22C55E" : todayHoursInfo.isClosed ? theme.textSecondary : "#F59E0B" }
+              { backgroundColor: todayHoursInfo.isOpen ? "#22C55E" : "#DC3545" }
             ]} />
             <View style={styles.hoursTextContainer}>
               <ThemedText style={[
                 styles.hoursStatusText,
-                { color: todayHoursInfo.isOpen ? "#22C55E" : todayHoursInfo.isClosed ? theme.textSecondary : "#F59E0B" }
+                { color: todayHoursInfo.isOpen ? "#22C55E" : "#DC3545" }
               ]}>
                 {todayHoursInfo.statusText || (todayHoursInfo.isClosed ? "Closed" : "Check hours")}
               </ThemedText>
