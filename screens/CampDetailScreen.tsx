@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { View, StyleSheet, ImageBackground, Pressable, Linking, Platform } from "react-native";
+import { View, StyleSheet, ImageBackground, Pressable, Linking, Platform, ScrollView } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RouteProp } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -50,6 +50,23 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
       return new Date(year, month - 1, day);
     }
     return new Date(dateString);
+  };
+
+  const getDaysBetween = (startDate: string, endDate: string): Date[] => {
+    const start = parseLocalDate(startDate);
+    const end = parseLocalDate(endDate);
+    const days: Date[] = [];
+    const current = new Date(start);
+    while (current <= end) {
+      days.push(new Date(current));
+      current.setDate(current.getDate() + 1);
+    }
+    return days;
+  };
+
+  const getPerDayOpenings = (totalOpenings: number, numDays: number): number => {
+    if (numDays <= 0) return totalOpenings;
+    return Math.round(totalOpenings / numDays);
   };
 
   const matchedClasses = useMemo(() => {
@@ -337,7 +354,9 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
         ) : hasClasses ? (
           matchedClasses.map((classItem) => {
             const isFavorite = isClassFavorite(classItem.id);
-            const openings = classItem.openings.calculated_openings;
+            const totalOpenings = classItem.openings.calculated_openings;
+            const days = getDaysBetween(classItem.start_date, classItem.end_date);
+            const perDayOpenings = getPerDayOpenings(totalOpenings, days.length);
             
             return (
               <Card key={classItem.id} style={styles.sessionCard}>
@@ -346,12 +365,6 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
                     <ThemedText type="h4">{classItem.name}</ThemedText>
                     <View style={styles.sessionMeta}>
                       <View style={styles.metaRow}>
-                        <Feather name="calendar" size={14} color={theme.textSecondary} />
-                        <ThemedText secondary style={styles.metaText}>
-                          {formatDate(classItem.start_date)} - {formatDate(classItem.end_date)}
-                        </ThemedText>
-                      </View>
-                      <View style={styles.metaRow}>
                         <Feather name="clock" size={14} color={theme.textSecondary} />
                         <ThemedText secondary style={styles.metaText}>
                           {formatTime(classItem.start_time)} - {formatTime(classItem.end_time)}
@@ -359,11 +372,54 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
                       </View>
                     </View>
                   </View>
-                  <Badge
-                    label={openings > 0 ? `${openings} spots` : "Full"}
-                    variant={openings > 0 ? "success" : "error"}
-                  />
                 </View>
+                
+                <View style={styles.daysCarouselContainer}>
+                  <ThemedText secondary style={styles.swipeHint}>
+                    Swipe to see daily availability
+                  </ThemedText>
+                  <ScrollView 
+                    horizontal 
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.daysCarousel}
+                  >
+                    {days.map((day, index) => {
+                      const dayName = day.toLocaleDateString("en-US", { weekday: "short" });
+                      const dayDate = day.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+                      const hasSpots = perDayOpenings > 0;
+                      
+                      return (
+                        <View 
+                          key={index} 
+                          style={[
+                            styles.dayCard,
+                            { 
+                              backgroundColor: hasSpots 
+                                ? "rgba(40, 167, 69, 0.1)" 
+                                : "rgba(220, 53, 69, 0.1)",
+                              borderColor: hasSpots ? theme.success : theme.error,
+                            }
+                          ]}
+                        >
+                          <ThemedText style={styles.dayName}>{dayName}</ThemedText>
+                          <ThemedText style={styles.dayDate}>{dayDate}</ThemedText>
+                          <ThemedText 
+                            style={[
+                              styles.daySpots,
+                              { color: hasSpots ? theme.success : theme.error }
+                            ]}
+                          >
+                            {hasSpots ? `${perDayOpenings}` : "Full"}
+                          </ThemedText>
+                          <ThemedText secondary style={styles.spotsLabel}>
+                            {hasSpots ? "spots" : ""}
+                          </ThemedText>
+                        </View>
+                      );
+                    })}
+                  </ScrollView>
+                </View>
+
                 <View style={styles.sessionFooter}>
                   <View style={styles.priceContainer}>
                     <ThemedText type="h3" style={{ color: theme.primary }}>
@@ -390,15 +446,15 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
                       style={({ pressed }) => [
                         styles.registerButton,
                         { 
-                          backgroundColor: openings > 0 ? theme.primary : theme.textSecondary,
+                          backgroundColor: perDayOpenings > 0 ? theme.primary : theme.textSecondary,
                           opacity: pressed ? 0.8 : 1,
                         },
                       ]}
-                      accessibilityLabel={openings > 0 ? "Register for camp" : "Join waitlist"}
+                      accessibilityLabel={perDayOpenings > 0 ? "Register for camp" : "Join waitlist"}
                       accessibilityRole="button"
                     >
                       <ThemedText style={styles.registerButtonText}>
-                        {openings > 0 ? "Register" : "Waitlist"}
+                        {perDayOpenings > 0 ? "Register" : "Waitlist"}
                       </ThemedText>
                     </Pressable>
                   </View>
@@ -491,7 +547,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.md,
   },
   sessionInfo: {
     flex: 1,
@@ -508,6 +564,41 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 13,
+  },
+  daysCarouselContainer: {
+    marginBottom: Spacing.md,
+  },
+  swipeHint: {
+    fontSize: 12,
+    marginBottom: Spacing.sm,
+  },
+  daysCarousel: {
+    gap: Spacing.sm,
+    paddingRight: Spacing.md,
+  },
+  dayCard: {
+    width: 70,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+    alignItems: "center",
+  },
+  dayName: {
+    fontSize: 12,
+    fontWeight: "600",
+    marginBottom: 2,
+  },
+  dayDate: {
+    fontSize: 11,
+    marginBottom: Spacing.xs,
+  },
+  daySpots: {
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  spotsLabel: {
+    fontSize: 10,
   },
   sessionFooter: {
     flexDirection: "row",
