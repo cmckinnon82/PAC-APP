@@ -61,10 +61,26 @@ interface DayGroup {
   classes: JackrabbitClass[];
 }
 
+const formatAgeRange = (minAge?: string, maxAge?: string): string => {
+  if (minAge && maxAge) {
+    return `${minAge}-${maxAge}`;
+  }
+  if (minAge) {
+    return `${minAge}+`;
+  }
+  return "All Ages";
+};
+
+const parseAgeForSorting = (ageRange: string): number => {
+  const match = ageRange.match(/^(\d+)/);
+  return match ? parseInt(match[1], 10) : 999;
+};
+
 export default function ProgramDetailScreen({ navigation, route }: ProgramDetailScreenProps) {
   const { theme, isDark } = useTheme();
   const { programId } = route.params;
   const [hideFullClasses, setHideFullClasses] = useState(false);
+  const [selectedAgeRange, setSelectedAgeRange] = useState<string | null>(null);
 
   const { data: programs, isLoading: programsLoading, error: programsError, refetch } = usePrograms();
   const { data: allClasses, isLoading: classesLoading } = useJackrabbitClasses();
@@ -100,12 +116,31 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
     });
   }, [allClasses, program]);
 
+  const ageRanges = useMemo(() => {
+    const uniqueRanges = new Set<string>();
+    classes.forEach((c) => {
+      const range = formatAgeRange(c.min_age, c.max_age);
+      if (range !== "All Ages") {
+        uniqueRanges.add(range);
+      }
+    });
+    return Array.from(uniqueRanges).sort((a, b) => parseAgeForSorting(a) - parseAgeForSorting(b));
+  }, [classes]);
+
+  const filteredClasses = useMemo(() => {
+    if (!selectedAgeRange) return classes;
+    return classes.filter((c) => {
+      const classAgeRange = formatAgeRange(c.min_age, c.max_age);
+      return classAgeRange === selectedAgeRange;
+    });
+  }, [classes, selectedAgeRange]);
+
   const classesByDay = useMemo(() => {
     const dayGroups: DayGroup[] = [];
     
     DAYS_ORDER.forEach((day) => {
       const dayKey = day.toLowerCase() as DayKey;
-      const dayClasses = classes
+      const dayClasses = filteredClasses
         .filter((c) => c.meeting_days[dayKey])
         .filter((c) => !hideFullClasses || c.openings.calculated_openings > 0)
         .sort((a, b) => {
@@ -119,7 +154,7 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
     });
     
     return dayGroups;
-  }, [classes, hideFullClasses]);
+  }, [filteredClasses, hideFullClasses]);
 
   const buildRegistrationUrl = (classId: string, isWaitlist: boolean = false) => {
     const params = new URLSearchParams({
@@ -258,6 +293,57 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
             </ThemedText>
           </Pressable>
         </View>
+
+        {ageRanges.length > 1 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.ageFilterContainer}
+            style={styles.ageFilterScroll}
+          >
+            <Pressable
+              onPress={() => setSelectedAgeRange(null)}
+              style={[
+                styles.ageFilterChip,
+                !selectedAgeRange && { backgroundColor: theme.primary },
+                !selectedAgeRange ? null : { backgroundColor: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.05)" },
+              ]}
+              accessibilityLabel="Show all ages"
+              accessibilityRole="button"
+            >
+              <ThemedText
+                style={[
+                  styles.ageFilterText,
+                  !selectedAgeRange && { color: "#FFFFFF" },
+                ]}
+              >
+                All Ages
+              </ThemedText>
+            </Pressable>
+            {ageRanges.map((range) => (
+              <Pressable
+                key={range}
+                onPress={() => setSelectedAgeRange(range)}
+                style={[
+                  styles.ageFilterChip,
+                  selectedAgeRange === range && { backgroundColor: theme.primary },
+                  selectedAgeRange !== range && { backgroundColor: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.05)" },
+                ]}
+                accessibilityLabel={`Filter by ages ${range}`}
+                accessibilityRole="button"
+              >
+                <ThemedText
+                  style={[
+                    styles.ageFilterText,
+                    selectedAgeRange === range && { color: "#FFFFFF" },
+                  ]}
+                >
+                  Ages {range}
+                </ThemedText>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
         
         {classesLoading ? (
           <>
@@ -394,6 +480,15 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
               ) : null}
             </Card>
           ))
+        ) : selectedAgeRange && filteredClasses.length === 0 ? (
+          <Card>
+            <View style={styles.noClassesContainer}>
+              <Feather name="filter" size={24} color={theme.textSecondary} />
+              <ThemedText secondary style={styles.noClassesText}>
+                No classes available for ages {selectedAgeRange}. Try selecting a different age group.
+              </ThemedText>
+            </View>
+          </Card>
         ) : hideFullClasses && classes.length > 0 ? (
           <Card>
             <View style={styles.noClassesContainer}>
@@ -489,6 +584,21 @@ const styles = StyleSheet.create({
   },
   filterChipText: {
     fontSize: 12,
+    fontWeight: "500",
+  },
+  ageFilterScroll: {
+    marginBottom: Spacing.lg,
+  },
+  ageFilterContainer: {
+    gap: Spacing.sm,
+  },
+  ageFilterChip: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.full,
+  },
+  ageFilterText: {
+    fontSize: 13,
     fontWeight: "500",
   },
   description: {
