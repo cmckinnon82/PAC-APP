@@ -10,7 +10,7 @@ import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/appStore";
-import { registerPushToken } from "@/services/pushService";
+import { registerPushToken, updateTokenPreferences, NotificationPreferences } from "@/services/pushService";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
 
@@ -93,16 +93,15 @@ export default function NotificationSettingsScreen({
           });
           setPushToken(token.data);
           
-          const topics = [];
-          if (notificationSettings.classReminders) topics.push("class_reminders");
-          if (notificationSettings.announcements) topics.push("announcements");
-          if (notificationSettings.eventUpdates) topics.push("events");
-          if (notificationSettings.promotions) topics.push("promotions");
-          topics.push("general");
-          
           await registerPushToken({
             token: token.data,
-            topics,
+            preferences: {
+              classReminders: notificationSettings.classReminders,
+              announcements: notificationSettings.announcements,
+              eventUpdates: notificationSettings.eventUpdates,
+              emergencyAlerts: true,
+              promotions: notificationSettings.promotions,
+            },
           });
         } catch (tokenError) {
           console.error("Failed to get push token:", tokenError);
@@ -114,6 +113,22 @@ export default function NotificationSettingsScreen({
         "Error",
         "Unable to request notification permissions. Please try again."
       );
+    }
+  };
+
+  const handlePreferenceChange = async (key: keyof typeof notificationSettings, value: boolean) => {
+    updateNotificationSettings({ [key]: value });
+    
+    if (pushToken) {
+      const updatedPreferences: NotificationPreferences = {
+        classReminders: key === "classReminders" ? value : notificationSettings.classReminders,
+        announcements: key === "announcements" ? value : notificationSettings.announcements,
+        eventUpdates: key === "eventUpdates" ? value : notificationSettings.eventUpdates,
+        emergencyAlerts: true,
+        promotions: key === "promotions" ? value : notificationSettings.promotions,
+      };
+      
+      await updateTokenPreferences(pushToken, updatedPreferences);
     }
   };
 
@@ -143,7 +158,7 @@ export default function NotificationSettingsScreen({
         </View>
         <Switch
           value={notificationSettings[key]}
-          onValueChange={(value) => updateNotificationSettings({ [key]: value })}
+          onValueChange={(value) => handlePreferenceChange(key, value)}
           disabled={isDisabled}
           trackColor={{ false: theme.backgroundTertiary, true: theme.primary }}
           thumbColor="#FFFFFF"

@@ -1,44 +1,42 @@
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 
-function getPushApiUrl(): string {
-  if (Platform.OS === "web") {
-    return `${window.location.protocol}//${window.location.hostname}:3001`;
-  }
-  
-  const manifest = Constants.expoConfig?.extra?.pushApiUrl;
-  if (manifest) return manifest;
-  
-  const replitDomain = process.env.REPLIT_DEV_DOMAIN;
-  if (replitDomain) {
-    return `https://${replitDomain.replace('-00-', '-01-')}`;
-  }
-  
-  return "http://localhost:3001";
-}
+const API_BASE_URL = "https://www.pioneerathleticcenter.com";
+const API_KEY = "2HXFKqMUHm01_B5sB_GFypQMB_tvai4xpKOoiDNeKPE";
 
-const API_BASE_URL = getPushApiUrl();
+export interface NotificationPreferences {
+  classReminders: boolean;
+  announcements: boolean;
+  eventUpdates: boolean;
+  emergencyAlerts: boolean;
+  promotions: boolean;
+}
 
 export interface RegisterTokenParams {
   token: string;
   deviceId?: string;
-  userId?: string;
-  topics?: string[];
+  preferences?: NotificationPreferences;
 }
 
 export async function registerPushToken(params: RegisterTokenParams): Promise<boolean> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/push/register`, {
+    const response = await fetch(`${API_BASE_URL}/api/push-tokens`, {
       method: "POST",
       headers: {
+        "X-API-Key": API_KEY,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
         token: params.token,
-        deviceId: params.deviceId || Constants.installationId,
         platform: Platform.OS,
-        userId: params.userId,
-        topics: params.topics || ["general"],
+        deviceId: params.deviceId || Constants.installationId || "unknown",
+        preferences: params.preferences || {
+          classReminders: true,
+          announcements: true,
+          eventUpdates: true,
+          emergencyAlerts: true,
+          promotions: false,
+        },
       }),
     });
 
@@ -55,14 +53,41 @@ export async function registerPushToken(params: RegisterTokenParams): Promise<bo
   }
 }
 
-export async function unregisterPushToken(token: string): Promise<boolean> {
+export async function updateTokenPreferences(
+  token: string,
+  preferences: NotificationPreferences
+): Promise<boolean> {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/push/unregister`, {
-      method: "DELETE",
+    const response = await fetch(`${API_BASE_URL}/api/push-tokens/${encodeURIComponent(token)}/preferences`, {
+      method: "PUT",
       headers: {
+        "X-API-Key": API_KEY,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify({ preferences }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      console.error("Failed to update preferences:", error);
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error("Error updating preferences:", error);
+    return false;
+  }
+}
+
+export async function unregisterPushToken(token: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/push-tokens/${encodeURIComponent(token)}`, {
+      method: "DELETE",
+      headers: {
+        "X-API-Key": API_KEY,
+        "Content-Type": "application/json",
+      },
     });
 
     if (!response.ok) {
