@@ -185,7 +185,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
       <View style={styles.quickActionsGrid}>
         <QuickActionItem
-          customIcon={<CartwheelIcon size={20} color={theme.primary} />}
+          icon="star"
           label="Classes"
           onPress={() => tabNavigation.navigate("ProgramsTab")}
           theme={theme}
