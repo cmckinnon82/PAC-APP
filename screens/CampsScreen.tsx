@@ -37,7 +37,7 @@ export default function CampsScreen({ navigation }: CampsScreenProps) {
     if (!camps) return [];
     if (selectedCategory === "All") return camps;
     return camps.filter((c) =>
-      c.category.toLowerCase().includes(selectedCategory.toLowerCase())
+      (c.category || "").toLowerCase().includes(selectedCategory.toLowerCase())
     );
   }, [camps, selectedCategory]);
 
