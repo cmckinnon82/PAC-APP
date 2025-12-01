@@ -20,7 +20,7 @@ import type { ProgramsStackParamList } from "@/navigation/ProgramsStackNavigator
 import type { JackrabbitClass } from "@/types/api";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const CARD_WIDTH = SCREEN_WIDTH - Spacing.xl * 4;
+const CARD_WIDTH = SCREEN_WIDTH * 0.7;
 const DAYS_ORDER = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 type DayKey = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
 
@@ -73,7 +73,13 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
     
     DAYS_ORDER.forEach((day) => {
       const dayKey = day.toLowerCase() as DayKey;
-      const dayClasses = classes.filter((c) => c.meeting_days[dayKey]);
+      const dayClasses = classes
+        .filter((c) => c.meeting_days[dayKey])
+        .sort((a, b) => {
+          const timeA = a.start_time.replace(":", "");
+          const timeB = b.start_time.replace(":", "");
+          return parseInt(timeA) - parseInt(timeB);
+        });
       if (dayClasses.length > 0) {
         dayGroups.push({ day, classes: dayClasses });
       }
@@ -219,21 +225,9 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
                     <View style={styles.classInnerCard}>
                       <View style={styles.classHeader}>
                         <View style={styles.classInfo}>
-                          <View style={styles.classTitleRow}>
-                            <ThemedText type="body" style={styles.classTitle}>{classItem.name}</ThemedText>
-                            <Pressable
-                              onPress={() => handleToggleFavorite(classItem.id, classItem.name)}
-                              hitSlop={8}
-                              style={styles.favoriteButton}
-                            >
-                              <Feather
-                                name="heart"
-                                size={18}
-                                color={isClassFavorite(classItem.id) ? theme.error : theme.textSecondary}
-                                style={{ opacity: isClassFavorite(classItem.id) ? 1 : 0.5 }}
-                              />
-                            </Pressable>
-                          </View>
+                          <ThemedText type="body" style={styles.classTitle}>
+                            {classItem.category1 || classItem.name.split("|")[0].trim()}
+                          </ThemedText>
                           <View style={styles.classMeta}>
                             <View style={styles.metaRow}>
                               <Feather name="clock" size={14} color={theme.textSecondary} />
@@ -261,45 +255,59 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
                             /month
                           </ThemedText>
                         </View>
-                        {isInviteOnly(classItem.name) ? (
+                        <View style={styles.footerActions}>
                           <Pressable
-                            onPress={handleEvaluationRequest}
-                            style={({ pressed }) => [
-                              styles.registerButton,
-                              styles.evaluationButton,
-                              { opacity: pressed ? 0.8 : 1 },
-                            ]}
-                            accessibilityLabel="Request evaluation"
-                            accessibilityRole="button"
+                            onPress={() => handleToggleFavorite(classItem.id, classItem.name)}
+                            hitSlop={8}
+                            style={styles.favoriteButton}
                           >
-                            <ThemedText style={styles.registerButtonText}>Request Eval</ThemedText>
+                            <Feather
+                              name="heart"
+                              size={20}
+                              color={isClassFavorite(classItem.id) ? theme.error : theme.textSecondary}
+                              style={{ opacity: isClassFavorite(classItem.id) ? 1 : 0.5 }}
+                            />
                           </Pressable>
-                        ) : classItem.openings.calculated_openings <= 0 ? (
-                          <Pressable
-                            onPress={() => handleRegister(classItem.online_reg_link)}
-                            style={({ pressed }) => [
-                              styles.registerButton,
-                              styles.waitlistButton,
-                              { opacity: pressed ? 0.8 : 1 },
-                            ]}
-                            accessibilityLabel="Join waitlist"
-                            accessibilityRole="button"
-                          >
-                            <ThemedText style={styles.waitlistButtonText}>Join Waitlist</ThemedText>
-                          </Pressable>
-                        ) : (
-                          <Pressable
-                            onPress={() => handleRegister(classItem.online_reg_link)}
-                            style={({ pressed }) => [
-                              styles.registerButton,
-                              { backgroundColor: theme.primary, opacity: pressed ? 0.8 : 1 },
-                            ]}
-                            accessibilityLabel="Register for class"
-                            accessibilityRole="button"
-                          >
-                            <ThemedText style={styles.registerButtonText}>Register</ThemedText>
-                          </Pressable>
-                        )}
+                          {isInviteOnly(classItem.name) ? (
+                            <Pressable
+                              onPress={handleEvaluationRequest}
+                              style={({ pressed }) => [
+                                styles.registerButton,
+                                styles.evaluationButton,
+                                { opacity: pressed ? 0.8 : 1 },
+                              ]}
+                              accessibilityLabel="Request evaluation"
+                              accessibilityRole="button"
+                            >
+                              <ThemedText style={styles.registerButtonText}>Request Eval</ThemedText>
+                            </Pressable>
+                          ) : classItem.openings.calculated_openings <= 0 ? (
+                            <Pressable
+                              onPress={() => handleRegister(classItem.online_reg_link)}
+                              style={({ pressed }) => [
+                                styles.registerButton,
+                                styles.waitlistButton,
+                                { opacity: pressed ? 0.8 : 1 },
+                              ]}
+                              accessibilityLabel="Join waitlist"
+                              accessibilityRole="button"
+                            >
+                              <ThemedText style={styles.waitlistButtonText}>Join Waitlist</ThemedText>
+                            </Pressable>
+                          ) : (
+                            <Pressable
+                              onPress={() => handleRegister(classItem.online_reg_link)}
+                              style={({ pressed }) => [
+                                styles.registerButton,
+                                { backgroundColor: theme.primary, opacity: pressed ? 0.8 : 1 },
+                              ]}
+                              accessibilityLabel="Register for class"
+                              accessibilityRole="button"
+                            >
+                              <ThemedText style={styles.registerButtonText}>Register</ThemedText>
+                            </Pressable>
+                          )}
+                        </View>
                       </View>
                     </View>
                   </View>
@@ -433,18 +441,8 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: Spacing.sm,
   },
-  classTitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
   classTitle: {
-    flex: 1,
-    marginRight: Spacing.sm,
     fontWeight: "600",
-  },
-  favoriteButton: {
-    padding: Spacing.xs,
   },
   classMeta: {
     marginTop: Spacing.xs,
@@ -472,6 +470,14 @@ const styles = StyleSheet.create({
   priceNote: {
     fontSize: 12,
     marginLeft: Spacing.xs,
+  },
+  footerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
+  favoriteButton: {
+    padding: Spacing.xs,
   },
   registerButton: {
     paddingHorizontal: Spacing.lg,
