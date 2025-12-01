@@ -215,11 +215,10 @@ const styles = StyleSheet.create({
   },
   heroContainer: {
     marginHorizontal: -Spacing.xl,
-    marginTop: -Spacing.xl,
     marginBottom: Spacing.xl,
   },
   hero: {
-    height: 280,
+    height: 260,
     justifyContent: "flex-end",
   },
   heroImage: {
@@ -227,7 +226,7 @@ const styles = StyleSheet.create({
   },
   heroGradient: {
     padding: Spacing.xl,
-    paddingTop: 100,
+    paddingTop: 80,
   },
   heroBadges: {
     flexDirection: "row",
