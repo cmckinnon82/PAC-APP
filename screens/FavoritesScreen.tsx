@@ -1,154 +1,187 @@
 import React, { useMemo } from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, Pressable } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useNavigation } from "@react-navigation/native";
+import { Feather } from "@expo/vector-icons";
+import * as WebBrowser from "expo-web-browser";
+import { Platform, Linking } from "react-native";
 
 import { ScreenFlatList } from "@/components/ScreenFlatList";
-import { ProgramCard } from "@/components/ProgramCard";
-import { CampCard } from "@/components/CampCard";
 import { Card } from "@/components/Card";
+import { Badge } from "@/components/Badge";
 import { ThemedText } from "@/components/ThemedText";
 import { EmptyState } from "@/components/EmptyState";
+import { CardSkeleton } from "@/components/SkeletonLoader";
 import { useTheme } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/appStore";
-import { usePrograms, useCamps, useJackrabbitClasses } from "@/hooks/useApi";
+import { useJackrabbitClasses } from "@/hooks/useApi";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
-import type { Program, Camp } from "@/types/api";
+import type { JackrabbitClass } from "@/types/api";
 
 type FavoritesScreenProps = {
   navigation: NativeStackNavigationProp<MoreStackParamList, "Favorites">;
 };
 
-type FavoriteItemDisplay = {
-  id: string;
-  type: "program" | "camp";
-  data: Program | Camp;
-};
-
 export default function FavoritesScreen({ navigation }: FavoritesScreenProps) {
   const { theme } = useTheme();
-  const rootNavigation = useNavigation<any>();
-  const favorites = useAppStore((state) => state.favorites);
-  
-  const { data: programs } = usePrograms();
-  const { data: camps } = useCamps();
-  const { data: classes } = useJackrabbitClasses();
+  const favoriteClasses = useAppStore((state) => state.favoriteClasses);
+  const removeFavoriteClass = useAppStore((state) => state.removeFavoriteClass);
+  const { data: allClasses, isLoading } = useJackrabbitClasses();
 
-  const favoriteItems = useMemo((): FavoriteItemDisplay[] => {
-    const items: FavoriteItemDisplay[] = [];
-    
-    favorites.forEach((fav) => {
-      if (fav.type === "program") {
-        const program = programs?.find((p) => p.id === fav.id);
-        if (program) {
-          items.push({ id: fav.id, type: "program", data: program });
-        }
-      } else if (fav.type === "camp") {
-        const camp = camps?.find((c) => c.id === fav.id);
-        if (camp) {
-          items.push({ id: fav.id, type: "camp", data: camp });
-        }
+  const favoriteClassesWithData = useMemo(() => {
+    if (!allClasses) return [];
+    return favoriteClasses
+      .map((fav) => {
+        const classData = allClasses.find((c) => c.id === fav.classId);
+        return classData ? { ...classData, programName: fav.programName } : null;
+      })
+      .filter((c): c is JackrabbitClass & { programName: string } => c !== null);
+  }, [favoriteClasses, allClasses]);
+
+  const formatMeetingDays = (meetingDays: any) => {
+    const days = [];
+    if (meetingDays.mon) days.push("Mon");
+    if (meetingDays.tue) days.push("Tue");
+    if (meetingDays.wed) days.push("Wed");
+    if (meetingDays.thu) days.push("Thu");
+    if (meetingDays.fri) days.push("Fri");
+    if (meetingDays.sat) days.push("Sat");
+    if (meetingDays.sun) days.push("Sun");
+    return days.join(", ");
+  };
+
+  const handleRegister = async (registrationLink: string) => {
+    try {
+      if (Platform.OS === "web") {
+        Linking.openURL(registrationLink);
+      } else {
+        await WebBrowser.openBrowserAsync(registrationLink);
       }
-    });
-    
-    return items;
-  }, [favorites, programs, camps]);
-
-  const handleProgramPress = (programId: string, programName: string) => {
-    rootNavigation.navigate("Programs", {
-      screen: "ProgramDetail",
-      params: { programId, programName },
-    });
-  };
-
-  const handleCampPress = (campId: string, campName: string) => {
-    rootNavigation.navigate("Camps", {
-      screen: "CampDetail",
-      params: { campId, campName },
-    });
-  };
-
-  const renderItem = ({ item }: { item: FavoriteItemDisplay }) => {
-    if (item.type === "program") {
-      const program = item.data as Program;
-      const programClasses = classes?.filter(
-        (c) =>
-          (program.jackrabbitCat1 && c.category1.toLowerCase() === program.jackrabbitCat1.toLowerCase()) ||
-          c.name.toLowerCase().includes(program.name.toLowerCase())
-      );
-      
-      return (
-        <View style={styles.cardContainer}>
-          <ProgramCard
-            program={program}
-            classes={programClasses}
-            onPress={() => handleProgramPress(String(program.id), program.name)}
-          />
-        </View>
-      );
-    } else {
-      const camp = item.data as Camp;
-      return (
-        <View style={styles.cardContainer}>
-          <CampCard
-            camp={camp}
-            onPress={() => handleCampPress(String(camp.id), camp.name)}
-          />
-        </View>
-      );
+    } catch (error) {
+      console.error("Failed to open registration link:", error);
     }
   };
 
-  const renderHeader = () => {
-    const programCount = favoriteItems.filter((i) => i.type === "program").length;
-    const campCount = favoriteItems.filter((i) => i.type === "camp").length;
-    
+  const handleRemoveFavorite = (classId: string) => {
+    removeFavoriteClass(classId);
+  };
+
+  const renderItem = ({ item }: { item: JackrabbitClass & { programName: string } }) => {
+    const isWaitlist = item.openings.calculated_openings <= 0;
+
     return (
-      <View style={styles.header}>
-        <Card style={styles.statsCard}>
-          <View style={styles.statsRow}>
-            <View style={styles.stat}>
-              <ThemedText type="h2" style={{ color: theme.primary }}>
-                {programCount}
-              </ThemedText>
-              <ThemedText secondary style={styles.statLabel}>
-                Programs
-              </ThemedText>
+      <Card style={styles.classCard}>
+        <View style={styles.classHeader}>
+          <View style={styles.classInfo}>
+            <View style={styles.titleRow}>
+              <ThemedText type="h4" style={styles.className}>{item.name}</ThemedText>
+              <Pressable
+                onPress={() => handleRemoveFavorite(item.id)}
+                hitSlop={8}
+                style={styles.removeButton}
+              >
+                <Feather name="heart" size={20} color={theme.error} />
+              </Pressable>
             </View>
-            <View style={[styles.divider, { backgroundColor: theme.border }]} />
-            <View style={styles.stat}>
-              <ThemedText type="h2" style={{ color: theme.primary }}>
-                {campCount}
-              </ThemedText>
-              <ThemedText secondary style={styles.statLabel}>
-                Camps
-              </ThemedText>
+            <ThemedText secondary style={styles.programName}>{item.programName}</ThemedText>
+            <View style={styles.classMeta}>
+              <View style={styles.metaRow}>
+                <Feather name="calendar" size={14} color={theme.textSecondary} />
+                <ThemedText secondary style={styles.metaText}>
+                  {formatMeetingDays(item.meeting_days)}
+                </ThemedText>
+              </View>
+              <View style={styles.metaRow}>
+                <Feather name="clock" size={14} color={theme.textSecondary} />
+                <ThemedText secondary style={styles.metaText}>
+                  {item.start_time} - {item.end_time}
+                </ThemedText>
+              </View>
             </View>
           </View>
-        </Card>
-        <ThemedText type="h4" style={styles.sectionTitle}>
-          Your Saved Items
-        </ThemedText>
-      </View>
+          <Badge
+            label={
+              item.openings.calculated_openings > 0
+                ? `${item.openings.calculated_openings} spots`
+                : "Waitlist"
+            }
+            variant={item.openings.calculated_openings > 0 ? "success" : "warning"}
+          />
+        </View>
+        <View style={styles.classFooter}>
+          <View style={styles.priceContainer}>
+            <ThemedText type="h3" style={{ color: theme.primary }}>
+              ${item.tuition.fee}
+            </ThemedText>
+            <ThemedText secondary style={styles.priceNote}>
+              /month
+            </ThemedText>
+          </View>
+          <Pressable
+            onPress={() => handleRegister(item.online_reg_link)}
+            style={({ pressed }) => [
+              styles.registerButton,
+              {
+                backgroundColor: isWaitlist ? "#9CA3AF" : theme.primary,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+            accessibilityLabel={isWaitlist ? "Join waitlist" : "Register for class"}
+            accessibilityRole="button"
+          >
+            <ThemedText style={styles.registerButtonText}>
+              {isWaitlist ? "Join Waitlist" : "Register"}
+            </ThemedText>
+          </Pressable>
+        </View>
+      </Card>
     );
   };
 
-  if (favorites.length === 0) {
+  const renderHeader = () => (
+    <View style={styles.header}>
+      <Card style={styles.statsCard}>
+        <View style={styles.statsRow}>
+          <Feather name="heart" size={24} color={theme.primary} />
+          <ThemedText type="h2" style={{ color: theme.primary, marginLeft: Spacing.md }}>
+            {favoriteClasses.length}
+          </ThemedText>
+          <ThemedText secondary style={styles.statLabel}>
+            Saved Classes
+          </ThemedText>
+        </View>
+      </Card>
+      <ThemedText type="h4" style={styles.sectionTitle}>
+        Your Favorite Classes
+      </ThemedText>
+    </View>
+  );
+
+  if (isLoading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <CardSkeleton />
+        <CardSkeleton />
+        <CardSkeleton />
+      </View>
+    );
+  }
+
+  if (favoriteClasses.length === 0) {
     return (
       <EmptyState
         icon="heart"
         title="No favorites yet"
-        message="Tap the heart icon on programs and camps to save them here for quick access."
+        message="Tap the heart icon on classes to save them here for quick access and registration."
       />
     );
   }
 
   return (
     <ScreenFlatList
-      data={favoriteItems}
+      data={favoriteClassesWithData}
       renderItem={renderItem}
-      keyExtractor={(item) => `${item.type}-${item.id}`}
+      keyExtractor={(item) => item.id}
       ListHeaderComponent={renderHeader}
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
@@ -160,6 +193,10 @@ const styles = StyleSheet.create({
   container: {
     paddingBottom: Spacing.xl,
   },
+  loadingContainer: {
+    padding: Spacing.xl,
+    gap: Spacing.md,
+  },
   header: {
     marginBottom: Spacing.lg,
   },
@@ -169,24 +206,79 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  stat: {
-    flex: 1,
-    alignItems: "center",
     paddingVertical: Spacing.sm,
   },
   statLabel: {
-    fontSize: 14,
-    marginTop: Spacing.xs,
-  },
-  divider: {
-    width: 1,
-    height: 40,
+    fontSize: 16,
+    marginLeft: Spacing.sm,
   },
   sectionTitle: {
     marginBottom: Spacing.md,
   },
-  cardContainer: {
+  classCard: {
     marginBottom: Spacing.md,
+  },
+  classHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: Spacing.lg,
+  },
+  classInfo: {
+    flex: 1,
+    marginRight: Spacing.md,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  className: {
+    flex: 1,
+    marginRight: Spacing.sm,
+  },
+  removeButton: {
+    padding: Spacing.xs,
+  },
+  programName: {
+    fontSize: 13,
+    marginTop: Spacing.xs,
+    marginBottom: Spacing.sm,
+  },
+  classMeta: {
+    gap: Spacing.xs,
+  },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
+  metaText: {
+    fontSize: 13,
+  },
+  classFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingTop: Spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(128,128,128,0.1)",
+  },
+  priceContainer: {
+    flexDirection: "row",
+    alignItems: "baseline",
+  },
+  priceNote: {
+    fontSize: 14,
+    marginLeft: Spacing.xs,
+  },
+  registerButton: {
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.sm,
+  },
+  registerButtonText: {
+    color: "#FFFFFF",
+    fontWeight: "600",
   },
 });

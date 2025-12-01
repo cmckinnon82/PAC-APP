@@ -1,7 +1,7 @@
 # Pioneer Athletic Center Mobile App
 
 ## Overview
-A cross-platform mobile application for Pioneer Athletic Center built with Expo React Native. The app provides program browsing, camp registration, event calendars, LEO AI chatbot integration, and comprehensive phase 2 features including favorites, offline caching, push notifications, and parent portal. Payments are handled through the external Jackrabbit parent portal.
+A cross-platform mobile application for Pioneer Athletic Center built with Expo React Native. The app provides program browsing, camp registration, event calendars, and comprehensive phase 2 features including class-level favorites, offline caching, push notifications, and parent portal. Payments are handled through the external Jackrabbit parent portal.
 
 ## Architecture
 
@@ -20,10 +20,7 @@ A cross-platform mobile application for Pioneer Athletic Center built with Expo 
 │   ├── Button.tsx
 │   ├── Card.tsx
 │   ├── ErrorBoundary.tsx
-│   ├── FavoriteButton.tsx
 │   ├── HeaderTitle.tsx
-│   ├── LeoFAB.tsx
-│   ├── LeoChatModal.tsx
 │   ├── MenuListItem.tsx
 │   ├── OfflineBanner.tsx
 │   ├── ProgramCard.tsx
@@ -66,10 +63,9 @@ A cross-platform mobile application for Pioneer Athletic Center built with Expo 
 - **Programs**: Browse and view program details with Jackrabbit class listings
 - **Camps**: Summer and specialty camp registration
 - **Events**: Calendar of upcoming events
-- **LEO AI Chatbot**: SSE streaming AI assistant with FAB button
 
 ### Phase 2 Features
-- **Favorites/Watchlist**: Save programs and camps with AsyncStorage persistence
+- **Class-Level Favorites**: Save individual classes with heart icon toggle, showing openings/schedule/pricing
 - **Offline Caching**: React Query persistence with 24-hour cache duration
 - **Push Notifications**: expo-notifications with preference settings
 - **Parent Portal**: Quick access to Jackrabbit account, billing, paperwork
@@ -109,8 +105,7 @@ External portal via Jackrabbit: `https://app.jackrabbitclass.com/jr3.0/ParentPor
 ## State Management
 
 ### App Store (Zustand)
-- `chatMessages`: LEO AI conversation history
-- `favorites`: Saved programs and camps
+- `favoriteClasses`: Saved classes with classId, className, programName
 - `notificationSettings`: Push notification preferences
 - `pushToken`: Expo push notification token
 - `dismissedAnnouncements`: Hidden announcements
@@ -122,9 +117,15 @@ External portal via Jackrabbit: `https://app.jackrabbitclass.com/jr3.0/ParentPor
 
 ## Recent Changes (Phase 2 Implementation)
 
+### December 1, 2025
+- Refactored favorites system from program/camp level to individual class level
+- Added heart icon to each class card in ProgramDetailScreen for favoriting classes
+- Updated FavoritesScreen to display class cards with openings, schedule, and pricing details
+- Removed old FavoriteButton component (no longer needed)
+- Removed LEO AI chat button (FAB) from the app
+
 ### November 30, 2025
 - Updated header to match website style with Pioneer Blue (#0297db) background and PAC logo
-- Added FavoriteButton component with heart icon animation
 - Created FavoritesScreen with empty state and saved items display
 - Implemented NotificationSettingsScreen with expo-notifications
 - Built ParentPortalScreen with quick access to Jackrabbit features

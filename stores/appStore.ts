@@ -2,10 +2,10 @@ import { create } from "zustand";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { ChatMessage, Announcement } from "@/types/api";
 
-interface FavoriteItem {
-  id: string;
-  type: "program" | "camp";
-  name: string;
+interface FavoriteClass {
+  classId: string;
+  className: string;
+  programName: string;
   addedAt: number;
 }
 
@@ -16,7 +16,7 @@ interface AppState {
   dismissedAnnouncements: string[];
   isLeoOpen: boolean;
   isChatLoading: boolean;
-  favorites: FavoriteItem[];
+  favoriteClasses: FavoriteClass[];
   notificationSettings: {
     classReminders: boolean;
     announcements: boolean;
@@ -33,9 +33,9 @@ interface AppState {
   setLeoOpen: (open: boolean) => void;
   setChatLoading: (loading: boolean) => void;
   loadPersistedState: () => Promise<void>;
-  addFavorite: (id: string, type: "program" | "camp", name: string) => void;
-  removeFavorite: (id: string) => void;
-  isFavorite: (id: string) => boolean;
+  addFavoriteClass: (classId: string, className: string, programName: string) => void;
+  removeFavoriteClass: (classId: string) => void;
+  isClassFavorite: (classId: string) => boolean;
   updateNotificationSettings: (settings: Partial<AppState["notificationSettings"]>) => void;
   setPushToken: (token: string | null) => void;
   setThemePreference: (preference: ThemePreference) => void;
@@ -54,7 +54,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   dismissedAnnouncements: [],
   isLeoOpen: false,
   isChatLoading: false,
-  favorites: [],
+  favoriteClasses: [],
   notificationSettings: {
     classReminders: true,
     announcements: true,
@@ -109,14 +109,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ isChatLoading: loading });
   },
 
-  addFavorite: async (id, type, name) => {
-    const currentFavorites = get().favorites;
-    if (currentFavorites.some((f) => f.id === id)) {
+  addFavoriteClass: async (classId, className, programName) => {
+    const currentFavorites = get().favoriteClasses;
+    if (currentFavorites.some((f) => f.classId === classId)) {
       return;
     }
-    const favorite: FavoriteItem = { id, type, name, addedAt: Date.now() };
+    const favorite: FavoriteClass = { classId, className, programName, addedAt: Date.now() };
     const newFavorites = [...currentFavorites, favorite];
-    set({ favorites: newFavorites });
+    set({ favoriteClasses: newFavorites });
     try {
       await AsyncStorage.setItem(
         STORAGE_KEYS.favorites,
@@ -127,9 +127,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  removeFavorite: async (id) => {
-    const newFavorites = get().favorites.filter((f) => f.id !== id);
-    set({ favorites: newFavorites });
+  removeFavoriteClass: async (classId) => {
+    const newFavorites = get().favoriteClasses.filter((f) => f.classId !== classId);
+    set({ favoriteClasses: newFavorites });
     try {
       await AsyncStorage.setItem(
         STORAGE_KEYS.favorites,
@@ -140,8 +140,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  isFavorite: (id) => {
-    return get().favorites.some((f) => f.id === id);
+  isClassFavorite: (classId) => {
+    return get().favoriteClasses.some((f) => f.classId === classId);
   },
 
   updateNotificationSettings: async (settings) => {
@@ -181,7 +181,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   loadPersistedState: async () => {
     try {
-      const [dismissed, favorites, notificationSettings, pushToken, themePreference] = await Promise.all([
+      const [dismissed, favoriteClasses, notificationSettings, pushToken, themePreference] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.dismissedAnnouncements),
         AsyncStorage.getItem(STORAGE_KEYS.favorites),
         AsyncStorage.getItem(STORAGE_KEYS.notificationSettings),
@@ -191,7 +191,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       
       set({
         dismissedAnnouncements: dismissed ? JSON.parse(dismissed) : [],
-        favorites: favorites ? JSON.parse(favorites) : [],
+        favoriteClasses: favoriteClasses ? JSON.parse(favoriteClasses) : [],
         notificationSettings: notificationSettings
           ? JSON.parse(notificationSettings)
           : get().notificationSettings,

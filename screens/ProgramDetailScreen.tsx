@@ -15,6 +15,7 @@ import { CardSkeleton } from "@/components/SkeletonLoader";
 import { ErrorState } from "@/components/ErrorState";
 import { useTheme } from "@/hooks/useTheme";
 import { usePrograms, useJackrabbitClasses } from "@/hooks/useApi";
+import { useAppStore } from "@/stores/appStore";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { ProgramsStackParamList } from "@/navigation/ProgramsStackNavigator";
 
@@ -29,6 +30,9 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
 
   const { data: programs, isLoading: programsLoading, error: programsError, refetch } = usePrograms();
   const { data: allClasses, isLoading: classesLoading } = useJackrabbitClasses();
+  const addFavoriteClass = useAppStore((state) => state.addFavoriteClass);
+  const removeFavoriteClass = useAppStore((state) => state.removeFavoriteClass);
+  const isClassFavorite = useAppStore((state) => state.isClassFavorite);
 
   const program = useMemo(() => {
     return programs?.find((p) => String(p.id) === String(programId));
@@ -57,6 +61,14 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
 
   const handleEvaluationRequest = () => {
     navigation.navigate("EvaluationRequest" as any, { programId, programName: program?.name });
+  };
+
+  const handleToggleFavorite = (classId: string, className: string) => {
+    if (isClassFavorite(classId)) {
+      removeFavoriteClass(classId);
+    } else {
+      addFavoriteClass(classId, className, program?.name || "");
+    }
   };
 
   const isInviteOnly = (className: string) => {
@@ -143,7 +155,21 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
             <Card key={classItem.id} style={styles.classCard}>
               <View style={styles.classHeader}>
                 <View style={styles.classInfo}>
-                  <ThemedText type="h4">{classItem.name}</ThemedText>
+                  <View style={styles.classTitleRow}>
+                    <ThemedText type="h4" style={styles.classTitle}>{classItem.name}</ThemedText>
+                    <Pressable
+                      onPress={() => handleToggleFavorite(classItem.id, classItem.name)}
+                      hitSlop={8}
+                      style={styles.favoriteButton}
+                    >
+                      <Feather
+                        name={isClassFavorite(classItem.id) ? "heart" : "heart"}
+                        size={20}
+                        color={isClassFavorite(classItem.id) ? theme.error : theme.textSecondary}
+                        style={{ opacity: isClassFavorite(classItem.id) ? 1 : 0.5 }}
+                      />
+                    </Pressable>
+                  </View>
                   <View style={styles.classMeta}>
                     <View style={styles.metaRow}>
                       <Feather name="calendar" size={14} color={theme.textSecondary} />
@@ -303,6 +329,18 @@ const styles = StyleSheet.create({
   classInfo: {
     flex: 1,
     marginRight: Spacing.md,
+  },
+  classTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  classTitle: {
+    flex: 1,
+    marginRight: Spacing.sm,
+  },
+  favoriteButton: {
+    padding: Spacing.xs,
   },
   classMeta: {
     marginTop: Spacing.sm,

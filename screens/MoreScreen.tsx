@@ -21,7 +21,7 @@ type MoreScreenProps = {
 export default function MoreScreen({ navigation }: MoreScreenProps) {
   const { theme, themePreference } = useTheme();
   const setLeoOpen = useAppStore((state) => state.setLeoOpen);
-  const favorites = useAppStore((state) => state.favorites);
+  const favoriteClasses = useAppStore((state) => state.favoriteClasses);
   const setThemePreference = useAppStore((state) => state.setThemePreference);
   const { data: footerSettings } = useFooterSettings();
 
@@ -93,14 +93,14 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
             icon="heart"
             label="My Favorites"
             subtitle={
-              favorites.length > 0
-                ? `${favorites.length} saved items`
-                : "Save programs and camps"
+              favoriteClasses.length > 0
+                ? `${favoriteClasses.length} saved classes`
+                : "Save your favorite classes"
             }
             onPress={() => navigation.navigate("Favorites")}
             rightContent={
-              favorites.length > 0 ? (
-                <Badge label={String(favorites.length)} variant="primary" />
+              favoriteClasses.length > 0 ? (
+                <Badge label={String(favoriteClasses.length)} variant="primary" />
               ) : undefined
             }
           />

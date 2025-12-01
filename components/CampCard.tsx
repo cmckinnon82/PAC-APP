@@ -5,20 +5,15 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Card } from "@/components/Card";
 import { ThemedText } from "@/components/ThemedText";
 import { Badge } from "@/components/Badge";
-import { FavoriteButton } from "@/components/FavoriteButton";
-import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { Camp } from "@/types/api";
 
 interface CampCardProps {
   camp: Camp;
   onPress: () => void;
-  showFavorite?: boolean;
 }
 
-export function CampCard({ camp, onPress, showFavorite = true }: CampCardProps) {
-  const { theme } = useTheme();
-  
+export function CampCard({ camp, onPress }: CampCardProps) {
   const nextSession = camp.sessions?.[0];
   const totalAvailability = camp.sessions?.reduce(
     (sum, s) => sum + s.availability,
@@ -40,16 +35,6 @@ export function CampCard({ camp, onPress, showFavorite = true }: CampCardProps) 
           colors={["transparent", "rgba(0,0,0,0.85)"]}
           style={styles.gradient}
         >
-          {showFavorite ? (
-            <View style={styles.favoriteContainer}>
-              <FavoriteButton
-                id={String(camp.id)}
-                type="camp"
-                name={camp.name}
-                size={22}
-              />
-            </View>
-          ) : null}
           <View style={styles.content}>
             <View style={styles.badges}>
               <Badge label={camp.category} variant="primary" />
@@ -98,14 +83,6 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     borderRadius: BorderRadius.md,
     justifyContent: "flex-end",
-  },
-  favoriteContainer: {
-    position: "absolute",
-    top: Spacing.sm,
-    right: Spacing.sm,
-    backgroundColor: "rgba(255,255,255,0.9)",
-    borderRadius: BorderRadius.full,
-    padding: Spacing.xs,
   },
   content: {
     gap: Spacing.xs,
