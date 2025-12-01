@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef } from "react";
+import React, { useMemo, useRef } from "react";
 import { View, StyleSheet, ImageBackground, Pressable, Linking, Platform, ScrollView, Dimensions } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RouteProp } from "@react-navigation/native";
@@ -10,8 +10,6 @@ import { ScreenScrollView } from "@/components/ScreenScrollView";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { Badge } from "@/components/Badge";
-import { Button } from "@/components/Button";
-import { FilterChip } from "@/components/FilterChip";
 import { CardSkeleton } from "@/components/SkeletonLoader";
 import { ErrorState } from "@/components/ErrorState";
 import { useTheme } from "@/hooks/useTheme";
@@ -22,27 +20,40 @@ import type { ProgramsStackParamList } from "@/navigation/ProgramsStackNavigator
 import type { JackrabbitClass } from "@/types/api";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const CARD_WIDTH = SCREEN_WIDTH - Spacing.xl * 2;
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+const CARD_WIDTH = SCREEN_WIDTH - Spacing.xl * 4;
+const DAYS_ORDER = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 type DayKey = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+
+const formatTime = (time24: string, use12Hour: boolean): string => {
+  if (!time24 || !use12Hour) return time24;
+  const [hours, minutes] = time24.split(":").map(Number);
+  if (isNaN(hours) || isNaN(minutes)) return time24;
+  const period = hours >= 12 ? "PM" : "AM";
+  const hours12 = hours % 12 || 12;
+  return `${hours12}:${minutes.toString().padStart(2, "0")} ${period}`;
+};
 
 type ProgramDetailScreenProps = {
   navigation: NativeStackNavigationProp<ProgramsStackParamList, "ProgramDetail">;
   route: RouteProp<ProgramsStackParamList, "ProgramDetail">;
 };
 
+interface DayGroup {
+  day: string;
+  classes: JackrabbitClass[];
+}
+
 export default function ProgramDetailScreen({ navigation, route }: ProgramDetailScreenProps) {
   const { theme, isDark } = useTheme();
   const { programId } = route.params;
-  const [selectedDay, setSelectedDay] = useState<string>("All");
-  const [currentCardIndex, setCurrentCardIndex] = useState(0);
-  const scrollViewRef = useRef<ScrollView>(null);
 
   const { data: programs, isLoading: programsLoading, error: programsError, refetch } = usePrograms();
   const { data: allClasses, isLoading: classesLoading } = useJackrabbitClasses();
   const addFavoriteClass = useAppStore((state) => state.addFavoriteClass);
   const removeFavoriteClass = useAppStore((state) => state.removeFavoriteClass);
   const isClassFavorite = useAppStore((state) => state.isClassFavorite);
+  const timeFormat = useAppStore((state) => state.timeFormat);
+  const use12Hour = timeFormat === "12h";
 
   const program = useMemo(() => {
     return programs?.find((p) => String(p.id) === String(programId));
@@ -57,36 +68,19 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
     );
   }, [allClasses, program]);
 
-  const availableDays = useMemo(() => {
-    const daysSet = new Set<string>();
-    classes.forEach((c) => {
-      DAYS.forEach((day) => {
-        const dayKey = day.toLowerCase() as DayKey;
-        if (c.meeting_days[dayKey]) {
-          daysSet.add(day);
-        }
-      });
+  const classesByDay = useMemo(() => {
+    const dayGroups: DayGroup[] = [];
+    
+    DAYS_ORDER.forEach((day) => {
+      const dayKey = day.toLowerCase() as DayKey;
+      const dayClasses = classes.filter((c) => c.meeting_days[dayKey]);
+      if (dayClasses.length > 0) {
+        dayGroups.push({ day, classes: dayClasses });
+      }
     });
-    return ["All", ...DAYS.filter((d) => daysSet.has(d))];
+    
+    return dayGroups;
   }, [classes]);
-
-  const filteredClasses = useMemo(() => {
-    if (selectedDay === "All") return classes;
-    const dayKey = selectedDay.toLowerCase() as DayKey;
-    return classes.filter((c) => c.meeting_days[dayKey]);
-  }, [classes, selectedDay]);
-
-  const handleDayChange = (day: string) => {
-    setSelectedDay(day);
-    setCurrentCardIndex(0);
-    scrollViewRef.current?.scrollTo({ x: 0, animated: true });
-  };
-
-  const handleScroll = (event: any) => {
-    const offsetX = event.nativeEvent.contentOffset.x;
-    const index = Math.round(offsetX / (CARD_WIDTH + Spacing.md));
-    setCurrentCardIndex(index);
-  };
 
   const handleRegister = async (registrationLink: string) => {
     try {
@@ -187,171 +181,138 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
           Available Classes
         </ThemedText>
         
-        {classes.length > 0 ? (
-          <View style={styles.dayFilterContainer}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.dayFilterScroll}
-            >
-              {availableDays.map((day) => (
-                <FilterChip
-                  key={day}
-                  label={day}
-                  selected={selectedDay === day}
-                  onPress={() => handleDayChange(day)}
-                />
-              ))}
-            </ScrollView>
-          </View>
-        ) : null}
-        
         {classesLoading ? (
           <>
             <CardSkeleton />
             <CardSkeleton />
           </>
-        ) : filteredClasses.length > 0 ? (
-          <>
-            <ScrollView
-              ref={scrollViewRef}
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              onScroll={handleScroll}
-              scrollEventThrottle={16}
-              decelerationRate="fast"
-              snapToInterval={CARD_WIDTH + Spacing.md}
-              snapToAlignment="start"
-              contentContainerStyle={styles.carouselContainer}
-            >
-              {filteredClasses.map((classItem, index) => (
-                <View key={classItem.id} style={[styles.carouselCard, { width: CARD_WIDTH }]}>
-                  <Card style={styles.classCard}>
-                    <View style={styles.classHeader}>
-                      <View style={styles.classInfo}>
-                        <View style={styles.classTitleRow}>
-                          <ThemedText type="h4" style={styles.classTitle}>{classItem.name}</ThemedText>
-                          <Pressable
-                            onPress={() => handleToggleFavorite(classItem.id, classItem.name)}
-                            hitSlop={8}
-                            style={styles.favoriteButton}
-                          >
-                            <Feather
-                              name={isClassFavorite(classItem.id) ? "heart" : "heart"}
-                              size={20}
-                              color={isClassFavorite(classItem.id) ? theme.error : theme.textSecondary}
-                              style={{ opacity: isClassFavorite(classItem.id) ? 1 : 0.5 }}
-                            />
-                          </Pressable>
-                        </View>
-                        <View style={styles.classMeta}>
-                          <View style={styles.metaRow}>
-                            <Feather name="calendar" size={14} color={theme.textSecondary} />
-                            <ThemedText secondary style={styles.metaText}>
-                              {formatMeetingDays(classItem.meeting_days)}
-                            </ThemedText>
-                          </View>
-                          <View style={styles.metaRow}>
-                            <Feather name="clock" size={14} color={theme.textSecondary} />
-                            <ThemedText secondary style={styles.metaText}>
-                              {classItem.start_time} - {classItem.end_time}
-                            </ThemedText>
-                          </View>
-                        </View>
-                      </View>
-                      <Badge
-                        label={
-                          classItem.openings.calculated_openings > 0
-                            ? `${classItem.openings.calculated_openings} spots`
-                            : "Waitlist"
-                        }
-                        variant={classItem.openings.calculated_openings > 0 ? "success" : "warning"}
-                      />
-                    </View>
-                    <View style={styles.classFooter}>
-                      <View style={styles.priceContainer}>
-                        <ThemedText type="h3" style={{ color: theme.primary }}>
-                          ${classItem.tuition.fee}
-                        </ThemedText>
-                        <ThemedText secondary style={styles.priceNote}>
-                          /month
-                        </ThemedText>
-                      </View>
-                      {isInviteOnly(classItem.name) ? (
-                        <Pressable
-                          onPress={handleEvaluationRequest}
-                          style={({ pressed }) => [
-                            styles.registerButton,
-                            styles.evaluationButton,
-                            { opacity: pressed ? 0.8 : 1 },
-                          ]}
-                          accessibilityLabel="Request evaluation"
-                          accessibilityRole="button"
-                        >
-                          <ThemedText style={styles.registerButtonText}>Request Eval</ThemedText>
-                        </Pressable>
-                      ) : classItem.openings.calculated_openings <= 0 ? (
-                        <Pressable
-                          onPress={() => handleRegister(classItem.online_reg_link)}
-                          style={({ pressed }) => [
-                            styles.registerButton,
-                            styles.waitlistButton,
-                            { opacity: pressed ? 0.8 : 1 },
-                          ]}
-                          accessibilityLabel="Join waitlist"
-                          accessibilityRole="button"
-                        >
-                          <ThemedText style={styles.waitlistButtonText}>Join Waitlist</ThemedText>
-                        </Pressable>
-                      ) : (
-                        <Pressable
-                          onPress={() => handleRegister(classItem.online_reg_link)}
-                          style={({ pressed }) => [
-                            styles.registerButton,
-                            { backgroundColor: theme.primary, opacity: pressed ? 0.8 : 1 },
-                          ]}
-                          accessibilityLabel="Register for class"
-                          accessibilityRole="button"
-                        >
-                          <ThemedText style={styles.registerButtonText}>Register</ThemedText>
-                        </Pressable>
-                      )}
-                    </View>
-                  </Card>
+        ) : classesByDay.length > 0 ? (
+          classesByDay.map((dayGroup) => (
+            <Card key={dayGroup.day} style={styles.dayCard}>
+              <View style={styles.dayHeader}>
+                <View style={styles.dayBadge}>
+                  <ThemedText style={styles.dayBadgeText}>{dayGroup.day.toUpperCase()}</ThemedText>
                 </View>
-              ))}
-            </ScrollView>
-            
-            {filteredClasses.length > 1 ? (
-              <View style={styles.paginationContainer}>
-                {filteredClasses.map((_, index) => (
-                  <View
-                    key={index}
-                    style={[
-                      styles.paginationDot,
-                      {
-                        backgroundColor: index === currentCardIndex ? theme.primary : theme.border,
-                      },
-                    ]}
-                  />
-                ))}
+                <ThemedText type="h4" style={styles.dayTitle}>
+                  {dayGroup.day === "Mon" ? "Monday" : 
+                   dayGroup.day === "Tue" ? "Tuesday" :
+                   dayGroup.day === "Wed" ? "Wednesday" :
+                   dayGroup.day === "Thu" ? "Thursday" :
+                   dayGroup.day === "Fri" ? "Friday" :
+                   dayGroup.day === "Sat" ? "Saturday" : "Sunday"}
+                </ThemedText>
+                <ThemedText secondary style={styles.dayClassCount}>
+                  {dayGroup.classes.length} {dayGroup.classes.length === 1 ? "class" : "classes"}
+                </ThemedText>
               </View>
-            ) : null}
-            
-            <ThemedText secondary style={styles.swipeHint}>
-              {filteredClasses.length > 1 ? `Swipe to see ${filteredClasses.length} classes` : "1 class available"}
-            </ThemedText>
-          </>
-        ) : classes.length > 0 ? (
-          <Card>
-            <View style={styles.noClassesContainer}>
-              <Feather name="calendar" size={24} color={theme.textSecondary} />
-              <ThemedText secondary style={styles.noClassesText}>
-                No classes on {selectedDay}. Try another day.
-              </ThemedText>
-            </View>
-          </Card>
+              
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                decelerationRate="fast"
+                snapToInterval={CARD_WIDTH + Spacing.md}
+                snapToAlignment="start"
+                contentContainerStyle={styles.carouselContainer}
+              >
+                {dayGroup.classes.map((classItem) => (
+                  <View key={classItem.id} style={[styles.carouselCard, { width: CARD_WIDTH }]}>
+                    <View style={styles.classInnerCard}>
+                      <View style={styles.classHeader}>
+                        <View style={styles.classInfo}>
+                          <View style={styles.classTitleRow}>
+                            <ThemedText type="body" style={styles.classTitle}>{classItem.name}</ThemedText>
+                            <Pressable
+                              onPress={() => handleToggleFavorite(classItem.id, classItem.name)}
+                              hitSlop={8}
+                              style={styles.favoriteButton}
+                            >
+                              <Feather
+                                name="heart"
+                                size={18}
+                                color={isClassFavorite(classItem.id) ? theme.error : theme.textSecondary}
+                                style={{ opacity: isClassFavorite(classItem.id) ? 1 : 0.5 }}
+                              />
+                            </Pressable>
+                          </View>
+                          <View style={styles.classMeta}>
+                            <View style={styles.metaRow}>
+                              <Feather name="clock" size={14} color={theme.textSecondary} />
+                              <ThemedText secondary style={styles.metaText}>
+                                {formatTime(classItem.start_time, use12Hour)} - {formatTime(classItem.end_time, use12Hour)}
+                              </ThemedText>
+                            </View>
+                          </View>
+                        </View>
+                        <Badge
+                          label={
+                            classItem.openings.calculated_openings > 0
+                              ? `${classItem.openings.calculated_openings} spots`
+                              : "Waitlist"
+                          }
+                          variant={classItem.openings.calculated_openings > 0 ? "success" : "warning"}
+                        />
+                      </View>
+                      <View style={styles.classFooter}>
+                        <View style={styles.priceContainer}>
+                          <ThemedText type="h4" style={{ color: theme.primary }}>
+                            ${classItem.tuition.fee}
+                          </ThemedText>
+                          <ThemedText secondary style={styles.priceNote}>
+                            /month
+                          </ThemedText>
+                        </View>
+                        {isInviteOnly(classItem.name) ? (
+                          <Pressable
+                            onPress={handleEvaluationRequest}
+                            style={({ pressed }) => [
+                              styles.registerButton,
+                              styles.evaluationButton,
+                              { opacity: pressed ? 0.8 : 1 },
+                            ]}
+                            accessibilityLabel="Request evaluation"
+                            accessibilityRole="button"
+                          >
+                            <ThemedText style={styles.registerButtonText}>Request Eval</ThemedText>
+                          </Pressable>
+                        ) : classItem.openings.calculated_openings <= 0 ? (
+                          <Pressable
+                            onPress={() => handleRegister(classItem.online_reg_link)}
+                            style={({ pressed }) => [
+                              styles.registerButton,
+                              styles.waitlistButton,
+                              { opacity: pressed ? 0.8 : 1 },
+                            ]}
+                            accessibilityLabel="Join waitlist"
+                            accessibilityRole="button"
+                          >
+                            <ThemedText style={styles.waitlistButtonText}>Join Waitlist</ThemedText>
+                          </Pressable>
+                        ) : (
+                          <Pressable
+                            onPress={() => handleRegister(classItem.online_reg_link)}
+                            style={({ pressed }) => [
+                              styles.registerButton,
+                              { backgroundColor: theme.primary, opacity: pressed ? 0.8 : 1 },
+                            ]}
+                            accessibilityLabel="Register for class"
+                            accessibilityRole="button"
+                          >
+                            <ThemedText style={styles.registerButtonText}>Register</ThemedText>
+                          </Pressable>
+                        )}
+                      </View>
+                    </View>
+                  </View>
+                ))}
+              </ScrollView>
+              
+              {dayGroup.classes.length > 1 ? (
+                <ThemedText secondary style={styles.swipeHint}>
+                  Swipe to see {dayGroup.classes.length} classes
+                </ThemedText>
+              ) : null}
+            </Card>
+          ))
         ) : (
           <Card>
             <View style={styles.noClassesContainer}>
@@ -424,18 +385,53 @@ const styles = StyleSheet.create({
   description: {
     lineHeight: 24,
   },
-  classCard: {
+  dayCard: {
+    marginBottom: Spacing.lg,
+  },
+  dayHeader: {
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: Spacing.md,
+    gap: Spacing.sm,
+  },
+  dayBadge: {
+    backgroundColor: "#0297db",
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: BorderRadius.xs,
+  },
+  dayBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  dayTitle: {
+    flex: 1,
+  },
+  dayClassCount: {
+    fontSize: 13,
+  },
+  carouselContainer: {
+    marginHorizontal: -Spacing.md,
+    paddingHorizontal: Spacing.md,
+  },
+  carouselCard: {
+    marginRight: Spacing.md,
+  },
+  classInnerCard: {
+    backgroundColor: "rgba(128,128,128,0.05)",
+    borderRadius: BorderRadius.md,
+    padding: Spacing.md,
   },
   classHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.md,
   },
   classInfo: {
     flex: 1,
-    marginRight: Spacing.md,
+    marginRight: Spacing.sm,
   },
   classTitleRow: {
     flexDirection: "row",
@@ -445,13 +441,13 @@ const styles = StyleSheet.create({
   classTitle: {
     flex: 1,
     marginRight: Spacing.sm,
+    fontWeight: "600",
   },
   favoriteButton: {
     padding: Spacing.xs,
   },
   classMeta: {
-    marginTop: Spacing.sm,
-    gap: Spacing.xs,
+    marginTop: Spacing.xs,
   },
   metaRow: {
     flexDirection: "row",
@@ -465,7 +461,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingTop: Spacing.md,
+    paddingTop: Spacing.sm,
     borderTopWidth: 1,
     borderTopColor: "rgba(128,128,128,0.1)",
   },
@@ -474,12 +470,12 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
   },
   priceNote: {
-    fontSize: 14,
+    fontSize: 12,
     marginLeft: Spacing.xs,
   },
   registerButton: {
-    paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
     borderRadius: BorderRadius.sm,
   },
   evaluationButton: {
@@ -491,40 +487,16 @@ const styles = StyleSheet.create({
   registerButtonText: {
     color: "#FFFFFF",
     fontWeight: "600",
+    fontSize: 13,
   },
   waitlistButtonText: {
     color: "#FFFFFF",
     fontWeight: "600",
-  },
-  dayFilterContainer: {
-    marginBottom: Spacing.lg,
-    marginHorizontal: -Spacing.xl,
-  },
-  dayFilterScroll: {
-    paddingHorizontal: Spacing.xl,
-    gap: Spacing.sm,
-  },
-  carouselContainer: {
-    paddingRight: Spacing.md,
-  },
-  carouselCard: {
-    marginRight: Spacing.md,
-  },
-  paginationContainer: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    marginTop: Spacing.md,
-    gap: Spacing.xs,
-  },
-  paginationDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    fontSize: 13,
   },
   swipeHint: {
     textAlign: "center",
-    fontSize: 13,
+    fontSize: 12,
     marginTop: Spacing.sm,
   },
   noClassesContainer: {

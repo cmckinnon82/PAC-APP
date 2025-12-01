@@ -10,7 +10,7 @@ import { MenuListItem } from "@/components/MenuListItem";
 import { Badge } from "@/components/Badge";
 import { useTheme } from "@/hooks/useTheme";
 import { useFooterSettings } from "@/hooks/useApi";
-import { useAppStore, ThemePreference } from "@/stores/appStore";
+import { useAppStore, ThemePreference, TimeFormat } from "@/stores/appStore";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
 
@@ -23,12 +23,19 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
   const setLeoOpen = useAppStore((state) => state.setLeoOpen);
   const favoriteClasses = useAppStore((state) => state.favoriteClasses);
   const setThemePreference = useAppStore((state) => state.setThemePreference);
+  const timeFormat = useAppStore((state) => state.timeFormat);
+  const setTimeFormat = useAppStore((state) => state.setTimeFormat);
   const { data: footerSettings } = useFooterSettings();
 
   const themeOptions: { value: ThemePreference; label: string; icon: "smartphone" | "sun" | "moon" }[] = [
     { value: "system", label: "System", icon: "smartphone" },
     { value: "light", label: "Light", icon: "sun" },
     { value: "dark", label: "Dark", icon: "moon" },
+  ];
+
+  const timeFormatOptions: { value: TimeFormat; label: string }[] = [
+    { value: "12h", label: "12 Hour" },
+    { value: "24h", label: "24 Hour" },
   ];
 
   const phone = footerSettings?.phone || "(555) 123-4567";
@@ -232,6 +239,43 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
                       {
                         color:
                           themePreference === option.value ? "#FFFFFF" : theme.text,
+                      },
+                    ]}
+                  >
+                    {option.label}
+                  </ThemedText>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <View style={[styles.divider, { backgroundColor: theme.border }]} />
+          <View style={styles.themeContainer}>
+            <View style={styles.themeHeader}>
+              <Feather name="clock" size={20} color={theme.primary} />
+              <ThemedText style={styles.themeLabel}>Time Format</ThemedText>
+            </View>
+            <View style={styles.themeOptions}>
+              {timeFormatOptions.map((option) => (
+                <Pressable
+                  key={option.value}
+                  onPress={() => setTimeFormat(option.value)}
+                  style={({ pressed }) => [
+                    styles.themeOption,
+                    {
+                      backgroundColor:
+                        timeFormat === option.value
+                          ? theme.primary
+                          : theme.backgroundSecondary,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <ThemedText
+                    style={[
+                      styles.themeOptionText,
+                      {
+                        color:
+                          timeFormat === option.value ? "#FFFFFF" : theme.text,
                       },
                     ]}
                   >

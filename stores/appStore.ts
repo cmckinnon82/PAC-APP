@@ -10,6 +10,7 @@ interface FavoriteClass {
 }
 
 export type ThemePreference = "system" | "light" | "dark";
+export type TimeFormat = "12h" | "24h";
 
 interface AppState {
   chatMessages: ChatMessage[];
@@ -25,6 +26,7 @@ interface AppState {
   };
   pushToken: string | null;
   themePreference: ThemePreference;
+  timeFormat: TimeFormat;
   
   addChatMessage: (message: ChatMessage) => void;
   updateLastAssistantMessage: (content: string) => void;
@@ -39,6 +41,7 @@ interface AppState {
   updateNotificationSettings: (settings: Partial<AppState["notificationSettings"]>) => void;
   setPushToken: (token: string | null) => void;
   setThemePreference: (preference: ThemePreference) => void;
+  setTimeFormat: (format: TimeFormat) => void;
 }
 
 const STORAGE_KEYS = {
@@ -47,6 +50,7 @@ const STORAGE_KEYS = {
   notificationSettings: "pioneer_notification_settings",
   pushToken: "pioneer_push_token",
   themePreference: "pioneer_theme_preference",
+  timeFormat: "pioneer_time_format",
 };
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -63,6 +67,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   pushToken: null,
   themePreference: "system",
+  timeFormat: "12h",
 
   addChatMessage: (message) => {
     set((state) => ({
@@ -179,14 +184,24 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  setTimeFormat: async (format) => {
+    set({ timeFormat: format });
+    try {
+      await AsyncStorage.setItem(STORAGE_KEYS.timeFormat, format);
+    } catch (error) {
+      console.error("Failed to persist time format:", error);
+    }
+  },
+
   loadPersistedState: async () => {
     try {
-      const [dismissed, favoriteClasses, notificationSettings, pushToken, themePreference] = await Promise.all([
+      const [dismissed, favoriteClasses, notificationSettings, pushToken, themePreference, timeFormat] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.dismissedAnnouncements),
         AsyncStorage.getItem(STORAGE_KEYS.favorites),
         AsyncStorage.getItem(STORAGE_KEYS.notificationSettings),
         AsyncStorage.getItem(STORAGE_KEYS.pushToken),
         AsyncStorage.getItem(STORAGE_KEYS.themePreference),
+        AsyncStorage.getItem(STORAGE_KEYS.timeFormat),
       ]);
       
       set({
@@ -197,6 +212,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           : get().notificationSettings,
         pushToken: pushToken || null,
         themePreference: (themePreference as ThemePreference) || "system",
+        timeFormat: (timeFormat as TimeFormat) || "12h",
       });
     } catch (error) {
       console.error("Failed to load persisted state:", error);

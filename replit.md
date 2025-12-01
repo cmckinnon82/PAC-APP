@@ -118,6 +118,14 @@ External portal via Jackrabbit: `https://app.jackrabbitclass.com/jr3.0/ParentPor
 ## Recent Changes (Phase 2 Implementation)
 
 ### December 1, 2025
+- Redesigned ProgramDetailScreen class layout: Each day now has its own card stacked vertically
+- Classes for each day are displayed in a horizontal swipeable carousel within the day card
+- Days are displayed in proper order (Monday through Sunday)
+- Added time format setting (12-hour or 24-hour) with toggle in More > Appearance
+- Times default to 12-hour format (e.g., "4:15 PM" instead of "16:15")
+- Time format preference persisted to AsyncStorage
+- Fixed EventsScreen to show months in chronological order (earliest first)
+- Implemented functional calendar view toggle for Events
 - Refactored favorites system from program/camp level to individual class level
 - Added heart icon to each class card in ProgramDetailScreen for favoriting classes
 - Updated FavoritesScreen to display class cards with openings, schedule, and pricing details
