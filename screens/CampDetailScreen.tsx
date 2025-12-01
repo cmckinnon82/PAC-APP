@@ -43,6 +43,15 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
     return camps?.find((c) => String(c.id) === String(campId));
   }, [camps, campId]);
 
+  const parseLocalDate = (dateString: string): Date => {
+    if (!dateString) return new Date();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+      const [year, month, day] = dateString.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+    return new Date(dateString);
+  };
+
   const campClasses = useMemo(() => {
     if (!allClasses || !camp) return [];
     return allClasses.filter((c) => {
@@ -55,11 +64,11 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
         c.category3.toLowerCase().includes("camp");
       return category1Match || category3Match || nameMatch || campKeyword;
     }).sort((a, b) => {
-      const dateA = new Date(a.start_date).getTime();
-      const dateB = new Date(b.start_date).getTime();
+      const dateA = parseLocalDate(a.start_date).getTime();
+      const dateB = parseLocalDate(b.start_date).getTime();
       return dateA - dateB;
     });
-  }, [allClasses, camp]);
+  }, [allClasses, camp, parseLocalDate]);
 
   const handleToggleFavorite = (classId: string, className: string) => {
     if (isClassFavorite(classId)) {
@@ -105,7 +114,7 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
   };
 
   const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
+    const date = parseLocalDate(dateString);
     return date.toLocaleDateString("en-US", {
       weekday: "short",
       month: "short",
