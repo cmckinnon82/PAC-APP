@@ -120,7 +120,7 @@ class ApiClient {
         imageUrl: camp.imageUrl,
         type: camp.type || "vacation",
         category: camp.type || camp.category || "",
-        ageRange: camp.ageRange || "All Ages",
+        ageRange: this.formatAgeRange(camp.minAge, camp.maxAge, camp.ageRange),
         ageGroup: camp.ageGroup,
         startDate: camp.startDate,
         endDate: camp.endDate,
