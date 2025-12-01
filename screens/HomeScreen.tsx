@@ -1,15 +1,17 @@
 import React, { useCallback } from "react";
-import { View, StyleSheet, ScrollView, RefreshControl, Dimensions } from "react-native";
+import { View, StyleSheet, ScrollView, RefreshControl, Dimensions, Pressable } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
+import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { Image } from "expo-image";
 
 import { ScreenScrollView } from "@/components/ScreenScrollView";
 import { ThemedText } from "@/components/ThemedText";
-import { AnnouncementBar } from "@/components/AnnouncementBar";
+import { ThemedView } from "@/components/ThemedView";
 import { ProgramCard } from "@/components/ProgramCard";
 import { CampTypeCard } from "@/components/CampTypeCard";
 import { EventCard } from "@/components/EventCard";
-import { QuickActionButton } from "@/components/QuickActionButton";
 import { SectionHeader } from "@/components/SectionHeader";
 import { CardSkeleton } from "@/components/SkeletonLoader";
 import { ErrorState } from "@/components/ErrorState";
@@ -20,7 +22,7 @@ const SummerCampImage = require("@/assets/images/summer_camps_gymnastics_kids.pn
 import { useTheme } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/appStore";
 import { usePrograms, useEvents, useAnnouncements, useJackrabbitClasses } from "@/hooks/useApi";
-import { Spacing, Colors } from "@/constants/theme";
+import { Spacing, BorderRadius, Colors, Shadows } from "@/constants/theme";
 import type { HomeStackParamList } from "@/navigation/HomeStackNavigator";
 import type { MainTabParamList } from "@/navigation/MainTabNavigator";
 
@@ -30,8 +32,44 @@ type HomeScreenProps = {
 
 const { width } = Dimensions.get("window");
 
+interface QuickActionItemProps {
+  icon: keyof typeof Feather.glyphMap;
+  label: string;
+  onPress: () => void;
+  theme: any;
+  isDark: boolean;
+}
+
+function QuickActionItem({ icon, label, onPress, theme, isDark }: QuickActionItemProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.quickActionItem,
+        {
+          backgroundColor: theme.backgroundDefault,
+          opacity: pressed ? 0.8 : 1,
+          transform: [{ scale: pressed ? 0.96 : 1 }],
+        },
+        !isDark && Shadows.card,
+        isDark && styles.darkBorder,
+      ]}
+      accessibilityLabel={label}
+      accessibilityRole="button"
+    >
+      <View style={[styles.quickActionIcon, { backgroundColor: `${theme.primary}15` }]}>
+        <Feather name={icon} size={20} color={theme.primary} />
+      </View>
+      <ThemedText style={styles.quickActionLabel} numberOfLines={1}>
+        {label}
+      </ThemedText>
+      <Feather name="chevron-right" size={16} color={theme.textSecondary} />
+    </Pressable>
+  );
+}
+
 export default function HomeScreen({ navigation }: HomeScreenProps) {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const tabNavigation = useNavigation<any>();
   const setLeoOpen = useAppStore((state) => state.setLeoOpen);
   const dismissedAnnouncements = useAppStore((state) => state.dismissedAnnouncements);
@@ -57,7 +95,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     (a) => !dismissedAnnouncements.includes(a.id)
   );
 
-  const featuredPrograms = programs?.slice(0, 3) || [];
+  const featuredPrograms = programs?.slice(0, 4) || [];
   
   const upcomingEvents = React.useMemo(() => {
     if (!events) return [];
@@ -98,48 +136,47 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       }
     >
       {activeAnnouncements && activeAnnouncements.length > 0 ? (
-        <View style={styles.section}>
-          <SectionHeader title="Latest News" />
-          {activeAnnouncements.map((announcement) => (
-            <View key={announcement.id} style={styles.cardContainer}>
-              <Card>
-                <ThemedText type="h4" style={styles.newsTitle}>
-                  {announcement.title}
-                </ThemedText>
-                <ThemedText secondary numberOfLines={3}>
-                  {announcement.message}
-                </ThemedText>
-              </Card>
-            </View>
-          ))}
-        </View>
+        <Pressable 
+          style={[styles.announcementBanner, { backgroundColor: theme.primary }]}
+          onPress={() => {}}
+        >
+          <Feather name="bell" size={16} color="#FFFFFF" />
+          <ThemedText style={styles.announcementText} numberOfLines={1}>
+            {activeAnnouncements[0].title}
+          </ThemedText>
+          <Feather name="chevron-right" size={16} color="#FFFFFF" />
+        </Pressable>
       ) : null}
 
-      <View style={styles.quickActions}>
-        <View style={styles.quickActionsRow}>
-          <QuickActionButton
-            icon="grid"
-            label="Find Classes"
-            onPress={() => tabNavigation.navigate("ProgramsTab")}
-          />
-          <QuickActionButton
-            icon="sun"
-            label="View Camps"
-            onPress={() => tabNavigation.navigate("CampsTab")}
-          />
-        </View>
-        <View style={styles.quickActionsRow}>
-          <QuickActionButton
-            icon="phone"
-            label="Contact Us"
-            onPress={() => tabNavigation.navigate("MoreTab", { screen: "Contact" })}
-          />
-          <QuickActionButton
-            icon="message-circle"
-            label="Chat with LEO"
-            onPress={() => setLeoOpen(true)}
-          />
-        </View>
+      <View style={styles.quickActionsGrid}>
+        <QuickActionItem
+          icon="grid"
+          label="Find Classes"
+          onPress={() => tabNavigation.navigate("ProgramsTab")}
+          theme={theme}
+          isDark={isDark}
+        />
+        <QuickActionItem
+          icon="sun"
+          label="View Camps"
+          onPress={() => tabNavigation.navigate("CampsTab")}
+          theme={theme}
+          isDark={isDark}
+        />
+        <QuickActionItem
+          icon="phone"
+          label="Contact Us"
+          onPress={() => tabNavigation.navigate("MoreTab", { screen: "Contact" })}
+          theme={theme}
+          isDark={isDark}
+        />
+        <QuickActionItem
+          icon="message-circle"
+          label="Chat with LEO"
+          onPress={() => setLeoOpen(true)}
+          theme={theme}
+          isDark={isDark}
+        />
       </View>
 
       {hasError ? (
@@ -153,10 +190,14 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               onAction={() => tabNavigation.navigate("ProgramsTab")}
             />
             {programsLoading ? (
-              <>
-                <CardSkeleton />
-                <CardSkeleton />
-              </>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.horizontalScroll}
+              >
+                <View style={styles.programCard}><CardSkeleton /></View>
+                <View style={styles.programCard}><CardSkeleton /></View>
+              </ScrollView>
             ) : programsError ? (
               <ThemedText style={styles.errorText}>Unable to load programs. Pull to refresh.</ThemedText>
             ) : (
@@ -164,9 +205,11 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.horizontalScroll}
+                decelerationRate="fast"
+                snapToInterval={width * 0.72 + Spacing.md}
               >
                 {featuredPrograms.map((program) => (
-                  <View key={program.id} style={styles.horizontalCard}>
+                  <View key={program.id} style={styles.programCard}>
                     <ProgramCard
                       program={program}
                       classes={classes?.filter((c) => c.category1 === program.jackrabbitCat1)}
@@ -184,21 +227,50 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               actionLabel="See All"
               onAction={() => tabNavigation.navigate("CampsTab")}
             />
-            <View style={styles.cardContainer}>
-              <CampTypeCard
-                title="Vacation Camps"
-                subtitle="School break fun for ages 4+"
-                imageSource={VacationCampImage}
+            <View style={styles.campsRow}>
+              <Pressable
                 onPress={() => handleCampTypePress("vacation")}
-              />
-            </View>
-            <View style={styles.cardContainer}>
-              <CampTypeCard
-                title="Summer Camps"
-                subtitle="Weekly sessions all summer long"
-                imageSource={SummerCampImage}
+                style={({ pressed }) => [
+                  styles.campCard,
+                  { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+                ]}
+              >
+                <Image
+                  source={VacationCampImage}
+                  style={styles.campImage}
+                  contentFit="cover"
+                />
+                <LinearGradient
+                  colors={["transparent", "rgba(0,0,0,0.8)"]}
+                  style={styles.campGradient}
+                />
+                <View style={styles.campContent}>
+                  <ThemedText style={styles.campTitle}>Vacation</ThemedText>
+                  <ThemedText style={styles.campSubtitle}>School breaks</ThemedText>
+                </View>
+              </Pressable>
+              
+              <Pressable
                 onPress={() => handleCampTypePress("summer")}
-              />
+                style={({ pressed }) => [
+                  styles.campCard,
+                  { opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+                ]}
+              >
+                <Image
+                  source={SummerCampImage}
+                  style={styles.campImage}
+                  contentFit="cover"
+                />
+                <LinearGradient
+                  colors={["transparent", "rgba(0,0,0,0.8)"]}
+                  style={styles.campGradient}
+                />
+                <View style={styles.campContent}>
+                  <ThemedText style={styles.campTitle}>Summer</ThemedText>
+                  <ThemedText style={styles.campSubtitle}>Weekly sessions</ThemedText>
+                </View>
+              </Pressable>
             </View>
           </View>
 
@@ -215,6 +287,13 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
               </>
             ) : eventsError ? (
               <ThemedText style={styles.errorText}>Unable to load events. Pull to refresh.</ThemedText>
+            ) : upcomingEvents.length === 0 ? (
+              <Card>
+                <View style={styles.emptyEvents}>
+                  <Feather name="calendar" size={32} color={theme.textSecondary} />
+                  <ThemedText secondary style={styles.emptyText}>No upcoming events</ThemedText>
+                </View>
+              </Card>
             ) : (
               upcomingEvents.map((event) => (
                 <View key={event.id} style={styles.cardContainer}>
@@ -233,37 +312,114 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  announcementContainer: {
-    marginBottom: Spacing.lg,
-  },
-  quickActions: {
-    marginBottom: Spacing.xl,
-    gap: Spacing.md,
-  },
-  quickActionsRow: {
+  announcementBanner: {
     flexDirection: "row",
-    gap: Spacing.md,
+    alignItems: "center",
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.sm,
+    marginBottom: Spacing.lg,
+    gap: Spacing.sm,
+  },
+  announcementText: {
+    flex: 1,
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  quickActionsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: Spacing.sm,
+    marginBottom: Spacing.xl,
+  },
+  quickActionItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: "48.5%",
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.md,
+    gap: Spacing.sm,
+  },
+  quickActionIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quickActionLabel: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: "600",
   },
   section: {
     marginBottom: Spacing.xl,
   },
   horizontalScroll: {
-    marginHorizontal: -Spacing.xl,
-    paddingHorizontal: Spacing.xl,
+    paddingLeft: 0,
+    paddingRight: Spacing.xl,
   },
-  horizontalCard: {
-    width: width * 0.75,
+  programCard: {
+    width: width * 0.72,
     marginRight: Spacing.md,
   },
+  campsRow: {
+    flexDirection: "row",
+    gap: Spacing.md,
+  },
+  campCard: {
+    flex: 1,
+    height: 140,
+    borderRadius: BorderRadius.md,
+    overflow: "hidden",
+  },
+  campImage: {
+    width: "100%",
+    height: "100%",
+  },
+  campGradient: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: "70%",
+  },
+  campContent: {
+    position: "absolute",
+    bottom: Spacing.md,
+    left: Spacing.md,
+    right: Spacing.md,
+  },
+  campTitle: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  campSubtitle: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 12,
+    fontWeight: "500",
+  },
   cardContainer: {
-    marginBottom: Spacing.md,
+    marginBottom: Spacing.sm,
   },
   errorText: {
     textAlign: "center",
     color: Colors.light.textSecondary,
     paddingVertical: Spacing.lg,
   },
-  newsTitle: {
-    marginBottom: Spacing.xs,
+  emptyEvents: {
+    alignItems: "center",
+    paddingVertical: Spacing.xl,
+    gap: Spacing.sm,
+  },
+  emptyText: {
+    fontSize: 14,
+  },
+  darkBorder: {
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
   },
 });

@@ -10,10 +10,70 @@ interface QuickActionButtonProps {
   icon: keyof typeof Feather.glyphMap;
   label: string;
   onPress: () => void;
+  variant?: "default" | "compact" | "pill";
 }
 
-export function QuickActionButton({ icon, label, onPress }: QuickActionButtonProps) {
+export function QuickActionButton({ 
+  icon, 
+  label, 
+  onPress,
+  variant = "default" 
+}: QuickActionButtonProps) {
   const { theme, isDark } = useTheme();
+
+  if (variant === "pill") {
+    return (
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.pillButton,
+          {
+            backgroundColor: theme.backgroundDefault,
+            opacity: pressed ? 0.8 : 1,
+            transform: [{ scale: pressed ? 0.97 : 1 }],
+          },
+          !isDark && Shadows.card,
+          isDark && styles.darkBorder,
+        ]}
+        accessibilityLabel={label}
+        accessibilityRole="button"
+      >
+        <View style={[styles.pillIconContainer, { backgroundColor: theme.primary }]}>
+          <Feather name={icon} size={16} color="#FFFFFF" />
+        </View>
+        <ThemedText style={styles.pillLabel} numberOfLines={1}>
+          {label}
+        </ThemedText>
+      </Pressable>
+    );
+  }
+
+  if (variant === "compact") {
+    return (
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.compactButton,
+          {
+            backgroundColor: theme.backgroundDefault,
+            opacity: pressed ? 0.8 : 1,
+            transform: [{ scale: pressed ? 0.97 : 1 }],
+          },
+          !isDark && Shadows.card,
+          isDark && styles.darkBorder,
+        ]}
+        accessibilityLabel={label}
+        accessibilityRole="button"
+      >
+        <View style={[styles.compactIconContainer, { backgroundColor: theme.primary }]}>
+          <Feather name={icon} size={18} color="#FFFFFF" />
+        </View>
+        <ThemedText style={styles.compactLabel} numberOfLines={2}>
+          {label}
+        </ThemedText>
+      </Pressable>
+    );
+  }
 
   return (
     <Pressable
@@ -63,6 +123,47 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "500",
     textAlign: "center",
+  },
+  compactButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    width: 72,
+    gap: Spacing.xs,
+  },
+  compactIconContainer: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  compactLabel: {
+    fontSize: 11,
+    fontWeight: "500",
+    textAlign: "center",
+    lineHeight: 14,
+  },
+  pillButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.full,
+    gap: Spacing.sm,
+  },
+  pillIconContainer: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pillLabel: {
+    fontSize: 13,
+    fontWeight: "600",
   },
   darkBorder: {
     borderWidth: 1,
