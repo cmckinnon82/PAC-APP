@@ -7,15 +7,19 @@ import { ScreenScrollView } from "@/components/ScreenScrollView";
 import { ThemedText } from "@/components/ThemedText";
 import { AnnouncementBar } from "@/components/AnnouncementBar";
 import { ProgramCard } from "@/components/ProgramCard";
-import { CampCard } from "@/components/CampCard";
+import { CampTypeCard } from "@/components/CampTypeCard";
 import { EventCard } from "@/components/EventCard";
 import { QuickActionButton } from "@/components/QuickActionButton";
 import { SectionHeader } from "@/components/SectionHeader";
 import { CardSkeleton } from "@/components/SkeletonLoader";
 import { ErrorState } from "@/components/ErrorState";
+import { Card } from "@/components/Card";
+
+const VacationCampImage = require("@/assets/images/vacation_camps_gymnastics_kids.png");
+const SummerCampImage = require("@/assets/images/summer_camps_gymnastics_kids.png");
 import { useTheme } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/appStore";
-import { usePrograms, useCamps, useEvents, useAnnouncements, useJackrabbitClasses } from "@/hooks/useApi";
+import { usePrograms, useEvents, useAnnouncements, useJackrabbitClasses } from "@/hooks/useApi";
 import { Spacing, Colors } from "@/constants/theme";
 import type { HomeStackParamList } from "@/navigation/HomeStackNavigator";
 import type { MainTabParamList } from "@/navigation/MainTabNavigator";
@@ -33,7 +37,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   const dismissedAnnouncements = useAppStore((state) => state.dismissedAnnouncements);
   
   const { data: programs, isLoading: programsLoading, refetch: refetchPrograms, error: programsError } = usePrograms();
-  const { data: camps, isLoading: campsLoading, refetch: refetchCamps, error: campsError } = useCamps();
   const { data: events, isLoading: eventsLoading, refetch: refetchEvents, error: eventsError } = useEvents();
   const { data: announcements, refetch: refetchAnnouncements } = useAnnouncements();
   const { data: classes } = useJackrabbitClasses();
@@ -44,7 +47,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     setRefreshing(true);
     await Promise.all([
       refetchPrograms(),
-      refetchCamps(),
       refetchEvents(),
       refetchAnnouncements(),
     ]);
@@ -57,21 +59,20 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
   const featuredPrograms = programs?.slice(0, 3) || [];
   const upcomingEvents = events?.slice(0, 3) || [];
-  const featuredCamps = camps?.slice(0, 2) || [];
 
   const handleProgramPress = (programId: string | number, programName: string) => {
     navigation.navigate("ProgramDetail", { programId: String(programId), programName });
   };
 
-  const handleCampPress = (campId: string | number, campName: string) => {
-    navigation.navigate("CampDetail", { campId: String(campId), campName });
+  const handleCampTypePress = (campType: "vacation" | "summer") => {
+    tabNavigation.navigate("CampsTab", { filter: campType });
   };
 
   const handleEventPress = (eventId: string | number, eventTitle: string) => {
     navigation.navigate("EventDetail", { eventId: String(eventId), eventTitle });
   };
 
-  const hasError = programsError && campsError && eventsError;
+  const hasError = programsError && eventsError;
 
   return (
     <ScreenScrollView
@@ -79,11 +80,23 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />
       }
     >
-      {activeAnnouncements?.map((announcement) => (
-        <View key={announcement.id} style={styles.announcementContainer}>
-          <AnnouncementBar announcement={announcement} />
+      {activeAnnouncements && activeAnnouncements.length > 0 ? (
+        <View style={styles.section}>
+          <SectionHeader title="Latest News" />
+          {activeAnnouncements.map((announcement) => (
+            <View key={announcement.id} style={styles.cardContainer}>
+              <Card>
+                <ThemedText type="h4" style={styles.newsTitle}>
+                  {announcement.title}
+                </ThemedText>
+                <ThemedText secondary numberOfLines={3}>
+                  {announcement.message}
+                </ThemedText>
+              </Card>
+            </View>
+          ))}
         </View>
-      ))}
+      ) : null}
 
       <View style={styles.quickActions}>
         <View style={styles.quickActionsRow}>
@@ -148,29 +161,29 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             )}
           </View>
 
-          {(featuredCamps.length > 0 || campsLoading) ? (
-            <View style={styles.section}>
-              <SectionHeader
-                title="Camps"
-                actionLabel="See All"
-                onAction={() => tabNavigation.navigate("CampsTab")}
+          <View style={styles.section}>
+            <SectionHeader
+              title="Camps"
+              actionLabel="See All"
+              onAction={() => tabNavigation.navigate("CampsTab")}
+            />
+            <View style={styles.cardContainer}>
+              <CampTypeCard
+                title="Vacation Camps"
+                subtitle="School break fun for ages 4+"
+                imageSource={VacationCampImage}
+                onPress={() => handleCampTypePress("vacation")}
               />
-              {campsLoading ? (
-                <CardSkeleton />
-              ) : campsError ? (
-                <ThemedText style={styles.errorText}>Unable to load camps. Pull to refresh.</ThemedText>
-              ) : (
-                featuredCamps.map((camp) => (
-                  <View key={camp.id} style={styles.cardContainer}>
-                    <CampCard
-                      camp={camp}
-                      onPress={() => handleCampPress(camp.id, camp.name)}
-                    />
-                  </View>
-                ))
-              )}
             </View>
-          ) : null}
+            <View style={styles.cardContainer}>
+              <CampTypeCard
+                title="Summer Camps"
+                subtitle="Weekly sessions all summer long"
+                imageSource={SummerCampImage}
+                onPress={() => handleCampTypePress("summer")}
+              />
+            </View>
+          </View>
 
           <View style={styles.section}>
             <SectionHeader
@@ -232,5 +245,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: Colors.light.textSecondary,
     paddingVertical: Spacing.lg,
+  },
+  newsTitle: {
+    marginBottom: Spacing.xs,
   },
 });
