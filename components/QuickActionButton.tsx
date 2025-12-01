@@ -1,4 +1,4 @@
-import React from "react";
+import React, { ReactNode } from "react";
 import { StyleSheet, Pressable, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
 
@@ -7,7 +7,8 @@ import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius, Shadows } from "@/constants/theme";
 
 interface QuickActionButtonProps {
-  icon: keyof typeof Feather.glyphMap;
+  icon?: keyof typeof Feather.glyphMap;
+  customIcon?: ReactNode;
   label: string;
   onPress: () => void;
   variant?: "default" | "compact" | "pill";
@@ -15,11 +16,22 @@ interface QuickActionButtonProps {
 
 export function QuickActionButton({ 
   icon, 
+  customIcon,
   label, 
   onPress,
   variant = "default" 
 }: QuickActionButtonProps) {
   const { theme, isDark } = useTheme();
+
+  const renderIcon = (size: number) => {
+    if (customIcon) {
+      return customIcon;
+    }
+    if (icon) {
+      return <Feather name={icon} size={size} color="#FFFFFF" />;
+    }
+    return null;
+  };
 
   if (variant === "pill") {
     return (
@@ -39,7 +51,7 @@ export function QuickActionButton({
         accessibilityRole="button"
       >
         <View style={[styles.pillIconContainer, { backgroundColor: theme.primary }]}>
-          <Feather name={icon} size={16} color="#FFFFFF" />
+          {renderIcon(16)}
         </View>
         <ThemedText style={styles.pillLabel} numberOfLines={1}>
           {label}
@@ -66,7 +78,7 @@ export function QuickActionButton({
         accessibilityRole="button"
       >
         <View style={[styles.compactIconContainer, { backgroundColor: theme.primary }]}>
-          <Feather name={icon} size={18} color="#FFFFFF" />
+          {renderIcon(18)}
         </View>
         <ThemedText style={styles.compactLabel} numberOfLines={2}>
           {label}
@@ -92,7 +104,7 @@ export function QuickActionButton({
       accessibilityRole="button"
     >
       <View style={[styles.iconContainer, { backgroundColor: theme.primary }]}>
-        <Feather name={icon} size={22} color="#FFFFFF" />
+        {renderIcon(22)}
       </View>
       <ThemedText style={styles.label} numberOfLines={2}>
         {label}

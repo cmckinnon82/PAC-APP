@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { ReactNode, useCallback } from "react";
 import { View, StyleSheet, ScrollView, RefreshControl, Dimensions, Pressable } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
@@ -15,6 +15,7 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { CardSkeleton } from "@/components/SkeletonLoader";
 import { ErrorState } from "@/components/ErrorState";
 import { Card } from "@/components/Card";
+import { CartwheelIcon } from "@/components/CartwheelIcon";
 
 const VacationCampImage = require("@/assets/images/vacation_camps_gymnastics_kids.png");
 const SummerCampImage = require("@/assets/images/summer_camps_gymnastics_kids.png");
@@ -32,14 +33,15 @@ type HomeScreenProps = {
 const { width } = Dimensions.get("window");
 
 interface QuickActionItemProps {
-  icon: keyof typeof Feather.glyphMap;
+  icon?: keyof typeof Feather.glyphMap;
+  customIcon?: ReactNode;
   label: string;
   onPress: () => void;
   theme: any;
   isDark: boolean;
 }
 
-function QuickActionItem({ icon, label, onPress, theme, isDark }: QuickActionItemProps) {
+function QuickActionItem({ icon, customIcon, label, onPress, theme, isDark }: QuickActionItemProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -57,7 +59,7 @@ function QuickActionItem({ icon, label, onPress, theme, isDark }: QuickActionIte
       accessibilityRole="button"
     >
       <View style={[styles.quickActionIcon, { backgroundColor: `${theme.primary}15` }]}>
-        <Feather name={icon} size={20} color={theme.primary} />
+        {customIcon ? customIcon : <Feather name={icon!} size={20} color={theme.primary} />}
       </View>
       <ThemedText style={styles.quickActionLabel} numberOfLines={1}>
         {label}
@@ -183,7 +185,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
       <View style={styles.quickActionsGrid}>
         <QuickActionItem
-          icon="activity"
+          customIcon={<CartwheelIcon size={20} color={theme.primary} />}
           label="Classes"
           onPress={() => tabNavigation.navigate("ProgramsTab")}
           theme={theme}
