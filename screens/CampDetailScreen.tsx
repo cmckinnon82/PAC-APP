@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React from "react";
 import { View, StyleSheet, ImageBackground, Pressable, Linking, Platform } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RouteProp } from "@react-navigation/native";
@@ -13,11 +13,11 @@ import { Badge } from "@/components/Badge";
 import { CardSkeleton } from "@/components/SkeletonLoader";
 import { ErrorState } from "@/components/ErrorState";
 import { useTheme } from "@/hooks/useTheme";
-import { useCamps, useJackrabbitClasses } from "@/hooks/useApi";
+import { useCamps, useCampOptions } from "@/hooks/useApi";
 import { useAppStore } from "@/stores/appStore";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { CampsStackParamList } from "@/navigation/CampsStackNavigator";
-import type { JackrabbitClass } from "@/types/api";
+import type { CampOption } from "@/types/api";
 
 const JACKRABBIT_BASE_URL = "https://app.jackrabbitclass.com/regv2.asp";
 const JACKRABBIT_ORG_ID = "507514";
@@ -28,20 +28,17 @@ type CampDetailScreenProps = {
 };
 
 export default function CampDetailScreen({ navigation, route }: CampDetailScreenProps) {
-  const { theme, isDark } = useTheme();
+  const { theme } = useTheme();
   const { campId } = route.params;
 
-  const { data: camps, isLoading, error, refetch } = useCamps();
-  const { data: allClasses, isLoading: classesLoading } = useJackrabbitClasses();
+  const { data: camps, isLoading: campsLoading, error: campsError, refetch } = useCamps();
+  const { data: campOptions, isLoading: optionsLoading, error: optionsError } = useCampOptions(campId);
+  
   const addFavoriteClass = useAppStore((state) => state.addFavoriteClass);
   const removeFavoriteClass = useAppStore((state) => state.removeFavoriteClass);
   const isClassFavorite = useAppStore((state) => state.isClassFavorite);
-  const timeFormat = useAppStore((state) => state.timeFormat);
-  const use12Hour = timeFormat === "12h";
 
-  const camp = useMemo(() => {
-    return camps?.find((c) => String(c.id) === String(campId));
-  }, [camps, campId]);
+  const camp = camps?.find((c) => String(c.id) === String(campId));
 
   const parseLocalDate = (dateString: string): Date => {
     if (!dateString) return new Date();
@@ -52,57 +49,32 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
     return new Date(dateString);
   };
 
-  const campClasses = useMemo(() => {
-    if (!allClasses || !camp) return [];
-    return allClasses.filter((c) => {
-      const category1Match = camp.jackrabbitCategory1 && 
-        c.category1.toLowerCase() === camp.jackrabbitCategory1.toLowerCase();
-      const category3Match = camp.jackrabbitCategory3 && 
-        c.category3.toLowerCase() === camp.jackrabbitCategory3.toLowerCase();
-      const nameMatch = c.name.toLowerCase().includes(camp.name.toLowerCase());
-      const campKeyword = c.category1.toLowerCase().includes("camp") || 
-        c.category3.toLowerCase().includes("camp");
-      return category1Match || category3Match || nameMatch || campKeyword;
-    }).sort((a, b) => {
-      const dateA = parseLocalDate(a.start_date).getTime();
-      const dateB = parseLocalDate(b.start_date).getTime();
-      return dateA - dateB;
-    });
-  }, [allClasses, camp, parseLocalDate]);
-
-  const handleToggleFavorite = (classId: string, className: string) => {
-    if (isClassFavorite(classId)) {
-      removeFavoriteClass(classId);
+  const handleToggleFavorite = (optionId: number, optionName: string) => {
+    const favoriteId = `camp-option-${optionId}`;
+    if (isClassFavorite(favoriteId)) {
+      removeFavoriteClass(favoriteId);
     } else {
-      addFavoriteClass(classId, className, camp?.name || "Camp");
+      addFavoriteClass(favoriteId, optionName, camp?.name || "Camp");
     }
   };
 
-  const formatTime = (time24: string): string => {
-    if (!time24 || !use12Hour) return time24;
-    const [hours, minutes] = time24.split(":").map(Number);
-    if (isNaN(hours) || isNaN(minutes)) return time24;
-    const period = hours >= 12 ? "PM" : "AM";
-    const hours12 = hours % 12 || 12;
-    return `${hours12}:${minutes.toString().padStart(2, "0")} ${period}`;
-  };
-
-  const buildRegistrationUrl = (sessionId: string, isWaitlist: boolean = false) => {
+  const buildRegistrationUrl = (jackrabbitCategory: string, isWaitlist: boolean = false) => {
     const params = new URLSearchParams({
       id: JACKRABBIT_ORG_ID,
       hc: "",
       initEmpty: "",
       hdrColor: "",
       WL: isWaitlist ? "1" : "0",
-      preLoadClassID: sessionId,
+      cat1: jackrabbitCategory,
       loc: "",
     });
     return `${JACKRABBIT_BASE_URL}?${params.toString()}`;
   };
 
-  const handleRegister = async (sessionId: string, isWaitlist: boolean = false) => {
+  const handleRegister = async (option: CampOption) => {
     try {
-      const registrationUrl = buildRegistrationUrl(sessionId, isWaitlist);
+      const isWaitlist = option.spotsAvailable <= 0;
+      const registrationUrl = buildRegistrationUrl(option.jackrabbitCategory, isWaitlist);
       if (Platform.OS === "web") {
         Linking.openURL(registrationUrl);
       } else {
@@ -122,7 +94,17 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
     });
   };
 
-  if (error) {
+  const formatDateRange = (startDate: string, endDate: string) => {
+    const start = parseLocalDate(startDate);
+    const end = parseLocalDate(endDate);
+    
+    if (start.getMonth() === end.getMonth()) {
+      return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric" })} - ${end.getDate()}`;
+    }
+    return `${formatDate(startDate)} - ${formatDate(endDate)}`;
+  };
+
+  if (campsError || optionsError) {
     return (
       <ScreenScrollView>
         <ErrorState onRetry={refetch} />
@@ -130,7 +112,7 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
     );
   }
 
-  if (isLoading || !camp) {
+  if (campsLoading || !camp) {
     return (
       <ScreenScrollView>
         <View style={styles.heroSkeleton}>
@@ -155,7 +137,7 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
             style={styles.heroGradient}
           >
             <View style={styles.heroBadges}>
-              <Badge label={camp.category} variant="primary" />
+              <Badge label={camp.type === "summer" ? "Summer Camp" : "Vacation Camp"} variant="primary" />
             </View>
             <ThemedText type="h1" style={styles.heroTitle}>
               {camp.name}
@@ -178,86 +160,96 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
 
       <View style={styles.section}>
         <ThemedText type="h3" style={styles.sectionTitle}>
-          Available Sessions
+          Registration Options
         </ThemedText>
-        {classesLoading ? (
+        {optionsLoading ? (
           <>
             <CardSkeleton />
             <CardSkeleton />
           </>
-        ) : campClasses.length > 0 ? (
-          campClasses.map((classItem) => (
-            <Card key={classItem.id} style={styles.sessionCard}>
-              <View style={styles.sessionHeader}>
-                <View style={styles.sessionInfo}>
-                  <ThemedText type="h4">{classItem.name}</ThemedText>
-                  <View style={styles.sessionMeta}>
-                    <View style={styles.metaRow}>
-                      <Feather name="calendar" size={14} color={theme.textSecondary} />
-                      <ThemedText secondary style={styles.metaText}>
-                        {formatDate(classItem.start_date)} - {formatDate(classItem.end_date)}
-                      </ThemedText>
-                    </View>
-                    <View style={styles.metaRow}>
-                      <Feather name="clock" size={14} color={theme.textSecondary} />
-                      <ThemedText secondary style={styles.metaText}>
-                        {formatTime(classItem.start_time)} - {formatTime(classItem.end_time)}
-                      </ThemedText>
+        ) : campOptions && campOptions.length > 0 ? (
+          campOptions.map((option) => {
+            const favoriteId = `camp-option-${option.id}`;
+            const isFavorite = isClassFavorite(favoriteId);
+            
+            return (
+              <Card key={option.id} style={styles.sessionCard}>
+                <View style={styles.sessionHeader}>
+                  <View style={styles.sessionInfo}>
+                    <ThemedText type="h4">{option.name}</ThemedText>
+                    <View style={styles.sessionMeta}>
+                      <View style={styles.metaRow}>
+                        <Feather name="calendar" size={14} color={theme.textSecondary} />
+                        <ThemedText secondary style={styles.metaText}>
+                          {formatDateRange(option.startDate, option.endDate)}
+                        </ThemedText>
+                      </View>
+                      <View style={styles.metaRow}>
+                        <Feather name="clock" size={14} color={theme.textSecondary} />
+                        <ThemedText secondary style={styles.metaText}>
+                          {option.totalDays} day{option.totalDays !== 1 ? "s" : ""}
+                        </ThemedText>
+                      </View>
                     </View>
                   </View>
+                  <Badge
+                    label={option.spotsAvailable > 0 ? `${option.spotsAvailable} spots` : "Full"}
+                    variant={option.spotsAvailable > 0 ? "success" : "error"}
+                  />
                 </View>
-                <Badge
-                  label={classItem.openings.calculated_openings > 0 ? `${classItem.openings.calculated_openings} spots` : "Full"}
-                  variant={classItem.openings.calculated_openings > 0 ? "success" : "error"}
-                />
-              </View>
-              <View style={styles.sessionFooter}>
-                <View style={styles.priceContainer}>
-                  <ThemedText type="h3" style={{ color: theme.primary }}>
-                    ${classItem.tuition.fee}
-                  </ThemedText>
-                </View>
-                <View style={styles.actionRow}>
-                  <Pressable
-                    onPress={() => handleToggleFavorite(classItem.id, classItem.name)}
-                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                    style={({ pressed }) => [
-                      styles.favoriteButton,
-                      { opacity: pressed ? 0.5 : 1 },
-                    ]}
-                  >
-                    {isClassFavorite(classItem.id) ? (
-                      <Ionicons name="heart" size={22} color={theme.error} />
-                    ) : (
-                      <Ionicons name="heart-outline" size={22} color={theme.textSecondary} />
-                    )}
-                  </Pressable>
-                  <Pressable
-                    onPress={() => handleRegister(classItem.id, classItem.openings.calculated_openings <= 0)}
-                    style={({ pressed }) => [
-                      styles.registerButton,
-                      { 
-                        backgroundColor: classItem.openings.calculated_openings > 0 ? theme.primary : theme.textSecondary,
-                        opacity: pressed ? 0.8 : 1,
-                      },
-                    ]}
-                    accessibilityLabel={classItem.openings.calculated_openings > 0 ? "Register for session" : "Join waitlist"}
-                    accessibilityRole="button"
-                  >
-                    <ThemedText style={styles.registerButtonText}>
-                      {classItem.openings.calculated_openings > 0 ? "Register" : "Waitlist"}
+                <View style={styles.sessionFooter}>
+                  <View style={styles.priceContainer}>
+                    <ThemedText type="h3" style={{ color: theme.primary }}>
+                      ${option.price}
                     </ThemedText>
-                  </Pressable>
+                    {option.pricePerDay > 0 ? (
+                      <ThemedText secondary style={styles.priceNote}>
+                        (${option.pricePerDay}/day)
+                      </ThemedText>
+                    ) : null}
+                  </View>
+                  <View style={styles.actionRow}>
+                    <Pressable
+                      onPress={() => handleToggleFavorite(option.id, option.name)}
+                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                      style={({ pressed }) => [
+                        styles.favoriteButton,
+                        { opacity: pressed ? 0.5 : 1 },
+                      ]}
+                    >
+                      {isFavorite ? (
+                        <Ionicons name="heart" size={22} color={theme.error} />
+                      ) : (
+                        <Ionicons name="heart-outline" size={22} color={theme.textSecondary} />
+                      )}
+                    </Pressable>
+                    <Pressable
+                      onPress={() => handleRegister(option)}
+                      style={({ pressed }) => [
+                        styles.registerButton,
+                        { 
+                          backgroundColor: option.spotsAvailable > 0 ? theme.primary : theme.textSecondary,
+                          opacity: pressed ? 0.8 : 1,
+                        },
+                      ]}
+                      accessibilityLabel={option.spotsAvailable > 0 ? "Register for camp" : "Join waitlist"}
+                      accessibilityRole="button"
+                    >
+                      <ThemedText style={styles.registerButtonText}>
+                        {option.spotsAvailable > 0 ? "Register" : "Waitlist"}
+                      </ThemedText>
+                    </Pressable>
+                  </View>
                 </View>
-              </View>
-            </Card>
-          ))
+              </Card>
+            );
+          })
         ) : (
           <Card>
             <View style={styles.noSessionsContainer}>
               <Feather name="calendar" size={24} color={theme.textSecondary} />
               <ThemedText secondary style={styles.noSessionsText}>
-                No sessions currently available. Check back soon or contact us for more information.
+                No registration options currently available. Check back soon or contact us for more information.
               </ThemedText>
             </View>
           </Card>
@@ -269,7 +261,7 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
           <View style={styles.infoRow}>
             <Feather name="info" size={20} color={theme.primary} />
             <ThemedText style={styles.infoText}>
-              Multi-day discounts available! Register for 3+ days to save.
+              Multi-day discounts available! Register for a full week to save.
             </ThemedText>
           </View>
         </Card>

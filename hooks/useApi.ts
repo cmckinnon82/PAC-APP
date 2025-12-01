@@ -16,10 +16,18 @@ export function useJackrabbitClasses() {
   });
 }
 
-export function useCamps() {
+export function useCamps(type?: "vacation" | "summer") {
   return useQuery({
-    queryKey: ["camps"],
-    queryFn: () => apiClient.getCamps(),
+    queryKey: ["camps", type],
+    queryFn: () => apiClient.getCamps(type),
+  });
+}
+
+export function useCampOptions(campId: string | number) {
+  return useQuery({
+    queryKey: ["campOptions", String(campId)],
+    queryFn: () => apiClient.getCampOptions(String(campId)),
+    enabled: !!campId,
   });
 }
 

@@ -69,25 +69,50 @@ export interface Camp {
   title?: string;
   description: string;
   imageUrl?: string;
-  sessions: CampSession[];
+  type: string;
   category: string;
   ageRange: string;
   ageGroup?: string;
   startDate?: string;
   endDate?: string;
-  jackrabbitCategory1?: string;
+  active?: boolean;
+  sortOrder?: number;
 }
 
-export interface CampSession {
-  id: string;
+export interface CampOption {
+  id: number;
+  campId: number;
   name: string;
+  jackrabbitCategory: string;
+  price: number;
+  pricePerDay: number;
+  totalDays: number;
   startDate: string;
   endDate: string;
-  days: string[];
-  price: number;
-  multiDayPrice?: number;
-  availability: number;
-  online_reg_link: string;
+  spotsAvailable: number;
+  maxSpots: number;
+  active: boolean;
+}
+
+export interface CampActivity {
+  id: number;
+  icon: string;
+  title: string;
+  description: string;
+}
+
+export interface CampDetailItem {
+  id: number;
+  title: string;
+  content: string;
+  type: string;
+}
+
+export interface CampPaperwork {
+  id: number;
+  title: string;
+  url: string;
+  required: boolean;
 }
 
 export interface Event {

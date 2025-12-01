@@ -4,6 +4,7 @@ import type {
   ProgramBenefit,
   JackrabbitClass,
   Camp,
+  CampOption,
   Event,
   FAQ,
   Announcement,
@@ -105,22 +106,32 @@ class ApiClient {
     return this.fetch<JackrabbitClass[]>(API_ENDPOINTS.jackrabbitClasses);
   }
 
-  async getCamps(): Promise<Camp[]> {
-    const rawCamps = await this.fetch<any[]>(API_ENDPOINTS.camps);
-    return rawCamps.map((camp) => ({
-      id: camp.id,
-      name: camp.title || camp.name || "Camp",
-      title: camp.title,
-      description: camp.description || "",
-      imageUrl: camp.imageUrl,
-      sessions: camp.sessions || [],
-      category: camp.type || camp.category || "",
-      ageRange: camp.ageRange || "All Ages",
-      ageGroup: camp.ageGroup,
-      startDate: camp.startDate,
-      endDate: camp.endDate,
-      jackrabbitCategory1: camp.jackrabbitCategory1,
-    }));
+  async getCamps(type?: "vacation" | "summer"): Promise<Camp[]> {
+    const endpoint = type ? `${API_ENDPOINTS.camps}?type=${type}` : API_ENDPOINTS.camps;
+    const rawCamps = await this.fetch<any[]>(endpoint);
+    return rawCamps
+      .filter((camp) => camp.active !== false)
+      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
+      .map((camp) => ({
+        id: camp.id,
+        name: camp.name || camp.title || "Camp",
+        title: camp.title,
+        description: camp.description || "",
+        imageUrl: camp.imageUrl,
+        type: camp.type || "vacation",
+        category: camp.type || camp.category || "",
+        ageRange: camp.ageRange || "All Ages",
+        ageGroup: camp.ageGroup,
+        startDate: camp.startDate,
+        endDate: camp.endDate,
+        active: camp.active,
+        sortOrder: camp.sortOrder,
+      }));
+  }
+
+  async getCampOptions(campId: string): Promise<CampOption[]> {
+    const options = await this.fetch<CampOption[]>(API_ENDPOINTS.campOptions(campId));
+    return options.filter((opt) => opt.active !== false);
   }
 
   async getEvents(): Promise<Event[]> {
