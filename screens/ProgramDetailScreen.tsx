@@ -80,10 +80,9 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
 
   const classes = useMemo(() => {
     if (!allClasses || !program) return [];
+    if (!program.jackrabbitCat1) return [];
     return allClasses.filter(
-      (c) =>
-        (program.jackrabbitCat1 && c.category1.toLowerCase() === program.jackrabbitCat1.toLowerCase()) ||
-        c.name.toLowerCase().includes(program.name.toLowerCase())
+      (c) => c.category1.toLowerCase() === program.jackrabbitCat1.toLowerCase()
     );
   }, [allClasses, program]);
 
