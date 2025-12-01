@@ -53,6 +53,7 @@ export interface JackrabbitClass {
   name: string;
   category1: string;
   category2?: string;
+  category3?: string;
   start_date: string;
   end_date: string;
   start_time: string;
@@ -77,6 +78,9 @@ export interface Camp {
   endDate?: string;
   active?: boolean;
   sortOrder?: number;
+  jackrabbitCategory1?: string;
+  jackrabbitCategory2?: string;
+  jackrabbitCategory3?: string;
 }
 
 export interface CampOption {

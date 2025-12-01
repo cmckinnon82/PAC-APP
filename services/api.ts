@@ -126,6 +126,9 @@ class ApiClient {
         endDate: camp.endDate,
         active: camp.active,
         sortOrder: camp.sortOrder,
+        jackrabbitCategory1: camp.jackrabbitCategory1,
+        jackrabbitCategory2: camp.jackrabbitCategory2,
+        jackrabbitCategory3: camp.jackrabbitCategory3,
       }));
   }
 

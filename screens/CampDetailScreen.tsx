@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { View, StyleSheet, ImageBackground, Pressable, Linking, Platform } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RouteProp } from "@react-navigation/native";
@@ -13,11 +13,11 @@ import { Badge } from "@/components/Badge";
 import { CardSkeleton } from "@/components/SkeletonLoader";
 import { ErrorState } from "@/components/ErrorState";
 import { useTheme } from "@/hooks/useTheme";
-import { useCamps, useCampOptions } from "@/hooks/useApi";
+import { useCamps, useCampOptions, useJackrabbitClasses } from "@/hooks/useApi";
 import { useAppStore } from "@/stores/appStore";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { CampsStackParamList } from "@/navigation/CampsStackNavigator";
-import type { CampOption } from "@/types/api";
+import type { CampOption, JackrabbitClass } from "@/types/api";
 
 const JACKRABBIT_BASE_URL = "https://app.jackrabbitclass.com/regv2.asp";
 const JACKRABBIT_ORG_ID = "507514";
@@ -32,11 +32,14 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
   const { campId } = route.params;
 
   const { data: camps, isLoading: campsLoading, error: campsError, refetch } = useCamps();
-  const { data: campOptions, isLoading: optionsLoading, error: optionsError } = useCampOptions(campId);
+  const { data: campOptions, isLoading: optionsLoading } = useCampOptions(campId);
+  const { data: allClasses, isLoading: classesLoading } = useJackrabbitClasses();
   
   const addFavoriteClass = useAppStore((state) => state.addFavoriteClass);
   const removeFavoriteClass = useAppStore((state) => state.removeFavoriteClass);
   const isClassFavorite = useAppStore((state) => state.isClassFavorite);
+  const timeFormat = useAppStore((state) => state.timeFormat);
+  const use12Hour = timeFormat === "12h";
 
   const camp = camps?.find((c) => String(c.id) === String(campId));
 
@@ -49,7 +52,44 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
     return new Date(dateString);
   };
 
-  const handleToggleFavorite = (optionId: number, optionName: string) => {
+  const matchedClasses = useMemo(() => {
+    if (!allClasses || !camp) return [];
+    
+    const cat1 = camp.jackrabbitCategory1?.toLowerCase();
+    const cat2 = camp.jackrabbitCategory2?.toLowerCase();
+    const cat3 = camp.jackrabbitCategory3?.toLowerCase();
+    
+    if (!cat1 && !cat3) return [];
+    
+    return allClasses.filter((c) => {
+      const classCategory1 = c.category1?.toLowerCase() || "";
+      const classCategory2 = c.category2?.toLowerCase() || "";
+      const classCategory3 = c.category3?.toLowerCase() || "";
+      
+      const cat1Match = cat1 ? classCategory1 === cat1 : true;
+      const cat2Match = cat2 ? classCategory2 === cat2 : true;
+      const cat3Match = cat3 ? classCategory3 === cat3 : true;
+      
+      if (cat1 && cat3) {
+        return cat1Match && cat3Match;
+      } else if (cat1) {
+        return cat1Match;
+      } else if (cat3) {
+        return cat3Match;
+      }
+      return false;
+    }).sort((a, b) => {
+      const dateA = parseLocalDate(a.start_date).getTime();
+      const dateB = parseLocalDate(b.start_date).getTime();
+      return dateA - dateB;
+    });
+  }, [allClasses, camp]);
+
+  const hasOptions = campOptions && campOptions.length > 0;
+  const hasClasses = matchedClasses.length > 0;
+  const isLoadingData = optionsLoading || classesLoading;
+
+  const handleToggleFavoriteOption = (optionId: number, optionName: string) => {
     const favoriteId = `camp-option-${optionId}`;
     if (isClassFavorite(favoriteId)) {
       removeFavoriteClass(favoriteId);
@@ -58,7 +98,24 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
     }
   };
 
-  const buildRegistrationUrl = (jackrabbitCategory: string, isWaitlist: boolean = false) => {
+  const handleToggleFavoriteClass = (classId: string, className: string) => {
+    if (isClassFavorite(classId)) {
+      removeFavoriteClass(classId);
+    } else {
+      addFavoriteClass(classId, className, camp?.name || "Camp");
+    }
+  };
+
+  const formatTime = (time24: string): string => {
+    if (!time24 || !use12Hour) return time24;
+    const [hours, minutes] = time24.split(":").map(Number);
+    if (isNaN(hours) || isNaN(minutes)) return time24;
+    const period = hours >= 12 ? "PM" : "AM";
+    const hours12 = hours % 12 || 12;
+    return `${hours12}:${minutes.toString().padStart(2, "0")} ${period}`;
+  };
+
+  const buildRegistrationUrlForOption = (jackrabbitCategory: string, isWaitlist: boolean = false) => {
     const params = new URLSearchParams({
       id: JACKRABBIT_ORG_ID,
       hc: "",
@@ -71,10 +128,37 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
     return `${JACKRABBIT_BASE_URL}?${params.toString()}`;
   };
 
-  const handleRegister = async (option: CampOption) => {
+  const buildRegistrationUrlForClass = (classId: string, isWaitlist: boolean = false) => {
+    const params = new URLSearchParams({
+      id: JACKRABBIT_ORG_ID,
+      hc: "",
+      initEmpty: "",
+      hdrColor: "",
+      WL: isWaitlist ? "1" : "0",
+      preLoadClassID: classId,
+      loc: "",
+    });
+    return `${JACKRABBIT_BASE_URL}?${params.toString()}`;
+  };
+
+  const handleRegisterOption = async (option: CampOption) => {
     try {
       const isWaitlist = option.spotsAvailable <= 0;
-      const registrationUrl = buildRegistrationUrl(option.jackrabbitCategory, isWaitlist);
+      const registrationUrl = buildRegistrationUrlForOption(option.jackrabbitCategory, isWaitlist);
+      if (Platform.OS === "web") {
+        Linking.openURL(registrationUrl);
+      } else {
+        await WebBrowser.openBrowserAsync(registrationUrl);
+      }
+    } catch (error) {
+      console.error("Failed to open registration link:", error);
+    }
+  };
+
+  const handleRegisterClass = async (classItem: JackrabbitClass) => {
+    try {
+      const isWaitlist = classItem.openings.calculated_openings <= 0;
+      const registrationUrl = buildRegistrationUrlForClass(classItem.id, isWaitlist);
       if (Platform.OS === "web") {
         Linking.openURL(registrationUrl);
       } else {
@@ -104,7 +188,7 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
     return `${formatDate(startDate)} - ${formatDate(endDate)}`;
   };
 
-  if (campsError || optionsError) {
+  if (campsError) {
     return (
       <ScreenScrollView>
         <ErrorState onRetry={refetch} />
@@ -162,12 +246,13 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
         <ThemedText type="h3" style={styles.sectionTitle}>
           Registration Options
         </ThemedText>
-        {optionsLoading ? (
+        
+        {isLoadingData ? (
           <>
             <CardSkeleton />
             <CardSkeleton />
           </>
-        ) : campOptions && campOptions.length > 0 ? (
+        ) : hasOptions ? (
           campOptions.map((option) => {
             const favoriteId = `camp-option-${option.id}`;
             const isFavorite = isClassFavorite(favoriteId);
@@ -210,7 +295,7 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
                   </View>
                   <View style={styles.actionRow}>
                     <Pressable
-                      onPress={() => handleToggleFavorite(option.id, option.name)}
+                      onPress={() => handleToggleFavoriteOption(option.id, option.name)}
                       hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                       style={({ pressed }) => [
                         styles.favoriteButton,
@@ -224,7 +309,7 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
                       )}
                     </Pressable>
                     <Pressable
-                      onPress={() => handleRegister(option)}
+                      onPress={() => handleRegisterOption(option)}
                       style={({ pressed }) => [
                         styles.registerButton,
                         { 
@@ -237,6 +322,78 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
                     >
                       <ThemedText style={styles.registerButtonText}>
                         {option.spotsAvailable > 0 ? "Register" : "Waitlist"}
+                      </ThemedText>
+                    </Pressable>
+                  </View>
+                </View>
+              </Card>
+            );
+          })
+        ) : hasClasses ? (
+          matchedClasses.map((classItem) => {
+            const isFavorite = isClassFavorite(classItem.id);
+            const openings = classItem.openings.calculated_openings;
+            
+            return (
+              <Card key={classItem.id} style={styles.sessionCard}>
+                <View style={styles.sessionHeader}>
+                  <View style={styles.sessionInfo}>
+                    <ThemedText type="h4">{classItem.name}</ThemedText>
+                    <View style={styles.sessionMeta}>
+                      <View style={styles.metaRow}>
+                        <Feather name="calendar" size={14} color={theme.textSecondary} />
+                        <ThemedText secondary style={styles.metaText}>
+                          {formatDate(classItem.start_date)} - {formatDate(classItem.end_date)}
+                        </ThemedText>
+                      </View>
+                      <View style={styles.metaRow}>
+                        <Feather name="clock" size={14} color={theme.textSecondary} />
+                        <ThemedText secondary style={styles.metaText}>
+                          {formatTime(classItem.start_time)} - {formatTime(classItem.end_time)}
+                        </ThemedText>
+                      </View>
+                    </View>
+                  </View>
+                  <Badge
+                    label={openings > 0 ? `${openings} spots` : "Full"}
+                    variant={openings > 0 ? "success" : "error"}
+                  />
+                </View>
+                <View style={styles.sessionFooter}>
+                  <View style={styles.priceContainer}>
+                    <ThemedText type="h3" style={{ color: theme.primary }}>
+                      ${classItem.tuition.fee}
+                    </ThemedText>
+                  </View>
+                  <View style={styles.actionRow}>
+                    <Pressable
+                      onPress={() => handleToggleFavoriteClass(classItem.id, classItem.name)}
+                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                      style={({ pressed }) => [
+                        styles.favoriteButton,
+                        { opacity: pressed ? 0.5 : 1 },
+                      ]}
+                    >
+                      {isFavorite ? (
+                        <Ionicons name="heart" size={22} color={theme.error} />
+                      ) : (
+                        <Ionicons name="heart-outline" size={22} color={theme.textSecondary} />
+                      )}
+                    </Pressable>
+                    <Pressable
+                      onPress={() => handleRegisterClass(classItem)}
+                      style={({ pressed }) => [
+                        styles.registerButton,
+                        { 
+                          backgroundColor: openings > 0 ? theme.primary : theme.textSecondary,
+                          opacity: pressed ? 0.8 : 1,
+                        },
+                      ]}
+                      accessibilityLabel={openings > 0 ? "Register for camp" : "Join waitlist"}
+                      accessibilityRole="button"
+                    >
+                      <ThemedText style={styles.registerButtonText}>
+                        {openings > 0 ? "Register" : "Waitlist"}
                       </ThemedText>
                     </Pressable>
                   </View>
