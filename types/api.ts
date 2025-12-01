@@ -163,11 +163,6 @@ export interface ContactFormData {
   availableTimeRange?: string;
 }
 
-export interface BusinessHours {
-  open: string;
-  close: string;
-}
-
 export interface FooterSettings {
   id: number;
   businessName: string;
@@ -175,19 +170,21 @@ export interface FooterSettings {
   phone: string;
   email: string;
   businessHours: {
-    monday: BusinessHours;
-    tuesday: BusinessHours;
-    wednesday: BusinessHours;
-    thursday: BusinessHours;
-    friday: BusinessHours;
-    saturday: BusinessHours;
-    sunday: BusinessHours;
+    monday: string[];
+    tuesday: string[];
+    wednesday: string[];
+    thursday: string[];
+    friday: string[];
+    saturday: string[];
+    sunday: string[];
   };
   socialMedia: {
     facebook?: string;
     instagram?: string;
     youtube?: string;
+    twitter?: string;
+    linkedin?: string;
   };
-  createdAt: string;
-  updatedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
