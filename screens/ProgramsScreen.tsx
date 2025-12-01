@@ -1,30 +1,41 @@
 import React, { useState, useMemo, useCallback } from "react";
 import { View, StyleSheet, ScrollView, RefreshControl } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useNavigation } from "@react-navigation/native";
 
 import { ScreenFlatList } from "@/components/ScreenFlatList";
 import { ProgramCard } from "@/components/ProgramCard";
+import { CampCard } from "@/components/CampCard";
 import { FilterChip } from "@/components/FilterChip";
 import { CardSkeleton } from "@/components/SkeletonLoader";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { useTheme } from "@/hooks/useTheme";
-import { usePrograms, useJackrabbitClasses } from "@/hooks/useApi";
+import { usePrograms, useJackrabbitClasses, useCamps } from "@/hooks/useApi";
 import { Spacing } from "@/constants/theme";
 import type { ProgramsStackParamList } from "@/navigation/ProgramsStackNavigator";
-import type { Program } from "@/types/api";
+import type { CampsStackParamList } from "@/navigation/CampsStackNavigator";
+import type { Program, Camp } from "@/types/api";
 
 type ProgramsScreenProps = {
   navigation: NativeStackNavigationProp<ProgramsStackParamList, "Programs">;
 };
+
+type ListItem = 
+  | { type: "program"; data: Program }
+  | { type: "camp"; data: Camp };
 
 export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
   const { theme } = useTheme();
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [refreshing, setRefreshing] = useState(false);
 
-  const { data: programs, isLoading, refetch, error } = usePrograms();
+  const { data: programs, isLoading: programsLoading, refetch: refetchPrograms, error: programsError } = usePrograms();
   const { data: classes } = useJackrabbitClasses();
+  const { data: camps, isLoading: campsLoading, refetch: refetchCamps } = useCamps();
+
+  const isLoading = programsLoading || campsLoading;
+  const error = programsError;
 
   const categories = useMemo(() => {
     if (!programs) return ["All"];
@@ -39,22 +50,48 @@ export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await refetch();
+    await Promise.all([refetchPrograms(), refetchCamps()]);
     setRefreshing(false);
   }, []);
 
-  const filteredPrograms = useMemo(() => {
-    if (!programs) return [];
-    if (selectedCategory === "All") return programs;
-    return programs.filter(
-      (p) =>
-        p.jackrabbitCat1?.toLowerCase().includes(selectedCategory.toLowerCase()) ||
-        p.programCategory?.name?.toLowerCase().includes(selectedCategory.toLowerCase())
-    );
-  }, [programs, selectedCategory]);
+  const filteredItems = useMemo(() => {
+    const items: ListItem[] = [];
+    
+    if (selectedCategory === "All") {
+      programs?.forEach((p) => items.push({ type: "program", data: p }));
+    } else if (selectedCategory.toLowerCase() === "camps") {
+      programs?.forEach((p) => {
+        if (
+          p.jackrabbitCat1?.toLowerCase().includes("camps") ||
+          p.programCategory?.name?.toLowerCase().includes("camps")
+        ) {
+          items.push({ type: "program", data: p });
+        }
+      });
+      camps?.forEach((c) => items.push({ type: "camp", data: c }));
+    } else {
+      programs?.forEach((p) => {
+        if (
+          p.jackrabbitCat1?.toLowerCase().includes(selectedCategory.toLowerCase()) ||
+          p.programCategory?.name?.toLowerCase().includes(selectedCategory.toLowerCase())
+        ) {
+          items.push({ type: "program", data: p });
+        }
+      });
+    }
+    
+    return items;
+  }, [programs, camps, selectedCategory]);
 
   const handleProgramPress = (programId: string | number, programName: string) => {
     navigation.navigate("ProgramDetail", { programId: String(programId), programName });
+  };
+
+  const handleCampPress = (campId: string | number, campName: string) => {
+    (navigation as any).navigate("CampsTab", {
+      screen: "CampDetail",
+      params: { campId: String(campId), campName },
+    });
   };
 
   const resetFilters = () => {
@@ -80,15 +117,35 @@ export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
     </View>
   );
 
-  const renderItem = ({ item }: { item: Program }) => (
-    <View style={styles.cardContainer}>
-      <ProgramCard
-        program={item}
-        classes={classes?.filter((c) => c.category1 === item.jackrabbitCat1)}
-        onPress={() => handleProgramPress(item.id, item.name)}
-      />
-    </View>
-  );
+  const renderItem = ({ item }: { item: ListItem }) => {
+    if (item.type === "program") {
+      return (
+        <View style={styles.cardContainer}>
+          <ProgramCard
+            program={item.data}
+            classes={classes?.filter((c) => c.category1 === item.data.jackrabbitCat1)}
+            onPress={() => handleProgramPress(item.data.id, item.data.name)}
+          />
+        </View>
+      );
+    } else {
+      return (
+        <View style={styles.cardContainer}>
+          <CampCard
+            camp={item.data}
+            onPress={() => handleCampPress(item.data.id, item.data.name)}
+          />
+        </View>
+      );
+    }
+  };
+
+  const getItemKey = (item: ListItem) => {
+    if (item.type === "program") {
+      return `program-${item.data.id}`;
+    }
+    return `camp-${item.data.id}`;
+  };
 
   if (error && !isLoading) {
     return (
@@ -117,9 +174,9 @@ export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
 
   return (
     <ScreenFlatList
-      data={filteredPrograms}
+      data={filteredItems}
       renderItem={renderItem}
-      keyExtractor={(item) => String(item.id)}
+      keyExtractor={getItemKey}
       ListHeaderComponent={renderHeader}
       ListEmptyComponent={
         <EmptyState
