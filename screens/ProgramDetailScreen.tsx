@@ -35,6 +35,22 @@ const formatTime = (time24: string, use12Hour: boolean): string => {
   return `${hours12}:${minutes.toString().padStart(2, "0")} ${period}`;
 };
 
+const calculateDuration = (startTime: string, endTime: string): string => {
+  const [startH, startM] = startTime.split(":").map(Number);
+  const [endH, endM] = endTime.split(":").map(Number);
+  if (isNaN(startH) || isNaN(startM) || isNaN(endH) || isNaN(endM)) return "";
+  const startMinutes = startH * 60 + startM;
+  const endMinutes = endH * 60 + endM;
+  const duration = endMinutes - startMinutes;
+  if (duration <= 0) return "";
+  if (duration >= 60) {
+    const hours = Math.floor(duration / 60);
+    const mins = duration % 60;
+    return mins > 0 ? `${hours} Hr ${mins} Min` : `${hours} Hour`;
+  }
+  return `${duration} Min`;
+};
+
 type ProgramDetailScreenProps = {
   navigation: NativeStackNavigationProp<ProgramsStackParamList, "ProgramDetail">;
   route: RouteProp<ProgramsStackParamList, "ProgramDetail">;
@@ -270,8 +286,8 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
                         {formatTime(classItem.start_time, use12Hour)}
                       </ThemedText>
                       
-                      <ThemedText secondary style={styles.endTimeText}>
-                        to {formatTime(classItem.end_time, use12Hour)}
+                      <ThemedText secondary style={styles.durationText}>
+                        {calculateDuration(classItem.start_time, classItem.end_time)} Class
                       </ThemedText>
                       
                       <Badge
@@ -499,7 +515,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textAlign: "center",
   },
-  endTimeText: {
+  durationText: {
     fontSize: 13,
     marginBottom: Spacing.sm,
   },
