@@ -11,6 +11,7 @@ export interface Program {
   ageRange?: string;
   pricingType?: string;
   accessType?: string;
+  inviteOnly?: boolean;
 }
 
 export interface ProgramCategory {

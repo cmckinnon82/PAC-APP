@@ -26,6 +26,15 @@ export function ProgramCard({ program, onPress }: ProgramCardProps) {
           colors={["transparent", "rgba(0,0,0,0.85)"]}
           style={styles.gradient}
         >
+          {program.inviteOnly ? (
+            <View style={styles.inviteOnlyContainer}>
+              <Badge
+                label="Invite Only"
+                variant="warning"
+                style={styles.inviteOnlyBadge}
+              />
+            </View>
+          ) : null}
           <View style={styles.content}>
             {program.programCategory?.name ? (
               <Badge
@@ -64,7 +73,13 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: Spacing.lg,
     borderRadius: BorderRadius.md,
-    justifyContent: "flex-end",
+    justifyContent: "space-between",
+  },
+  inviteOnlyContainer: {
+    alignItems: "flex-end",
+  },
+  inviteOnlyBadge: {
+    alignSelf: "flex-end",
   },
   content: {
     gap: Spacing.xs,

@@ -64,6 +64,7 @@ class ApiClient {
         ageRange: this.formatAgeRange(p.minAge, p.maxAge, p.ageRange),
         pricingType: p.pricingType,
         accessType: p.accessType,
+        inviteOnly: p.inviteOnly === true || p.invite_only === true || p.accessType === "invite",
       }));
   }
 
