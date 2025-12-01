@@ -215,6 +215,7 @@ const styles = StyleSheet.create({
   },
   heroContainer: {
     marginHorizontal: -Spacing.xl,
+    marginTop: Spacing.md,
     marginBottom: Spacing.xl,
   },
   hero: {
