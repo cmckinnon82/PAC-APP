@@ -42,7 +42,6 @@ export function CampCard({ camp, onPress }: CampCardProps) {
           <View style={styles.content}>
             <View style={styles.badges}>
               <Badge label={camp.category} variant="primary" />
-              <Badge label="Full" variant="error" />
             </View>
             <ThemedText type="h4" style={styles.title}>
               {camp.name}
