@@ -63,6 +63,17 @@ export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
     setRefreshing(false);
   }, []);
 
+  const gymnasticsOrder = [
+    "Tiny Stars",
+    "Mini Stars", 
+    "Open Gym",
+    "Shining Stars",
+    "Shooting Stars",
+    "Future Stars",
+    "Super Stars",
+    "Tumbling",
+  ];
+
   const filteredItems = useMemo(() => {
     const items: ListItem[] = [];
     
@@ -86,6 +97,21 @@ export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
         ) {
           items.push({ type: "program", data: p });
         }
+      });
+    }
+    
+    if (selectedCategory === "Gymnastics") {
+      items.sort((a, b) => {
+        if (a.type !== "program" || b.type !== "program") return 0;
+        const aIndex = gymnasticsOrder.findIndex((name) => 
+          a.data.name.toLowerCase().includes(name.toLowerCase())
+        );
+        const bIndex = gymnasticsOrder.findIndex((name) => 
+          b.data.name.toLowerCase().includes(name.toLowerCase())
+        );
+        const aOrder = aIndex === -1 ? 999 : aIndex;
+        const bOrder = bIndex === -1 ? 999 : bIndex;
+        return aOrder - bOrder;
       });
     }
     
