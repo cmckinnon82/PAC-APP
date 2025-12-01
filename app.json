@@ -2,6 +2,7 @@
   "expo": {
     "name": "Pioneer Athletic",
     "slug": "pioneer-athletic",
+    "owner": "pioneer-athletic-center",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -39,6 +40,11 @@
     ],
     "experiments": {
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "pioneer-athletic-app"
+      }
     }
   }
 }

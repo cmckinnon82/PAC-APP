@@ -3,6 +3,7 @@ import { View, StyleSheet, Switch, Platform, Alert, Linking } from "react-native
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
 import * as Notifications from "expo-notifications";
+import Constants from "expo-constants";
 
 import { ScreenScrollView } from "@/components/ScreenScrollView";
 import { ThemedText } from "@/components/ThemedText";
@@ -88,8 +89,18 @@ export default function NotificationSettingsScreen({
 
       if (status === "granted") {
         try {
+          const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+          
+          if (!projectId) {
+            Alert.alert(
+              "Setup Required",
+              "Push notifications require a development build. Please contact support for the production app with push notification support."
+            );
+            return;
+          }
+          
           const token = await Notifications.getExpoPushTokenAsync({
-            projectId: undefined,
+            projectId,
           });
           setPushToken(token.data);
           
@@ -105,6 +116,10 @@ export default function NotificationSettingsScreen({
           });
         } catch (tokenError) {
           console.error("Failed to get push token:", tokenError);
+          Alert.alert(
+            "Setup Required", 
+            "Push notifications require a development build with EAS. The production app will include full push notification support."
+          );
         }
       }
     } catch (error) {
