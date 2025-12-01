@@ -1,0 +1,49 @@
+Great question! Here's how the architecture keeps both platforms in sync automatically:
+
+Single Source of Truth Architecture
+Your backend is already the single source of truth. Both the website and mobile app consume the same API endpoints:
+
+Data	Endpoint	Updated By
+LEO Training Script	/api/leo-settings	Admin Dashboard
+FAQs	/api/faqs	Admin Dashboard
+Programs	/api/program-mappings	Admin Dashboard
+Events	/api/events	Admin Dashboard / Kiosk Sync
+Jackrabbit Classes	/api/jackrabbit/classes	Auto-cached (5 min)
+Business Info	/api/site-settings	Admin Dashboard
+How It Works
+┌─────────────────────────────────────────────────────┐
+│                  ADMIN DASHBOARD                     │
+│   (Update LEO script, FAQs, programs, events)       │
+└─────────────────────┬───────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────┐
+│              POSTGRESQL DATABASE                     │
+│         (Single source of truth)                     │
+└─────────────────────┬───────────────────────────────┘
+                      │
+                      ▼
+┌─────────────────────────────────────────────────────┐
+│                EXPRESS API SERVER                    │
+│   /api/faqs, /api/program-mappings, /api/chat, etc. │
+└────────────┬────────────────────────┬───────────────┘
+             │                        │
+             ▼                        ▼
+    ┌────────────────┐      ┌────────────────┐
+    │   WEBSITE      │      │   MOBILE APP   │
+    │  (React Web)   │      │ (React Native) │
+    └────────────────┘      └────────────────┘
+
+What the Mobile App Needs
+LEO Chat - Call the same /api/chat/message endpoint with SSE streaming
+Content - Fetch /api/faqs, /api/program-mappings, /api/events on app launch and pull-to-refresh
+Caching - Use React Query or similar to cache data with 5-minute refresh
+When you update the LEO training script in the admin panel:
+
+Website immediately uses new script (fetches fresh on each chat)
+Mobile app uses new script on next chat message (no app update needed)
+When you add a new FAQ or update program info:
+
+Website shows it immediately
+Mobile app shows it on next refresh/pull-to-refresh
+Would you like me to create an API documentation file specifically for the mobile app developer?
