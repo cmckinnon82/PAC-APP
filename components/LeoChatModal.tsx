@@ -164,27 +164,29 @@ export function LeoChatModal() {
           </Pressable>
         </View>
 
-        <FlatList
-          ref={flatListRef}
-          data={chatMessages}
-          renderItem={renderMessage}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={[
-            styles.messagesList,
-            chatMessages.length === 0 && styles.emptyList,
-          ]}
-          ListEmptyComponent={renderEmptyState}
-          onContentSizeChange={() => {
-            if (chatMessages.length > 0) {
-              flatListRef.current?.scrollToEnd({ animated: true });
-            }
-          }}
-        />
-
         <KeyboardAvoidingView
+          style={styles.keyboardAvoid}
           behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={0}
+          keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
         >
+          <FlatList
+            ref={flatListRef}
+            data={chatMessages}
+            renderItem={renderMessage}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={[
+              styles.messagesList,
+              chatMessages.length === 0 && styles.emptyList,
+            ]}
+            ListEmptyComponent={renderEmptyState}
+            onContentSizeChange={() => {
+              if (chatMessages.length > 0) {
+                flatListRef.current?.scrollToEnd({ animated: true });
+              }
+            }}
+            keyboardShouldPersistTaps="handled"
+          />
+
           <View
             style={[
               styles.inputContainer,
@@ -239,6 +241,9 @@ export function LeoChatModal() {
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+  },
+  keyboardAvoid: {
     flex: 1,
   },
   header: {
