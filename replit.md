@@ -118,6 +118,11 @@ External portal via Jackrabbit: `https://app.jackrabbitclass.com/jr3.0/ParentPor
 ## Recent Changes (Phase 2 Implementation)
 
 ### December 1, 2025
+- Added age bracket filters to ProgramDetailScreen for programs with multiple age groups (e.g., Shining Stars, Ninja)
+- Age filter pills appear as horizontal scrollable chips below "Available Classes" header
+- Filters dynamically generated from class min_age/max_age data from API
+- Classes without age data are included when "All Ages" filter is selected
+- Added custom cartwheel icon for Classes quick action button on HomeScreen
 - Added emergency/closure banner at top of HomeScreen for urgent facility announcements
 - Emergency banner shows red background with alert icon when announcement type is "emergency" or "closure"
 - Regular announcements display separately below emergency banner in Pioneer Blue
