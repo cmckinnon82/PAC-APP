@@ -3,7 +3,7 @@ import { View, StyleSheet, ImageBackground, Pressable, Linking, Platform } from 
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RouteProp } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 
 import { ScreenScrollView } from "@/components/ScreenScrollView";
@@ -13,9 +13,11 @@ import { Badge } from "@/components/Badge";
 import { CardSkeleton } from "@/components/SkeletonLoader";
 import { ErrorState } from "@/components/ErrorState";
 import { useTheme } from "@/hooks/useTheme";
-import { useCamps } from "@/hooks/useApi";
+import { useCamps, useJackrabbitClasses } from "@/hooks/useApi";
+import { useAppStore } from "@/stores/appStore";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { CampsStackParamList } from "@/navigation/CampsStackNavigator";
+import type { JackrabbitClass } from "@/types/api";
 
 const JACKRABBIT_BASE_URL = "https://app.jackrabbitclass.com/regv2.asp";
 const JACKRABBIT_ORG_ID = "507514";
@@ -26,14 +28,51 @@ type CampDetailScreenProps = {
 };
 
 export default function CampDetailScreen({ navigation, route }: CampDetailScreenProps) {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const { campId } = route.params;
 
   const { data: camps, isLoading, error, refetch } = useCamps();
+  const { data: allClasses, isLoading: classesLoading } = useJackrabbitClasses();
+  const addFavoriteClass = useAppStore((state) => state.addFavoriteClass);
+  const removeFavoriteClass = useAppStore((state) => state.removeFavoriteClass);
+  const isClassFavorite = useAppStore((state) => state.isClassFavorite);
+  const timeFormat = useAppStore((state) => state.timeFormat);
+  const use12Hour = timeFormat === "12h";
 
   const camp = useMemo(() => {
     return camps?.find((c) => String(c.id) === String(campId));
   }, [camps, campId]);
+
+  const campClasses = useMemo(() => {
+    if (!allClasses || !camp) return [];
+    return allClasses.filter(
+      (c) =>
+        (camp.jackrabbitCategory1 && c.category1.toLowerCase() === camp.jackrabbitCategory1.toLowerCase()) ||
+        c.name.toLowerCase().includes(camp.name.toLowerCase()) ||
+        c.category1.toLowerCase().includes("camp")
+    ).sort((a, b) => {
+      const dateA = new Date(a.start_date).getTime();
+      const dateB = new Date(b.start_date).getTime();
+      return dateA - dateB;
+    });
+  }, [allClasses, camp]);
+
+  const handleToggleFavorite = (classId: string, className: string) => {
+    if (isClassFavorite(classId)) {
+      removeFavoriteClass(classId);
+    } else {
+      addFavoriteClass(classId, className, camp?.name || "Camp");
+    }
+  };
+
+  const formatTime = (time24: string): string => {
+    if (!time24 || !use12Hour) return time24;
+    const [hours, minutes] = time24.split(":").map(Number);
+    if (isNaN(hours) || isNaN(minutes)) return time24;
+    const period = hours >= 12 ? "PM" : "AM";
+    const hours12 = hours % 12 || 12;
+    return `${hours12}:${minutes.toString().padStart(2, "0")} ${period}`;
+  };
 
   const buildRegistrationUrl = (sessionId: string, isWaitlist: boolean = false) => {
     const params = new URLSearchParams({
@@ -128,59 +167,75 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
         <ThemedText type="h3" style={styles.sectionTitle}>
           Available Sessions
         </ThemedText>
-        {camp.sessions && camp.sessions.length > 0 ? (
-          camp.sessions.map((session) => (
-            <Card key={session.id} style={styles.sessionCard}>
+        {classesLoading ? (
+          <>
+            <CardSkeleton />
+            <CardSkeleton />
+          </>
+        ) : campClasses.length > 0 ? (
+          campClasses.map((classItem) => (
+            <Card key={classItem.id} style={styles.sessionCard}>
               <View style={styles.sessionHeader}>
                 <View style={styles.sessionInfo}>
-                  <ThemedText type="h4">{session.name}</ThemedText>
+                  <ThemedText type="h4">{classItem.name}</ThemedText>
                   <View style={styles.sessionMeta}>
                     <View style={styles.metaRow}>
                       <Feather name="calendar" size={14} color={theme.textSecondary} />
                       <ThemedText secondary style={styles.metaText}>
-                        {formatDate(session.startDate)} - {formatDate(session.endDate)}
+                        {formatDate(classItem.start_date)} - {formatDate(classItem.end_date)}
                       </ThemedText>
                     </View>
                     <View style={styles.metaRow}>
-                      <Feather name="check-circle" size={14} color={theme.textSecondary} />
+                      <Feather name="clock" size={14} color={theme.textSecondary} />
                       <ThemedText secondary style={styles.metaText}>
-                        {session.days.join(", ")}
+                        {formatTime(classItem.start_time)} - {formatTime(classItem.end_time)}
                       </ThemedText>
                     </View>
                   </View>
                 </View>
                 <Badge
-                  label={session.availability > 0 ? `${session.availability} spots` : "Full"}
-                  variant={session.availability > 0 ? "success" : "error"}
+                  label={classItem.openings.calculated_openings > 0 ? `${classItem.openings.calculated_openings} spots` : "Full"}
+                  variant={classItem.openings.calculated_openings > 0 ? "success" : "error"}
                 />
               </View>
               <View style={styles.sessionFooter}>
                 <View style={styles.priceContainer}>
                   <ThemedText type="h3" style={{ color: theme.primary }}>
-                    ${session.price}
+                    ${classItem.tuition.fee}
                   </ThemedText>
-                  {session.multiDayPrice ? (
-                    <ThemedText secondary style={styles.priceNote}>
-                      (${session.multiDayPrice} for full week)
-                    </ThemedText>
-                  ) : null}
                 </View>
-                <Pressable
-                  onPress={() => handleRegister(session.id, session.availability <= 0)}
-                  style={({ pressed }) => [
-                    styles.registerButton,
-                    { 
-                      backgroundColor: session.availability > 0 ? theme.primary : theme.textSecondary,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                  accessibilityLabel={session.availability > 0 ? "Register for session" : "Join waitlist"}
-                  accessibilityRole="button"
-                >
-                  <ThemedText style={styles.registerButtonText}>
-                    {session.availability > 0 ? "Register" : "Waitlist"}
-                  </ThemedText>
-                </Pressable>
+                <View style={styles.actionRow}>
+                  <Pressable
+                    onPress={() => handleToggleFavorite(classItem.id, classItem.name)}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    style={({ pressed }) => [
+                      styles.favoriteButton,
+                      { opacity: pressed ? 0.5 : 1 },
+                    ]}
+                  >
+                    {isClassFavorite(classItem.id) ? (
+                      <Ionicons name="heart" size={22} color={theme.error} />
+                    ) : (
+                      <Ionicons name="heart-outline" size={22} color={theme.textSecondary} />
+                    )}
+                  </Pressable>
+                  <Pressable
+                    onPress={() => handleRegister(classItem.id, classItem.openings.calculated_openings <= 0)}
+                    style={({ pressed }) => [
+                      styles.registerButton,
+                      { 
+                        backgroundColor: classItem.openings.calculated_openings > 0 ? theme.primary : theme.textSecondary,
+                        opacity: pressed ? 0.8 : 1,
+                      },
+                    ]}
+                    accessibilityLabel={classItem.openings.calculated_openings > 0 ? "Register for session" : "Join waitlist"}
+                    accessibilityRole="button"
+                  >
+                    <ThemedText style={styles.registerButtonText}>
+                      {classItem.openings.calculated_openings > 0 ? "Register" : "Waitlist"}
+                    </ThemedText>
+                  </Pressable>
+                </View>
               </View>
             </Card>
           ))
@@ -295,6 +350,14 @@ const styles = StyleSheet.create({
   priceNote: {
     fontSize: 12,
     marginTop: 2,
+  },
+  actionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
+  favoriteButton: {
+    padding: Spacing.xs,
   },
   registerButton: {
     paddingHorizontal: Spacing.xl,
