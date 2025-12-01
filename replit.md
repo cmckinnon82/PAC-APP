@@ -134,6 +134,28 @@ Endpoints:
 - `/form-sections` - Get custom form sections
 - `/form-fields` - Get custom form fields
 
+### Push Notification Server
+Local Express server for managing push notifications via Expo Push API.
+
+Location: `server/index.js`
+
+Endpoints:
+- `POST /api/push/register` - Register a push token (token, deviceId, platform, userId, topics)
+- `DELETE /api/push/unregister` - Remove a push token
+- `POST /api/push/send` - Send notifications (requires X-API-Key header with PUSH_API_KEY)
+- `GET /api/push/stats` - Get token statistics (requires X-API-Key header)
+- `GET /api/health` - Health check
+
+Database: PostgreSQL table `push_tokens` stores registered device tokens with topics for targeted notifications.
+
+Sending notifications example:
+```bash
+curl -X POST http://localhost:3001/api/push/send \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: YOUR_PUSH_API_KEY" \
+  -d '{"title": "Test", "body": "Hello!", "topic": "general"}'
+```
+
 ## State Management
 
 ### App Store (Zustand)

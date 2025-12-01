@@ -10,6 +10,7 @@ import { Card } from "@/components/Card";
 import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/appStore";
+import { registerPushToken } from "@/services/pushService";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
 
@@ -91,6 +92,18 @@ export default function NotificationSettingsScreen({
             projectId: undefined,
           });
           setPushToken(token.data);
+          
+          const topics = [];
+          if (notificationSettings.classReminders) topics.push("class_reminders");
+          if (notificationSettings.announcements) topics.push("announcements");
+          if (notificationSettings.eventUpdates) topics.push("events");
+          if (notificationSettings.promotions) topics.push("promotions");
+          topics.push("general");
+          
+          await registerPushToken({
+            token: token.data,
+            topics,
+          });
         } catch (tokenError) {
           console.error("Failed to get push token:", tokenError);
         }

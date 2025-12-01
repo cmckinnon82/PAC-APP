@@ -136,10 +136,14 @@ app.post('/api/push/send', async (req, res) => {
     const successCount = tickets.filter(t => t.status === 'ok').length;
     const errorCount = tickets.filter(t => t.status === 'error').length;
 
-    const invalidTokens = tickets
-      .filter(t => t.status === 'error' && t.details?.error === 'DeviceNotRegistered')
-      .map((t, i) => messages[i]?.to)
-      .filter(Boolean);
+    const invalidTokens = [];
+    tickets.forEach((ticket, index) => {
+      if (ticket.status === 'error' && ticket.details?.error === 'DeviceNotRegistered') {
+        if (messages[index]?.to) {
+          invalidTokens.push(messages[index].to);
+        }
+      }
+    });
 
     if (invalidTokens.length > 0) {
       await pool.query(
