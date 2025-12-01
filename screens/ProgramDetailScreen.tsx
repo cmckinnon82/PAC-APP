@@ -20,7 +20,7 @@ import type { ProgramsStackParamList } from "@/navigation/ProgramsStackNavigator
 import type { JackrabbitClass } from "@/types/api";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const CARD_WIDTH = SCREEN_WIDTH * 0.7;
+const CARD_WIDTH = SCREEN_WIDTH * 0.42;
 const DAYS_ORDER = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 const JACKRABBIT_BASE_URL = "https://app.jackrabbitclass.com/regv2.asp";
 const JACKRABBIT_ORG_ID = "507514";
@@ -266,91 +266,86 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
                 {dayGroup.classes.map((classItem) => (
                   <View key={classItem.id} style={[styles.carouselCard, { width: CARD_WIDTH }]}>
                     <View style={styles.classInnerCard}>
-                      <View style={styles.classHeader}>
-                        <View style={styles.classInfo}>
-                          <ThemedText type="body" style={styles.classTitle}>
-                            {classItem.category1 || classItem.name.split("|")[0].trim()}
-                          </ThemedText>
-                          <View style={styles.classMeta}>
-                            <View style={styles.metaRow}>
-                              <Feather name="clock" size={14} color={theme.textSecondary} />
-                              <ThemedText secondary style={styles.metaText}>
-                                {formatTime(classItem.start_time, use12Hour)} - {formatTime(classItem.end_time, use12Hour)}
-                              </ThemedText>
-                            </View>
-                          </View>
-                        </View>
-                        <Badge
-                          label={
-                            classItem.openings.calculated_openings > 0
-                              ? `${classItem.openings.calculated_openings} spots`
-                              : "Waitlist"
-                          }
-                          variant={classItem.openings.calculated_openings > 0 ? "success" : "warning"}
-                        />
+                      <ThemedText type="body" style={styles.classTitle}>
+                        {classItem.category1 || classItem.name.split("|")[0].trim()}
+                      </ThemedText>
+                      
+                      <View style={styles.classTimeRow}>
+                        <Feather name="clock" size={14} color={theme.textSecondary} />
+                        <ThemedText secondary style={styles.timeText}>
+                          {formatTime(classItem.start_time, use12Hour)} - {formatTime(classItem.end_time, use12Hour)}
+                        </ThemedText>
                       </View>
-                      <View style={styles.classFooter}>
-                        <View style={styles.priceContainer}>
-                          <ThemedText type="h4" style={{ color: theme.primary }}>
-                            ${classItem.tuition.fee}
-                          </ThemedText>
-                          <ThemedText secondary style={styles.priceNote}>
-                            /month
-                          </ThemedText>
-                        </View>
-                        <View style={styles.footerActions}>
+                      
+                      <Badge
+                        label={
+                          classItem.openings.calculated_openings > 0
+                            ? `${classItem.openings.calculated_openings} spots`
+                            : "Waitlist"
+                        }
+                        variant={classItem.openings.calculated_openings > 0 ? "success" : "warning"}
+                        style={styles.spotsBadge}
+                      />
+                      
+                      <View style={styles.priceRow}>
+                        <ThemedText type="h4" style={{ color: theme.primary }}>
+                          ${classItem.tuition.fee}
+                        </ThemedText>
+                        <ThemedText secondary style={styles.priceNote}>/month</ThemedText>
+                      </View>
+                      
+                      <View style={styles.actionRow}>
+                        <Pressable
+                          onPress={() => handleToggleFavorite(classItem.id, classItem.name)}
+                          hitSlop={8}
+                          style={styles.favoriteButton}
+                        >
+                          <Feather
+                            name="heart"
+                            size={22}
+                            color={isClassFavorite(classItem.id) ? theme.error : theme.textSecondary}
+                            style={{ opacity: isClassFavorite(classItem.id) ? 1 : 0.5 }}
+                          />
+                        </Pressable>
+                        {isInviteOnly(classItem.name) ? (
                           <Pressable
-                            onPress={() => handleToggleFavorite(classItem.id, classItem.name)}
-                            hitSlop={8}
-                            style={styles.favoriteButton}
+                            onPress={handleEvaluationRequest}
+                            style={({ pressed }) => [
+                              styles.registerButton,
+                              styles.evaluationButton,
+                              { opacity: pressed ? 0.8 : 1 },
+                            ]}
+                            accessibilityLabel="Request evaluation"
+                            accessibilityRole="button"
                           >
-                            <Feather
-                              name="heart"
-                              size={20}
-                              color={isClassFavorite(classItem.id) ? theme.error : theme.textSecondary}
-                              style={{ opacity: isClassFavorite(classItem.id) ? 1 : 0.5 }}
-                            />
+                            <ThemedText style={styles.registerButtonText}>Request Eval</ThemedText>
                           </Pressable>
-                          {isInviteOnly(classItem.name) ? (
-                            <Pressable
-                              onPress={handleEvaluationRequest}
-                              style={({ pressed }) => [
-                                styles.registerButton,
-                                styles.evaluationButton,
-                                { opacity: pressed ? 0.8 : 1 },
-                              ]}
-                              accessibilityLabel="Request evaluation"
-                              accessibilityRole="button"
-                            >
-                              <ThemedText style={styles.registerButtonText}>Request Eval</ThemedText>
-                            </Pressable>
-                          ) : classItem.openings.calculated_openings <= 0 ? (
-                            <Pressable
-                              onPress={() => handleRegister(classItem.id, true)}
-                              style={({ pressed }) => [
-                                styles.registerButton,
-                                styles.waitlistButton,
-                                { opacity: pressed ? 0.8 : 1 },
-                              ]}
-                              accessibilityLabel="Join waitlist"
-                              accessibilityRole="button"
-                            >
-                              <ThemedText style={styles.waitlistButtonText}>Join Waitlist</ThemedText>
-                            </Pressable>
-                          ) : (
-                            <Pressable
-                              onPress={() => handleRegister(classItem.id, false)}
-                              style={({ pressed }) => [
-                                styles.registerButton,
-                                { backgroundColor: theme.primary, opacity: pressed ? 0.8 : 1 },
-                              ]}
-                              accessibilityLabel="Register for class"
-                              accessibilityRole="button"
-                            >
-                              <ThemedText style={styles.registerButtonText}>Register</ThemedText>
-                            </Pressable>
-                          )}
-                        </View>
+                        ) : classItem.openings.calculated_openings <= 0 ? (
+                          <Pressable
+                            onPress={() => handleRegister(classItem.id, true)}
+                            style={({ pressed }) => [
+                              styles.registerButton,
+                              styles.waitlistButton,
+                              { opacity: pressed ? 0.8 : 1 },
+                            ]}
+                            accessibilityLabel="Join waitlist"
+                            accessibilityRole="button"
+                          >
+                            <ThemedText style={styles.waitlistButtonText}>Waitlist</ThemedText>
+                          </Pressable>
+                        ) : (
+                          <Pressable
+                            onPress={() => handleRegister(classItem.id, false)}
+                            style={({ pressed }) => [
+                              styles.registerButton,
+                              { backgroundColor: theme.primary, opacity: pressed ? 0.8 : 1 },
+                            ]}
+                            accessibilityLabel="Register for class"
+                            accessibilityRole="button"
+                          >
+                            <ThemedText style={styles.registerButtonText}>Register</ThemedText>
+                          </Pressable>
+                        )}
                       </View>
                     </View>
                   </View>
@@ -501,48 +496,35 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(128,128,128,0.05)",
     borderRadius: BorderRadius.md,
     padding: Spacing.md,
-  },
-  classHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: Spacing.md,
-  },
-  classInfo: {
-    flex: 1,
-    marginRight: Spacing.sm,
+    alignItems: "center",
   },
   classTitle: {
     fontWeight: "600",
+    textAlign: "center",
+    marginBottom: Spacing.xs,
   },
-  classMeta: {
-    marginTop: Spacing.xs,
-  },
-  metaRow: {
+  classTimeRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: Spacing.sm,
+    gap: Spacing.xs,
+    marginBottom: Spacing.sm,
   },
-  metaText: {
-    fontSize: 13,
+  timeText: {
+    fontSize: 12,
   },
-  classFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingTop: Spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: "rgba(128,128,128,0.1)",
+  spotsBadge: {
+    marginBottom: Spacing.sm,
   },
-  priceContainer: {
+  priceRow: {
     flexDirection: "row",
     alignItems: "baseline",
+    marginBottom: Spacing.md,
   },
   priceNote: {
-    fontSize: 12,
-    marginLeft: Spacing.xs,
+    fontSize: 11,
+    marginLeft: 2,
   },
-  footerActions: {
+  actionRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: Spacing.sm,
