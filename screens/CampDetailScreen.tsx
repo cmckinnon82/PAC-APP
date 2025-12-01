@@ -17,6 +17,9 @@ import { useCamps } from "@/hooks/useApi";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { CampsStackParamList } from "@/navigation/CampsStackNavigator";
 
+const JACKRABBIT_BASE_URL = "https://app.jackrabbitclass.com/regv2.asp";
+const JACKRABBIT_ORG_ID = "507514";
+
 type CampDetailScreenProps = {
   navigation: NativeStackNavigationProp<CampsStackParamList, "CampDetail">;
   route: RouteProp<CampsStackParamList, "CampDetail">;
@@ -32,12 +35,26 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
     return camps?.find((c) => String(c.id) === String(campId));
   }, [camps, campId]);
 
-  const handleRegister = async (registrationLink: string) => {
+  const buildRegistrationUrl = (sessionId: string, isWaitlist: boolean = false) => {
+    const params = new URLSearchParams({
+      id: JACKRABBIT_ORG_ID,
+      hc: "",
+      initEmpty: "",
+      hdrColor: "",
+      WL: isWaitlist ? "1" : "0",
+      preLoadClassID: sessionId,
+      loc: "",
+    });
+    return `${JACKRABBIT_BASE_URL}?${params.toString()}`;
+  };
+
+  const handleRegister = async (sessionId: string, isWaitlist: boolean = false) => {
     try {
+      const registrationUrl = buildRegistrationUrl(sessionId, isWaitlist);
       if (Platform.OS === "web") {
-        Linking.openURL(registrationLink);
+        Linking.openURL(registrationUrl);
       } else {
-        await WebBrowser.openBrowserAsync(registrationLink);
+        await WebBrowser.openBrowserAsync(registrationUrl);
       }
     } catch (error) {
       console.error("Failed to open registration link:", error);
@@ -149,7 +166,7 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
                   ) : null}
                 </View>
                 <Pressable
-                  onPress={() => handleRegister(session.online_reg_link)}
+                  onPress={() => handleRegister(session.id, session.availability <= 0)}
                   style={({ pressed }) => [
                     styles.registerButton,
                     { 
@@ -157,8 +174,7 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
                       opacity: pressed ? 0.8 : 1,
                     },
                   ]}
-                  disabled={session.availability === 0}
-                  accessibilityLabel="Register for session"
+                  accessibilityLabel={session.availability > 0 ? "Register for session" : "Join waitlist"}
                   accessibilityRole="button"
                 >
                   <ThemedText style={styles.registerButtonText}>

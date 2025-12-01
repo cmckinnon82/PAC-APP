@@ -22,6 +22,8 @@ import type { JackrabbitClass } from "@/types/api";
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const CARD_WIDTH = SCREEN_WIDTH * 0.7;
 const DAYS_ORDER = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+const JACKRABBIT_BASE_URL = "https://app.jackrabbitclass.com/regv2.asp";
+const JACKRABBIT_ORG_ID = "507514";
 type DayKey = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
 
 const formatTime = (time24: string, use12Hour: boolean): string => {
@@ -90,12 +92,26 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
     return dayGroups;
   }, [classes, hideFullClasses]);
 
-  const handleRegister = async (registrationLink: string) => {
+  const buildRegistrationUrl = (classId: string, isWaitlist: boolean = false) => {
+    const params = new URLSearchParams({
+      id: JACKRABBIT_ORG_ID,
+      hc: "",
+      initEmpty: "",
+      hdrColor: "",
+      WL: isWaitlist ? "1" : "0",
+      preLoadClassID: classId,
+      loc: "",
+    });
+    return `${JACKRABBIT_BASE_URL}?${params.toString()}`;
+  };
+
+  const handleRegister = async (classId: string, isWaitlist: boolean = false) => {
     try {
+      const registrationUrl = buildRegistrationUrl(classId, isWaitlist);
       if (Platform.OS === "web") {
-        Linking.openURL(registrationLink);
+        Linking.openURL(registrationUrl);
       } else {
-        await WebBrowser.openBrowserAsync(registrationLink);
+        await WebBrowser.openBrowserAsync(registrationUrl);
       }
     } catch (error) {
       console.error("Failed to open registration link:", error);
@@ -310,7 +326,7 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
                             </Pressable>
                           ) : classItem.openings.calculated_openings <= 0 ? (
                             <Pressable
-                              onPress={() => handleRegister(classItem.online_reg_link)}
+                              onPress={() => handleRegister(classItem.id, true)}
                               style={({ pressed }) => [
                                 styles.registerButton,
                                 styles.waitlistButton,
@@ -323,7 +339,7 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
                             </Pressable>
                           ) : (
                             <Pressable
-                              onPress={() => handleRegister(classItem.online_reg_link)}
+                              onPress={() => handleRegister(classItem.id, false)}
                               style={({ pressed }) => [
                                 styles.registerButton,
                                 { backgroundColor: theme.primary, opacity: pressed ? 0.8 : 1 },

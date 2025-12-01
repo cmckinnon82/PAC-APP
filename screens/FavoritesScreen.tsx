@@ -18,6 +18,9 @@ import { Spacing, BorderRadius } from "@/constants/theme";
 import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
 import type { JackrabbitClass } from "@/types/api";
 
+const JACKRABBIT_BASE_URL = "https://app.jackrabbitclass.com/regv2.asp";
+const JACKRABBIT_ORG_ID = "507514";
+
 type FavoritesScreenProps = {
   navigation: NativeStackNavigationProp<MoreStackParamList, "Favorites">;
 };
@@ -50,12 +53,26 @@ export default function FavoritesScreen({ navigation }: FavoritesScreenProps) {
     return days.join(", ");
   };
 
-  const handleRegister = async (registrationLink: string) => {
+  const buildRegistrationUrl = (classId: string, isWaitlist: boolean = false) => {
+    const params = new URLSearchParams({
+      id: JACKRABBIT_ORG_ID,
+      hc: "",
+      initEmpty: "",
+      hdrColor: "",
+      WL: isWaitlist ? "1" : "0",
+      preLoadClassID: classId,
+      loc: "",
+    });
+    return `${JACKRABBIT_BASE_URL}?${params.toString()}`;
+  };
+
+  const handleRegister = async (classId: string, isWaitlist: boolean = false) => {
     try {
+      const registrationUrl = buildRegistrationUrl(classId, isWaitlist);
       if (Platform.OS === "web") {
-        Linking.openURL(registrationLink);
+        Linking.openURL(registrationUrl);
       } else {
-        await WebBrowser.openBrowserAsync(registrationLink);
+        await WebBrowser.openBrowserAsync(registrationUrl);
       }
     } catch (error) {
       console.error("Failed to open registration link:", error);
@@ -118,7 +135,7 @@ export default function FavoritesScreen({ navigation }: FavoritesScreenProps) {
             </ThemedText>
           </View>
           <Pressable
-            onPress={() => handleRegister(item.online_reg_link)}
+            onPress={() => handleRegister(item.id, isWaitlist)}
             style={({ pressed }) => [
               styles.registerButton,
               {
