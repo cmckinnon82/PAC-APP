@@ -58,28 +58,25 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
     Linking.openURL(url);
   };
 
-  const formatHours = () => {
-    if (!footerSettings?.businessHours) return null;
-    const hours = footerSettings.businessHours;
-    const days = [
-      { day: "Mon", ...hours.monday },
-      { day: "Tue", ...hours.tuesday },
-      { day: "Wed", ...hours.wednesday },
-      { day: "Thu", ...hours.thursday },
-      { day: "Fri", ...hours.friday },
-      { day: "Sat", ...hours.saturday },
-      { day: "Sun", ...hours.sunday },
-    ];
-    return days;
-  };
-
   const getTodayHours = () => {
     if (!footerSettings?.businessHours) return "Hours unavailable";
-    const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+    const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
     const today = dayNames[new Date().getDay()];
-    const hours = footerSettings.businessHours[today as keyof typeof footerSettings.businessHours];
-    if (hours.open === "Closed") return "Closed today";
-    return `${hours.open} - ${hours.close}`;
+    const hoursArray = footerSettings.businessHours[today];
+    
+    if (!hoursArray || hoursArray.length === 0) {
+      return "Closed today";
+    }
+    
+    const firstEntry = hoursArray[0]?.toUpperCase() || "";
+    if (firstEntry === "CLOSED") {
+      return "Closed today";
+    }
+    if (firstEntry === "EVENTS ONLY") {
+      return "Events only";
+    }
+    
+    return hoursArray.join(", ");
   };
 
   return (
