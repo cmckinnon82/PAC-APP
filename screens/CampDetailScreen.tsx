@@ -445,9 +445,9 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
                             styles.dayCard,
                             { 
                               backgroundColor: hasSpots 
-                                ? "rgba(40, 167, 69, 0.1)" 
+                                ? "rgba(2, 151, 219, 0.15)" 
                                 : "rgba(220, 53, 69, 0.1)",
-                              borderColor: hasSpots ? theme.success : theme.error,
+                              borderColor: hasSpots ? "#0297db" : theme.error,
                             }
                           ]}
                         >
@@ -456,7 +456,7 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
                           <ThemedText 
                             style={[
                               styles.daySpots,
-                              { color: hasSpots ? theme.success : theme.error }
+                              { color: hasSpots ? "#0297db" : theme.error }
                             ]}
                           >
                             {hasSpots ? `${perDayOpenings}` : "Full"}
