@@ -42,6 +42,44 @@ export default function NotificationSettingsScreen({
     
     const { status } = await Notifications.getPermissionsAsync();
     setPermissionStatus(status);
+    
+    if (status === "granted" && !pushToken) {
+      await registerExistingToken();
+    }
+  };
+  
+  const registerExistingToken = async () => {
+    try {
+      const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+      
+      if (!projectId) {
+        console.log("No projectId found, skipping token registration");
+        return;
+      }
+      
+      const token = await Notifications.getExpoPushTokenAsync({ projectId });
+      setPushToken(token.data);
+      
+      console.log("Registering existing token on screen load...");
+      const success = await registerPushToken({
+        token: token.data,
+        preferences: {
+          classReminders: notificationSettings.classReminders,
+          announcements: notificationSettings.announcements,
+          eventUpdates: notificationSettings.eventUpdates,
+          emergencyAlerts: true,
+          promotions: notificationSettings.promotions,
+        },
+      });
+      
+      if (success) {
+        console.log("Token registered successfully on screen load");
+      } else {
+        console.log("Token registration failed on screen load");
+      }
+    } catch (error) {
+      console.error("Error registering existing token:", error);
+    }
   };
 
   const openDeviceSettings = async () => {
