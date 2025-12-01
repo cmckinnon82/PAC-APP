@@ -411,6 +411,10 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
                       <ThemedText secondary style={styles.durationText}>
                         {calculateDuration(classItem.start_time, classItem.end_time)} Class
                       </ThemedText>
+
+                      <ThemedText secondary style={styles.ageRangeText}>
+                        Ages {formatAgeRange(classItem.min_age, classItem.max_age)}
+                      </ThemedText>
                       
                       <Badge
                         label={
@@ -664,6 +668,10 @@ const styles = StyleSheet.create({
   },
   durationText: {
     fontSize: 13,
+    marginBottom: Spacing.xs,
+  },
+  ageRangeText: {
+    fontSize: 12,
     marginBottom: Spacing.sm,
   },
   spotsBadge: {
