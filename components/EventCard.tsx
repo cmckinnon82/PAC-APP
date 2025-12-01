@@ -26,12 +26,25 @@ export function EventCard({ event, onPress }: EventCardProps) {
     });
   };
 
-  const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
+  const formatTime = (timeString?: string) => {
+    if (!timeString) return "";
+    const [hours, minutes] = timeString.split(":").map(Number);
+    const date = new Date();
+    date.setHours(hours, minutes);
     return date.toLocaleTimeString("en-US", {
       hour: "numeric",
       minute: "2-digit",
     });
+  };
+
+  const getTimeDisplay = () => {
+    if (!event.startTime) return "";
+    const startFormatted = formatTime(event.startTime);
+    if (event.endTime && event.endTime !== event.startTime) {
+      const endFormatted = formatTime(event.endTime);
+      return `${startFormatted} - ${endFormatted}`;
+    }
+    return startFormatted;
   };
 
   const isMultiDay = event.endDate && event.startDate !== event.endDate;
@@ -57,12 +70,14 @@ export function EventCard({ event, onPress }: EventCardProps) {
           {event.title}
         </ThemedText>
         <View style={styles.details}>
-          <View style={styles.detailRow}>
-            <Feather name="clock" size={14} color={theme.textSecondary} />
-            <ThemedText secondary style={styles.detailText}>
-              {event.isAllDay ? "All Day" : formatTime(event.startDate)}
-            </ThemedText>
-          </View>
+          {event.isAllDay || isMultiDay ? null : event.startTime ? (
+            <View style={styles.detailRow}>
+              <Feather name="clock" size={14} color={theme.textSecondary} />
+              <ThemedText secondary style={styles.detailText}>
+                {getTimeDisplay()}
+              </ThemedText>
+            </View>
+          ) : null}
           {event.location ? (
             <View style={styles.detailRow}>
               <Feather name="map-pin" size={14} color={theme.textSecondary} />
