@@ -6,7 +6,6 @@ import { Card } from "@/components/Card";
 import { ThemedText } from "@/components/ThemedText";
 import { Badge } from "@/components/Badge";
 import { FavoriteButton } from "@/components/FavoriteButton";
-import { useTheme } from "@/hooks/useTheme";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { Program, JackrabbitClass } from "@/types/api";
 
@@ -17,16 +16,7 @@ interface ProgramCardProps {
   showFavorite?: boolean;
 }
 
-export function ProgramCard({ program, classes, onPress, showFavorite = true }: ProgramCardProps) {
-  const { theme } = useTheme();
-  
-  const totalOpenings = classes?.reduce(
-    (sum, c) => sum + c.openings.calculated_openings,
-    0
-  ) || 0;
-  
-  const hasAvailability = totalOpenings > 0;
-
+export function ProgramCard({ program, onPress, showFavorite = true }: ProgramCardProps) {
   return (
     <Card onPress={onPress} noPadding style={styles.card}>
       <ImageBackground
@@ -35,7 +25,7 @@ export function ProgramCard({ program, classes, onPress, showFavorite = true }: 
         imageStyle={styles.image}
       >
         <LinearGradient
-          colors={["transparent", "rgba(0,0,0,0.8)"]}
+          colors={["transparent", "rgba(0,0,0,0.85)"]}
           style={styles.gradient}
         >
           {showFavorite ? (
@@ -49,29 +39,21 @@ export function ProgramCard({ program, classes, onPress, showFavorite = true }: 
             </View>
           ) : null}
           <View style={styles.content}>
-            <View style={styles.badges}>
+            {program.programCategory?.name ? (
               <Badge
-                label={program.programCategory?.name || program.jackrabbitCat1 || "Program"}
+                label={program.programCategory.name}
                 variant="primary"
+                style={styles.categoryBadge}
               />
-              {hasAvailability ? (
-                <Badge
-                  label={`${totalOpenings} spots`}
-                  variant="success"
-                />
-              ) : (
-                <Badge
-                  label="Waitlist"
-                  variant="warning"
-                />
-              )}
-            </View>
-            <ThemedText type="h4" style={styles.title}>
+            ) : null}
+            <ThemedText type="h2" style={styles.title}>
               {program.name}
             </ThemedText>
-            <ThemedText style={styles.ageRange}>
-              Ages {program.ageRange}
-            </ThemedText>
+            {program.ageRange ? (
+              <ThemedText style={styles.ageRange}>
+                Ages {program.ageRange}
+              </ThemedText>
+            ) : null}
           </View>
         </LinearGradient>
       </ImageBackground>
@@ -81,7 +63,7 @@ export function ProgramCard({ program, classes, onPress, showFavorite = true }: 
 
 const styles = StyleSheet.create({
   card: {
-    height: 180,
+    height: 200,
   },
   imageBackground: {
     flex: 1,
@@ -107,16 +89,18 @@ const styles = StyleSheet.create({
   content: {
     gap: Spacing.xs,
   },
-  badges: {
-    flexDirection: "row",
-    gap: Spacing.sm,
+  categoryBadge: {
+    alignSelf: "flex-start",
     marginBottom: Spacing.xs,
   },
   title: {
     color: "#FFFFFF",
+    fontSize: 24,
+    fontWeight: "700",
   },
   ageRange: {
-    color: "rgba(255,255,255,0.8)",
-    fontSize: 14,
+    color: "rgba(255,255,255,0.85)",
+    fontSize: 15,
+    marginTop: Spacing.xs,
   },
 });

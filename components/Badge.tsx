@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, ViewStyle } from "react-native";
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
@@ -10,9 +10,10 @@ type BadgeVariant = "default" | "primary" | "success" | "warning" | "error" | "i
 interface BadgeProps {
   label: string;
   variant?: BadgeVariant;
+  style?: ViewStyle;
 }
 
-export function Badge({ label, variant = "default" }: BadgeProps) {
+export function Badge({ label, variant = "default", style }: BadgeProps) {
   const { theme, isDark } = useTheme();
 
   const getColors = () => {
@@ -53,7 +54,7 @@ export function Badge({ label, variant = "default" }: BadgeProps) {
   const colors = getColors();
 
   return (
-    <View style={[styles.badge, { backgroundColor: colors.bg }]}>
+    <View style={[styles.badge, { backgroundColor: colors.bg }, style]}>
       <ThemedText style={[styles.text, { color: colors.text }]}>
         {label}
       </ThemedText>
