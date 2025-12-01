@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Keyboard,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -164,11 +165,7 @@ export function LeoChatModal() {
           </Pressable>
         </View>
 
-        <KeyboardAvoidingView
-          style={styles.keyboardAvoid}
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
-        >
+        <View style={styles.keyboardAvoid}>
           <FlatList
             ref={flatListRef}
             data={chatMessages}
@@ -185,55 +182,65 @@ export function LeoChatModal() {
               }
             }}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            automaticallyAdjustKeyboardInsets={true}
+            onScrollBeginDrag={Keyboard.dismiss}
           />
 
-          <View
-            style={[
-              styles.inputContainer,
-              { 
-                paddingBottom: insets.bottom + Spacing.md,
-                borderTopColor: theme.border,
-              },
-            ]}
+          <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            keyboardVerticalOffset={0}
           >
-            <TextInput
+            <View
               style={[
-                styles.input,
-                {
-                  backgroundColor: theme.backgroundDefault,
-                  color: theme.text,
+                styles.inputContainer,
+                { 
+                  paddingBottom: Math.max(insets.bottom, Spacing.md),
+                  borderTopColor: theme.border,
+                  backgroundColor: isDark ? theme.backgroundSecondary : theme.background,
                 },
               ]}
-              placeholder="Type a message..."
-              placeholderTextColor={theme.textSecondary}
-              value={inputText}
-              onChangeText={setInputText}
-              multiline
-              maxLength={1000}
-              onSubmitEditing={handleSend}
-              returnKeyType="send"
-            />
-            <Pressable
-              onPress={handleSend}
-              disabled={!inputText.trim() || isChatLoading}
-              style={({ pressed }) => [
-                styles.sendButton,
-                {
-                  backgroundColor: theme.primary,
-                  opacity: (!inputText.trim() || isChatLoading) ? 0.5 : pressed ? 0.8 : 1,
-                },
-              ]}
-              accessibilityLabel="Send message"
-              accessibilityRole="button"
             >
-              {isChatLoading ? (
-                <ActivityIndicator size="small" color="#FFFFFF" />
-              ) : (
-                <Feather name="send" size={20} color="#FFFFFF" />
-              )}
-            </Pressable>
-          </View>
-        </KeyboardAvoidingView>
+              <TextInput
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: theme.backgroundDefault,
+                    color: theme.text,
+                  },
+                ]}
+                placeholder="Type a message..."
+                placeholderTextColor={theme.textSecondary}
+                value={inputText}
+                onChangeText={setInputText}
+                multiline
+                maxLength={1000}
+                onSubmitEditing={handleSend}
+                returnKeyType="send"
+                blurOnSubmit={false}
+              />
+              <Pressable
+                onPress={handleSend}
+                disabled={!inputText.trim() || isChatLoading}
+                style={({ pressed }) => [
+                  styles.sendButton,
+                  {
+                    backgroundColor: theme.primary,
+                    opacity: (!inputText.trim() || isChatLoading) ? 0.5 : pressed ? 0.8 : 1,
+                  },
+                ]}
+                accessibilityLabel="Send message"
+                accessibilityRole="button"
+              >
+                {isChatLoading ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Feather name="send" size={20} color="#FFFFFF" />
+                )}
+              </Pressable>
+            </View>
+          </KeyboardAvoidingView>
+        </View>
       </ThemedView>
     </Modal>
   );
