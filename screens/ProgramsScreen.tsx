@@ -45,7 +45,16 @@ export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
         categorySet.add(p.programCategory.name);
       }
     });
-    return ["All", ...Array.from(categorySet).sort()];
+    
+    const priorityOrder = ["Gymnastics", "Ninja", "Martial Arts"];
+    const allCategories = Array.from(categorySet);
+    
+    const prioritized = priorityOrder.filter((cat) => allCategories.includes(cat));
+    const remaining = allCategories
+      .filter((cat) => !priorityOrder.includes(cat))
+      .sort();
+    
+    return ["All", ...prioritized, ...remaining];
   }, [programs]);
 
   const onRefresh = useCallback(async () => {
