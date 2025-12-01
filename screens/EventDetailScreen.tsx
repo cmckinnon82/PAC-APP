@@ -121,7 +121,7 @@ export default function EventDetailScreen({ navigation, route }: EventDetailScre
           </View>
         </View>
 
-        {!event.isAllDay ? (
+        {!event.isAllDay && !isMultiDay ? (
           <View style={styles.infoRow}>
             <View style={[styles.iconContainer, { backgroundColor: `${theme.primary}15` }]}>
               <Feather name="clock" size={20} color={theme.primary} />
