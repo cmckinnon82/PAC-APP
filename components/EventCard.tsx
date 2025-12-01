@@ -7,6 +7,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { Badge } from "@/components/Badge";
 import { useTheme } from "@/hooks/useTheme";
 import { Spacing } from "@/constants/theme";
+import { getMonthAbbrev, getDayOfMonth, formatTimeRange, isMultiDayEvent } from "@/utils/date";
 import type { Event } from "@/types/api";
 
 interface EventCardProps {
@@ -17,52 +18,17 @@ interface EventCardProps {
 export function EventCard({ event, onPress }: EventCardProps) {
   const { theme } = useTheme();
 
-  const parseLocalDate = (dateString: string) => {
-    const [year, month, day] = dateString.split("-").map(Number);
-    return new Date(year, month - 1, day);
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = parseLocalDate(dateString);
-    return date.toLocaleDateString("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    });
-  };
-
-  const formatTime = (timeString?: string) => {
-    if (!timeString) return "";
-    const [hours, minutes] = timeString.split(":").map(Number);
-    const date = new Date();
-    date.setHours(hours, minutes);
-    return date.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  };
-
-  const getTimeDisplay = () => {
-    if (!event.startTime) return "";
-    const startFormatted = formatTime(event.startTime);
-    if (event.endTime && event.endTime !== event.startTime) {
-      const endFormatted = formatTime(event.endTime);
-      return `${startFormatted} - ${endFormatted}`;
-    }
-    return startFormatted;
-  };
-
-  const isMultiDay = event.endDate && event.startDate !== event.endDate;
+  const isMultiDay = isMultiDayEvent(event.startDate, event.endDate);
 
   return (
     <Card onPress={onPress} style={styles.card}>
       <View style={styles.dateContainer}>
         <View style={[styles.dateBadge, { backgroundColor: theme.primary }]}>
           <ThemedText style={styles.dateMonth}>
-            {parseLocalDate(event.startDate).toLocaleDateString("en-US", { month: "short" }).toUpperCase()}
+            {getMonthAbbrev(event.startDate)}
           </ThemedText>
           <ThemedText style={styles.dateDay}>
-            {parseLocalDate(event.startDate).getDate()}
+            {getDayOfMonth(event.startDate)}
           </ThemedText>
         </View>
       </View>
@@ -79,7 +45,7 @@ export function EventCard({ event, onPress }: EventCardProps) {
             <View style={styles.detailRow}>
               <Feather name="clock" size={14} color={theme.textSecondary} />
               <ThemedText secondary style={styles.detailText}>
-                {getTimeDisplay()}
+                {formatTimeRange(event.startTime, event.endTime)}
               </ThemedText>
             </View>
           ) : null}

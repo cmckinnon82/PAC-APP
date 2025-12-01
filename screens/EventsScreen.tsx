@@ -14,15 +14,11 @@ import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
 import { useEvents } from "@/hooks/useApi";
 import { Spacing, BorderRadius } from "@/constants/theme";
+import { parseLocalDate, getMonthYearKey, getTodayMidnight } from "@/utils/date";
 import type { EventsStackParamList } from "@/navigation/EventsStackNavigator";
 import type { Event } from "@/types/api";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-const parseLocalDate = (dateString: string) => {
-  const [year, month, day] = dateString.split("-").map(Number);
-  return new Date(year, month - 1, day);
-};
 
 type EventsScreenProps = {
   navigation: NativeStackNavigationProp<EventsStackParamList, "Events">;
@@ -64,7 +60,7 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
     if (!sortedEvents.length) return [];
     
     const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const today = getTodayMidnight();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
     
@@ -99,7 +95,7 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
     
     upcomingEvents.forEach((event) => {
       const date = parseLocalDate(event.startDate);
-      const monthKey = date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      const monthKey = getMonthYearKey(event.startDate);
       
       if (!groups[monthKey]) {
         groups[monthKey] = { date: new Date(date.getFullYear(), date.getMonth(), 1), events: [] };

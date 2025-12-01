@@ -26,6 +26,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/appStore";
 import { usePrograms, useEvents, useAnnouncements, useJackrabbitClasses } from "@/hooks/useApi";
 import { Spacing, BorderRadius, Colors, Shadows } from "@/constants/theme";
+import { parseLocalDate, getTodayMidnight } from "@/utils/date";
 import type { HomeStackParamList } from "@/navigation/HomeStackNavigator";
 import type { MainTabParamList } from "@/navigation/MainTabNavigator";
 import type { Event } from "@/types/api";
@@ -35,11 +36,6 @@ type HomeScreenProps = {
 };
 
 const { width } = Dimensions.get("window");
-
-const parseLocalDate = (dateString: string) => {
-  const [year, month, day] = dateString.split("-").map(Number);
-  return new Date(year, month - 1, day);
-};
 
 interface QuickActionItemProps {
   icon?: keyof typeof Feather.glyphMap;
@@ -119,13 +115,12 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   
   const upcomingEvents = React.useMemo(() => {
     if (!events) return [];
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
+    const today = getTodayMidnight();
     
     return events
       .filter((event) => {
         const eventDate = parseLocalDate(event.startDate);
-        return eventDate >= now;
+        return eventDate >= today;
       })
       .sort((a, b) => {
         const dateA = parseLocalDate(a.startDate).getTime();

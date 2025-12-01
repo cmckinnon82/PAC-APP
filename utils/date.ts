@@ -1,0 +1,160 @@
+/**
+ * Date Utilities for Pioneer Athletic Center App
+ * 
+ * IMPORTANT: Always use these utilities instead of `new Date(dateString)` for API dates.
+ * 
+ * The Problem:
+ * When JavaScript parses "2025-12-24" using `new Date()`, it interprets it as midnight UTC.
+ * In US timezones (UTC-5 to UTC-8), this becomes the previous day (Dec 23 at 7pm EST).
+ * 
+ * The Solution:
+ * Use `parseLocalDate()` which correctly parses "YYYY-MM-DD" as a local date.
+ * 
+ * Usage:
+ *   import { parseLocalDate, formatDate, formatTime, formatTimeRange } from "@/utils/date";
+ *   
+ *   // Parse API date strings
+ *   const date = parseLocalDate(event.startDate);
+ *   
+ *   // Format for display
+ *   const dateStr = formatDate(event.startDate, "long"); // "Wednesday, December 24, 2025"
+ *   const timeStr = formatTime("17:30"); // "5:30 PM"
+ */
+
+/**
+ * Parses a "YYYY-MM-DD" date string as a local date (not UTC).
+ * ALWAYS use this instead of `new Date(dateString)` for API date strings.
+ */
+export function parseLocalDate(dateString: string): Date {
+  const [year, month, day] = dateString.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/**
+ * Formats a date string for display.
+ * @param dateString - "YYYY-MM-DD" format from API
+ * @param format - "short" (Dec 24), "medium" (Sat, Dec 24), "long" (Saturday, December 24, 2025)
+ */
+export function formatDate(
+  dateString: string,
+  format: "short" | "medium" | "long" = "medium"
+): string {
+  const date = parseLocalDate(dateString);
+  
+  switch (format) {
+    case "short":
+      return date.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      });
+    case "medium":
+      return date.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+      });
+    case "long":
+      return date.toLocaleDateString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      });
+  }
+}
+
+/**
+ * Gets the month abbreviation from a date string (e.g., "DEC").
+ */
+export function getMonthAbbrev(dateString: string): string {
+  const date = parseLocalDate(dateString);
+  return date.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+}
+
+/**
+ * Gets the day of the month from a date string.
+ */
+export function getDayOfMonth(dateString: string): number {
+  const date = parseLocalDate(dateString);
+  return date.getDate();
+}
+
+/**
+ * Formats a time string (HH:MM) for display.
+ * @param timeString - "HH:MM" format (24-hour) from API
+ * @returns Formatted time string like "5:30 PM"
+ */
+export function formatTime(timeString: string): string {
+  if (!timeString) return "";
+  const [hours, minutes] = timeString.split(":").map(Number);
+  const date = new Date();
+  date.setHours(hours, minutes);
+  return date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+/**
+ * Formats a time range for display.
+ * @param startTime - "HH:MM" format (24-hour)
+ * @param endTime - "HH:MM" format (24-hour)
+ * @returns Formatted range like "5:30 PM - 9:00 PM" or just start time if same
+ */
+export function formatTimeRange(startTime?: string, endTime?: string): string {
+  if (!startTime) return "";
+  const startFormatted = formatTime(startTime);
+  if (endTime && endTime !== startTime) {
+    const endFormatted = formatTime(endTime);
+    return `${startFormatted} - ${endFormatted}`;
+  }
+  return startFormatted;
+}
+
+/**
+ * Formats a date range for display.
+ * @param startDate - "YYYY-MM-DD" format
+ * @param endDate - "YYYY-MM-DD" format (optional)
+ * @returns Formatted range like "Dec 24 - Dec 26" or just start if same/no end
+ */
+export function formatDateRange(startDate: string, endDate?: string | null): string {
+  const startFormatted = formatDate(startDate, "short");
+  if (endDate && endDate !== startDate) {
+    const endFormatted = formatDate(endDate, "short");
+    return `${startFormatted} - ${endFormatted}`;
+  }
+  return startFormatted;
+}
+
+/**
+ * Checks if two dates span multiple days.
+ */
+export function isMultiDayEvent(startDate: string, endDate?: string | null): boolean {
+  return !!(endDate && startDate !== endDate);
+}
+
+/**
+ * Gets today's date at midnight for comparison.
+ */
+export function getTodayMidnight(): Date {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  return now;
+}
+
+/**
+ * Checks if a date is today or in the future.
+ */
+export function isUpcoming(dateString: string): boolean {
+  const date = parseLocalDate(dateString);
+  const today = getTodayMidnight();
+  return date >= today;
+}
+
+/**
+ * Gets the month/year key for grouping (e.g., "December 2025").
+ */
+export function getMonthYearKey(dateString: string): string {
+  const date = parseLocalDate(dateString);
+  return date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+}

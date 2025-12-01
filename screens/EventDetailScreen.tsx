@@ -14,6 +14,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { useTheme } from "@/hooks/useTheme";
 import { useEvents } from "@/hooks/useApi";
 import { Spacing, BorderRadius } from "@/constants/theme";
+import { parseLocalDate, formatDate, formatTimeRange, isMultiDayEvent } from "@/utils/date";
 import type { EventsStackParamList } from "@/navigation/EventsStackNavigator";
 
 type EventDetailScreenProps = {
@@ -32,49 +33,13 @@ export default function EventDetailScreen({ navigation, route }: EventDetailScre
     return events?.find((e) => String(e.id) === String(eventId));
   }, [passedEvent, events, eventId]);
 
-  const parseLocalDate = (dateString: string) => {
-    const [year, month, day] = dateString.split("-").map(Number);
-    return new Date(year, month - 1, day);
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = parseLocalDate(dateString);
-    return date.toLocaleDateString("en-US", {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
-
-  const formatTime = (timeString?: string) => {
-    if (!timeString) return "";
-    const [hours, minutes] = timeString.split(":").map(Number);
-    const date = new Date();
-    date.setHours(hours, minutes);
-    return date.toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  };
-
-  const getTimeDisplay = () => {
-    if (!event?.startTime) return "";
-    const startFormatted = formatTime(event.startTime);
-    if (event.endTime && event.endTime !== event.startTime) {
-      const endFormatted = formatTime(event.endTime);
-      return `${startFormatted} - ${endFormatted}`;
-    }
-    return startFormatted;
-  };
-
-  const isMultiDay = event?.endDate && event?.startDate !== event?.endDate;
+  const isMultiDay = event ? isMultiDayEvent(event.startDate, event.endDate) : false;
 
   const handleAddToCalendar = () => {
     if (!event) return;
     
-    const startDate = new Date(event.startDate);
-    const endDate = event.endDate ? new Date(event.endDate) : startDate;
+    const startDate = parseLocalDate(event.startDate);
+    const endDate = event.endDate ? parseLocalDate(event.endDate) : startDate;
     
     const calendarUrl = Platform.select({
       ios: `calshow:${startDate.getTime() / 1000}`,
@@ -133,8 +98,8 @@ export default function EventDetailScreen({ navigation, route }: EventDetailScre
               Date
             </ThemedText>
             <ThemedText secondary>
-              {formatDate(event.startDate)}
-              {isMultiDay ? ` - ${formatDate(event.endDate!)}` : ""}
+              {formatDate(event.startDate, "long")}
+              {isMultiDay ? ` - ${formatDate(event.endDate!, "long")}` : ""}
             </ThemedText>
           </View>
         </View>
@@ -149,7 +114,7 @@ export default function EventDetailScreen({ navigation, route }: EventDetailScre
                 Time
               </ThemedText>
               <ThemedText secondary>
-                {getTimeDisplay()}
+                {formatTimeRange(event.startTime, event.endTime)}
               </ThemedText>
             </View>
           </View>

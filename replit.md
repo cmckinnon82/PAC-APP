@@ -52,6 +52,8 @@ A cross-platform mobile application for Pioneer Athletic Center built with Expo 
 │   └── appStore.ts         # App-wide state (chat, favorites, notifications)
 ├── constants/              # Theme and configuration
 │   └── theme.ts            # Colors, spacing, typography
+├── utils/                  # Utility functions
+│   └── date.ts             # Date parsing and formatting utilities
 └── types/                  # TypeScript types
     └── api.ts
 ```
@@ -152,6 +154,38 @@ External portal via Jackrabbit: `https://app.jackrabbitclass.com/jr3.0/ParentPor
 - Updated appStore with notification settings and push token persistence
 - Made favorites add/remove operations idempotent to prevent duplicates
 - Added robust error handling for notification permission requests and device settings navigation
+
+## Development Rules
+
+### Date Handling (CRITICAL)
+**NEVER use `new Date(dateString)` for API date strings like "2025-12-24".**
+
+JavaScript interprets "YYYY-MM-DD" as midnight UTC, which becomes the previous day in US timezones. Always use the utilities in `utils/date.ts`:
+
+```typescript
+import { parseLocalDate, formatDate, formatTimeRange, isMultiDayEvent } from "@/utils/date";
+
+// Parse API dates correctly
+const date = parseLocalDate(event.startDate);  // Correct: local date
+// NOT: new Date(event.startDate)              // Wrong: UTC interpretation
+
+// Format for display
+formatDate(event.startDate, "long");           // "Wednesday, December 24, 2025"
+formatTimeRange(event.startTime, event.endTime); // "5:30 PM - 9:00 PM"
+isMultiDayEvent(event.startDate, event.endDate); // true/false
+```
+
+Available utilities:
+- `parseLocalDate(dateString)` - Parse "YYYY-MM-DD" as local date
+- `formatDate(dateString, format)` - Format date (short/medium/long)
+- `formatTime(timeString)` - Format "HH:MM" to "5:30 PM"
+- `formatTimeRange(start, end)` - Format time range
+- `getMonthAbbrev(dateString)` - Get "DEC" from date
+- `getDayOfMonth(dateString)` - Get day number
+- `isMultiDayEvent(start, end)` - Check if spans multiple days
+- `getTodayMidnight()` - Get today at 00:00 for comparisons
+- `isUpcoming(dateString)` - Check if date is today or future
+- `getMonthYearKey(dateString)` - Get "December 2025" for grouping
 
 ## Development Notes
 
