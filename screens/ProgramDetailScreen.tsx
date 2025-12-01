@@ -81,9 +81,23 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
   const classes = useMemo(() => {
     if (!allClasses || !program) return [];
     if (!program.jackrabbitCat1) return [];
-    return allClasses.filter(
-      (c) => c.category1.toLowerCase() === program.jackrabbitCat1.toLowerCase()
-    );
+    
+    return allClasses.filter((c) => {
+      const cat1Match = c.category1.toLowerCase() === program.jackrabbitCat1.toLowerCase();
+      if (!cat1Match) return false;
+      
+      if (program.jackrabbitCat2) {
+        const cat2Match = c.category2?.toLowerCase() === program.jackrabbitCat2.toLowerCase();
+        if (!cat2Match) return false;
+      }
+      
+      if (program.jackrabbitCat3) {
+        const cat3Match = c.category3?.toLowerCase() === program.jackrabbitCat3.toLowerCase();
+        if (!cat3Match) return false;
+      }
+      
+      return true;
+    });
   }, [allClasses, program]);
 
   const classesByDay = useMemo(() => {

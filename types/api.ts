@@ -3,6 +3,8 @@ export interface Program {
   name: string;
   description: string;
   jackrabbitCat1: string;
+  jackrabbitCat2?: string;
+  jackrabbitCat3?: string;
   imageUrl?: string;
   programCategoryId?: number;
   programCategory?: ProgramCategory;

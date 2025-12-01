@@ -56,6 +56,8 @@ class ApiClient {
         name: p.displayName || p.name || "Program",
         description: p.description || p.longDescription || "",
         jackrabbitCat1: p.jackrabbitCat1 || "",
+        jackrabbitCat2: p.jackrabbitCat2 || "",
+        jackrabbitCat3: p.jackrabbitCat3 || "",
         imageUrl: p.imageUrl,
         programCategoryId: p.programCategoryId,
         programCategory: p.programCategory,
