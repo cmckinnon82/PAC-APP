@@ -114,7 +114,11 @@ class ApiClient {
     const rawCamps = await this.fetch<any[]>(endpoint);
     return rawCamps
       .filter((camp) => camp.active !== false)
-      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
+      .sort((a, b) => {
+        const dateA = a.startDate ? new Date(a.startDate).getTime() : Infinity;
+        const dateB = b.startDate ? new Date(b.startDate).getTime() : Infinity;
+        return dateA - dateB;
+      })
       .map((camp) => ({
         id: camp.id,
         name: camp.name || camp.title || "Camp",
