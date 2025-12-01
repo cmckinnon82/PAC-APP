@@ -190,6 +190,19 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
                   >
                     <ThemedText style={styles.registerButtonText}>Request Eval</ThemedText>
                   </Pressable>
+                ) : classItem.openings.calculated_openings <= 0 ? (
+                  <Pressable
+                    onPress={() => handleRegister(classItem.online_reg_link)}
+                    style={({ pressed }) => [
+                      styles.registerButton,
+                      styles.waitlistButton,
+                      { opacity: pressed ? 0.8 : 1 },
+                    ]}
+                    accessibilityLabel="Join waitlist"
+                    accessibilityRole="button"
+                  >
+                    <ThemedText style={styles.waitlistButtonText}>Join Waitlist</ThemedText>
+                  </Pressable>
                 ) : (
                   <Pressable
                     onPress={() => handleRegister(classItem.online_reg_link)}
@@ -327,7 +340,14 @@ const styles = StyleSheet.create({
   evaluationButton: {
     backgroundColor: "#FF6B35",
   },
+  waitlistButton: {
+    backgroundColor: "#9CA3AF",
+  },
   registerButtonText: {
+    color: "#FFFFFF",
+    fontWeight: "600",
+  },
+  waitlistButtonText: {
     color: "#FFFFFF",
     fontWeight: "600",
   },
