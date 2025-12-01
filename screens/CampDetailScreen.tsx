@@ -423,12 +423,22 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
 
                 <View style={styles.sessionFooter}>
                   <View style={styles.priceContainer}>
-                    <ThemedText type="h3" style={{ color: theme.primary }}>
-                      ${(classItem.tuition.fee * days.length).toFixed(2)}
-                    </ThemedText>
-                    <ThemedText secondary style={styles.priceNote}>
-                      (${classItem.tuition.fee}/day)
-                    </ThemedText>
+                    {(() => {
+                      const category2Lower = (classItem.category2 || "").toLowerCase();
+                      const isFullOrHalfDay = category2Lower.includes("full day") || category2Lower.includes("half day");
+                      const multiplier = isFullOrHalfDay ? 4 : days.length;
+                      const weeklyPrice = classItem.tuition.fee * multiplier;
+                      return (
+                        <>
+                          <ThemedText type="h3" style={{ color: theme.primary }}>
+                            ${weeklyPrice.toFixed(2)}
+                          </ThemedText>
+                          <ThemedText secondary style={styles.priceNote}>
+                            (${classItem.tuition.fee}/day)
+                          </ThemedText>
+                        </>
+                      );
+                    })()}
                   </View>
                   <View style={styles.actionRow}>
                     <Pressable
