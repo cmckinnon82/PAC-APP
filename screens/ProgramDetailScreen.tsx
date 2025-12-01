@@ -281,7 +281,14 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
               >
                 {dayGroup.classes.map((classItem) => (
                   <View key={classItem.id} style={[styles.carouselCard, { width: CARD_WIDTH }]}>
-                    <View style={styles.classInnerCard}>
+                    <View style={[
+                      styles.classInnerCard,
+                      { 
+                        backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "#FFFFFF",
+                        borderWidth: isDark ? 0 : 1,
+                        borderColor: isDark ? "transparent" : "rgba(0,0,0,0.08)",
+                      }
+                    ]}>
                       <ThemedText type="h2" style={styles.startTimeText}>
                         {formatTime(classItem.start_time, use12Hour)}
                       </ThemedText>
@@ -508,7 +515,6 @@ const styles = StyleSheet.create({
     marginRight: Spacing.md,
   },
   classInnerCard: {
-    backgroundColor: "rgba(128,128,128,0.05)",
     borderRadius: BorderRadius.md,
     padding: Spacing.md,
     alignItems: "center",
