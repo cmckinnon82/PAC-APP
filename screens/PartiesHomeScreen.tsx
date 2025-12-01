@@ -1,8 +1,9 @@
 import React from "react";
-import { View, StyleSheet, Pressable } from "react-native";
+import { View, StyleSheet, Pressable, Platform } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
 import { Feather } from "@expo/vector-icons";
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 
 import { ScreenScrollView } from "@/components/ScreenScrollView";
 import { ThemedText } from "@/components/ThemedText";
@@ -120,6 +121,7 @@ function PackageCard({
 }
 
 export default function PartiesHomeScreen({ navigation }: Props) {
+  const tabBarHeight = useBottomTabBarHeight();
   const { theme, isDark } = useTheme();
   const { data: packages, isLoading, error } = usePartyPackages();
   const { selectedPackage, setPackage, reset } = usePartyBookingStore();
@@ -193,7 +195,7 @@ export default function PartiesHomeScreen({ navigation }: Props) {
       <View style={styles.bottomSpacer} />
 
       {selectedPackage ? (
-        <View style={styles.ctaContainer}>
+        <View style={[styles.ctaContainer, { paddingBottom: tabBarHeight + Spacing.lg }]}>
           <Button onPress={handleContinue} style={styles.ctaButton}>
             <ThemedText style={styles.ctaText}>
               Continue with {selectedPackage.name}
@@ -324,7 +326,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   bottomSpacer: {
-    height: 100,
+    height: 140,
   },
   ctaContainer: {
     position: "absolute",
