@@ -8,7 +8,8 @@ import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 
-const PacLogoFull = require("@/assets/pac-logo-full.png");
+const PacLogoLight = require("@/assets/pac-logo-full.png");
+const PacLogoDark = require("@/assets/pac-logo-dark.png");
 
 import { ThemedText } from "@/components/ThemedText";
 import { ProgramCard } from "@/components/ProgramCard";
@@ -158,7 +159,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
     >
       <View style={styles.logoContainer}>
         <Image
-          source={PacLogoFull}
+          source={isDark ? PacLogoDark : PacLogoLight}
           style={styles.logo}
           contentFit="contain"
         />
