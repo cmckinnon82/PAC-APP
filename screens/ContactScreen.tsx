@@ -18,13 +18,17 @@ type ContactScreenProps = {
 };
 
 const INQUIRY_TYPES = [
-  { label: "General", value: "General" },
-  { label: "Enrollment", value: "Enrollment" },
-  { label: "Make-Up", value: "Make-Up" },
-  { label: "Birthday Party", value: "Birthday Party" },
-  { label: "Programs", value: "Programs" },
-  { label: "Pricing", value: "Pricing" },
-  { label: "Other", value: "Other" },
+  { label: "Program Information", value: "Program Information" },
+  { label: "Membership Questions", value: "Membership Questions" },
+  { label: "Schedule Information", value: "Schedule Information" },
+  { label: "Make-up", value: "Make-up" },
+  { label: "Private Training", value: "Private Training" },
+  { label: "Facility Rental", value: "Facility Rental" },
+  { label: "Events", value: "Events" },
+  { label: "Birthday Parties", value: "Birthday Parties" },
+  { label: "Camps", value: "Camps" },
+  { label: "Proshop/Merchandise", value: "Proshop/Merchandise" },
+  { label: "General Questions", value: "General Questions" },
 ];
 
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -32,7 +36,7 @@ const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "S
 export default function ContactScreen({ navigation }: ContactScreenProps) {
   const { theme, isDark } = useTheme();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectedType, setSelectedType] = useState("General");
+  const [selectedType, setSelectedType] = useState("General Questions");
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     firstName: "",
@@ -75,7 +79,7 @@ export default function ContactScreen({ navigation }: ContactScreenProps) {
       return;
     }
 
-    if (selectedType === "Make-Up" && selectedDays.length === 0) {
+    if (selectedType === "Make-up" && selectedDays.length === 0) {
       Alert.alert("Missing Information", "Please select at least one available day for your make-up class.");
       return;
     }
@@ -106,7 +110,7 @@ export default function ContactScreen({ navigation }: ContactScreenProps) {
         submitData.program = formData.program.trim();
       }
 
-      if (selectedType === "Make-Up" && selectedDays.length > 0) {
+      if (selectedType === "Make-up" && selectedDays.length > 0) {
         submitData.availableDays = selectedDays.join(", ");
       }
 
@@ -127,8 +131,8 @@ export default function ContactScreen({ navigation }: ContactScreenProps) {
     }
   };
 
-  const showChildFields = ["Enrollment", "Make-Up", "Programs", "Birthday Party"].includes(selectedType);
-  const showMakeUpFields = selectedType === "Make-Up";
+  const showChildFields = ["Program Information", "Make-up", "Private Training", "Birthday Parties", "Camps", "Schedule Information"].includes(selectedType);
+  const showMakeUpFields = selectedType === "Make-up";
 
   return (
     <ScreenKeyboardAwareScrollView>
