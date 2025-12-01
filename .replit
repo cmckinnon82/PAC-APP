@@ -96,3 +96,8 @@ value = "1"
 path = "/*"
 name = "expo-sfv-version"
 value = "0"
+
+[userenv]
+
+[userenv.shared]
+PUSH_MOBILE_API_KEY = "2HXFKqMUHm01_B5sB_GFypQMB_tvai4xpKOoiDNeKPE"
