@@ -2,15 +2,14 @@ import React, { useCallback } from "react";
 import { View, StyleSheet, ScrollView, RefreshControl, Dimensions, Pressable } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
+import { useHeaderHeight } from "@react-navigation/elements";
+import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
 
-import { ScreenScrollView } from "@/components/ScreenScrollView";
 import { ThemedText } from "@/components/ThemedText";
-import { ThemedView } from "@/components/ThemedView";
 import { ProgramCard } from "@/components/ProgramCard";
-import { CampTypeCard } from "@/components/CampTypeCard";
 import { EventCard } from "@/components/EventCard";
 import { SectionHeader } from "@/components/SectionHeader";
 import { CardSkeleton } from "@/components/SkeletonLoader";
@@ -73,6 +72,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   const tabNavigation = useNavigation<any>();
   const setLeoOpen = useAppStore((state) => state.setLeoOpen);
   const dismissedAnnouncements = useAppStore((state) => state.dismissedAnnouncements);
+  const headerHeight = useHeaderHeight();
+  const tabBarHeight = useBottomTabBarHeight();
   
   const { data: programs, isLoading: programsLoading, refetch: refetchPrograms, error: programsError } = usePrograms();
   const { data: events, isLoading: eventsLoading, refetch: refetchEvents, error: eventsError } = useEvents();
@@ -130,7 +131,15 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   const hasError = programsError && eventsError;
 
   return (
-    <ScreenScrollView
+    <ScrollView
+      style={[styles.scrollView, { backgroundColor: theme.backgroundRoot }]}
+      contentContainerStyle={[
+        styles.contentContainer,
+        { 
+          paddingTop: headerHeight + Spacing.sm,
+          paddingBottom: tabBarHeight + Spacing.xl,
+        }
+      ]}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />
       }
@@ -307,11 +316,17 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           </View>
         </>
       )}
-    </ScreenScrollView>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  scrollView: {
+    flex: 1,
+  },
+  contentContainer: {
+    paddingHorizontal: Spacing.xl,
+  },
   announcementBanner: {
     flexDirection: "row",
     alignItems: "center",
