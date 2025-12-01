@@ -18,8 +18,6 @@ type ProgramsScreenProps = {
   navigation: NativeStackNavigationProp<ProgramsStackParamList, "Programs">;
 };
 
-const CATEGORIES = ["All", "Gymnastics", "Ninja", "Dance", "Tumbling", "Sports"];
-
 export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
   const { theme } = useTheme();
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -27,6 +25,17 @@ export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
 
   const { data: programs, isLoading, refetch, error } = usePrograms();
   const { data: classes } = useJackrabbitClasses();
+
+  const categories = useMemo(() => {
+    if (!programs) return ["All"];
+    const categorySet = new Set<string>();
+    programs.forEach((p) => {
+      if (p.programCategory?.name) {
+        categorySet.add(p.programCategory.name);
+      }
+    });
+    return ["All", ...Array.from(categorySet).sort()];
+  }, [programs]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -59,7 +68,7 @@ export default function ProgramsScreen({ navigation }: ProgramsScreenProps) {
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.filterScroll}
       >
-        {CATEGORIES.map((category) => (
+        {categories.map((category) => (
           <FilterChip
             key={category}
             label={category}
