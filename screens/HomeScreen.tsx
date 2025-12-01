@@ -2,11 +2,13 @@ import React, { ReactNode, useCallback } from "react";
 import { View, StyleSheet, ScrollView, RefreshControl, Dimensions, Pressable } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useNavigation } from "@react-navigation/native";
-import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Image } from "expo-image";
+
+const PacLogoFull = require("@/assets/pac-logo-full.png");
 
 import { ThemedText } from "@/components/ThemedText";
 import { ProgramCard } from "@/components/ProgramCard";
@@ -74,7 +76,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   const tabNavigation = useNavigation<any>();
   const setLeoOpen = useAppStore((state) => state.setLeoOpen);
   const dismissedAnnouncements = useAppStore((state) => state.dismissedAnnouncements);
-  const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
   
   const { data: programs, isLoading: programsLoading, refetch: refetchPrograms, error: programsError } = usePrograms();
@@ -146,7 +148,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       contentContainerStyle={[
         styles.contentContainer,
         { 
-          paddingTop: headerHeight + Spacing.sm,
+          paddingTop: insets.top + Spacing.md,
           paddingBottom: tabBarHeight + Spacing.xl,
         }
       ]}
@@ -154,6 +156,14 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />
       }
     >
+      <View style={styles.logoContainer}>
+        <Image
+          source={PacLogoFull}
+          style={styles.logo}
+          contentFit="contain"
+        />
+      </View>
+
       {emergencyAnnouncements && emergencyAnnouncements.length > 0 ? (
         <View style={styles.emergencyBanner}>
           <View style={styles.emergencyIconContainer}>
@@ -352,6 +362,14 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     paddingHorizontal: Spacing.xl,
+  },
+  logoContainer: {
+    alignItems: "center",
+    marginBottom: Spacing.lg,
+  },
+  logo: {
+    width: width * 0.6,
+    height: width * 0.4,
   },
   announcementBanner: {
     flexDirection: "row",

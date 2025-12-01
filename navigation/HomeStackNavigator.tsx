@@ -30,13 +30,7 @@ export default function HomeStackNavigator() {
         name="Home"
         component={HomeScreen}
         options={{
-          headerTitle: () => <HeaderTitle />,
-          headerTransparent: false,
-          headerStyle: {
-            backgroundColor: "#0297db",
-          },
-          headerTintColor: "#FFFFFF",
-          headerShadowVisible: false,
+          headerShown: false,
         }}
       />
       <Stack.Screen
