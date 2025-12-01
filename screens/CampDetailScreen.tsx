@@ -357,12 +357,13 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
             const totalOpenings = classItem.openings.calculated_openings;
             const days = getDaysBetween(classItem.start_date, classItem.end_date);
             const perDayOpenings = getPerDayOpenings(totalOpenings, days.length);
+            const displayTitle = classItem.category2 || classItem.name;
             
             return (
               <Card key={classItem.id} style={styles.sessionCard}>
                 <View style={styles.sessionHeader}>
                   <View style={styles.sessionInfo}>
-                    <ThemedText type="h4">{classItem.name}</ThemedText>
+                    <ThemedText type="h4">{displayTitle}</ThemedText>
                     <View style={styles.sessionMeta}>
                       <View style={styles.metaRow}>
                         <Feather name="clock" size={14} color={theme.textSecondary} />
