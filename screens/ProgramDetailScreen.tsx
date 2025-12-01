@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { View, StyleSheet, ImageBackground, Pressable, Linking, Platform, ScrollView, Dimensions } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RouteProp } from "@react-navigation/native";
@@ -46,6 +46,7 @@ interface DayGroup {
 export default function ProgramDetailScreen({ navigation, route }: ProgramDetailScreenProps) {
   const { theme, isDark } = useTheme();
   const { programId } = route.params;
+  const [hideFullClasses, setHideFullClasses] = useState(false);
 
   const { data: programs, isLoading: programsLoading, error: programsError, refetch } = usePrograms();
   const { data: allClasses, isLoading: classesLoading } = useJackrabbitClasses();
@@ -75,6 +76,7 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
       const dayKey = day.toLowerCase() as DayKey;
       const dayClasses = classes
         .filter((c) => c.meeting_days[dayKey])
+        .filter((c) => !hideFullClasses || c.openings.calculated_openings > 0)
         .sort((a, b) => {
           const timeA = a.start_time.replace(":", "");
           const timeB = b.start_time.replace(":", "");
@@ -86,7 +88,7 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
     });
     
     return dayGroups;
-  }, [classes]);
+  }, [classes, hideFullClasses]);
 
   const handleRegister = async (registrationLink: string) => {
     try {
@@ -183,9 +185,34 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
       </View>
 
       <View style={styles.section}>
-        <ThemedText type="h3" style={styles.sectionTitle}>
-          Available Classes
-        </ThemedText>
+        <View style={styles.sectionHeader}>
+          <ThemedText type="h3" style={styles.sectionTitle}>
+            Available Classes
+          </ThemedText>
+          <Pressable
+            onPress={() => setHideFullClasses(!hideFullClasses)}
+            style={[
+              styles.filterChip,
+              hideFullClasses && { backgroundColor: theme.primary },
+            ]}
+            accessibilityLabel={hideFullClasses ? "Show full classes" : "Hide full classes"}
+            accessibilityRole="button"
+          >
+            <Feather 
+              name={hideFullClasses ? "eye-off" : "eye"} 
+              size={14} 
+              color={hideFullClasses ? "#FFFFFF" : theme.textSecondary} 
+            />
+            <ThemedText 
+              style={[
+                styles.filterChipText, 
+                hideFullClasses && { color: "#FFFFFF" },
+              ]}
+            >
+              {hideFullClasses ? "Full hidden" : "Hide full"}
+            </ThemedText>
+          </Pressable>
+        </View>
         
         {classesLoading ? (
           <>
@@ -321,6 +348,15 @@ export default function ProgramDetailScreen({ navigation, route }: ProgramDetail
               ) : null}
             </Card>
           ))
+        ) : hideFullClasses && classes.length > 0 ? (
+          <Card>
+            <View style={styles.noClassesContainer}>
+              <Feather name="eye-off" size={24} color={theme.textSecondary} />
+              <ThemedText secondary style={styles.noClassesText}>
+                All classes are currently full. Tap "Full hidden" above to see waitlist options.
+              </ThemedText>
+            </View>
+          </Card>
         ) : (
           <Card>
             <View style={styles.noClassesContainer}>
@@ -387,8 +423,27 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: Spacing.xl,
   },
-  sectionTitle: {
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: Spacing.lg,
+  },
+  sectionTitle: {
+    flex: 1,
+  },
+  filterChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.full,
+    backgroundColor: "rgba(128,128,128,0.1)",
+  },
+  filterChipText: {
+    fontSize: 12,
+    fontWeight: "500",
   },
   description: {
     lineHeight: 24,
