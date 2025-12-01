@@ -1,11 +1,13 @@
 import React from "react";
 import { StyleSheet, View, ImageBackground } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
+import { Feather } from "@expo/vector-icons";
 
 import { Card } from "@/components/Card";
 import { ThemedText } from "@/components/ThemedText";
 import { Badge } from "@/components/Badge";
 import { Spacing, BorderRadius } from "@/constants/theme";
+import { formatDate } from "@/utils/date";
 import type { Camp } from "@/types/api";
 
 interface CampCardProps {
@@ -14,15 +16,17 @@ interface CampCardProps {
 }
 
 export function CampCard({ camp, onPress }: CampCardProps) {
-  const nextSession = camp.sessions?.[0];
-  const totalAvailability = camp.sessions?.reduce(
-    (sum, s) => sum + s.availability,
-    0
-  ) || 0;
-
-  const formatPrice = (price: number) => {
-    return `$${price.toFixed(0)}`;
+  const getDateDisplay = () => {
+    if (!camp.startDate) return null;
+    const start = formatDate(camp.startDate, "short");
+    if (camp.endDate && camp.endDate !== camp.startDate) {
+      const end = formatDate(camp.endDate, "short");
+      return `${start} - ${end}`;
+    }
+    return start;
   };
+
+  const dateDisplay = getDateDisplay();
 
   return (
     <Card onPress={onPress} noPadding style={styles.card}>
@@ -38,14 +42,7 @@ export function CampCard({ camp, onPress }: CampCardProps) {
           <View style={styles.content}>
             <View style={styles.badges}>
               <Badge label={camp.category} variant="primary" />
-              {totalAvailability > 0 ? (
-                <Badge
-                  label={`${totalAvailability} spots`}
-                  variant="success"
-                />
-              ) : (
-                <Badge label="Full" variant="error" />
-              )}
+              <Badge label="Full" variant="error" />
             </View>
             <ThemedText type="h4" style={styles.title}>
               {camp.name}
@@ -54,10 +51,11 @@ export function CampCard({ camp, onPress }: CampCardProps) {
               <ThemedText style={styles.ageRange}>
                 Ages {camp.ageRange}
               </ThemedText>
-              {nextSession ? (
-                <ThemedText style={styles.price}>
-                  From {formatPrice(nextSession.price)}
-                </ThemedText>
+              {dateDisplay ? (
+                <View style={styles.dateRow}>
+                  <Feather name="calendar" size={14} color="rgba(255,255,255,0.8)" />
+                  <ThemedText style={styles.dateText}>{dateDisplay}</ThemedText>
+                </View>
               ) : null}
             </View>
           </View>
@@ -104,9 +102,13 @@ const styles = StyleSheet.create({
     color: "rgba(255,255,255,0.8)",
     fontSize: 14,
   },
-  price: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "600",
+  dateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+  },
+  dateText: {
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 14,
   },
 });
