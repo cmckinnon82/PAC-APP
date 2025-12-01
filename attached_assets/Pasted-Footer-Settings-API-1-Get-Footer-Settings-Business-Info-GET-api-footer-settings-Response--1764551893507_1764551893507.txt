@@ -1,0 +1,176 @@
+Footer Settings API
+1. Get Footer Settings (Business Info)
+GET /api/footer-settings
+
+Response:
+
+{
+  "data": {
+    "id": 1,
+    "businessName": "Pioneer Athletic Center",
+    "address": "123 Main Street, Anytown, USA 12345",
+    "phone": "(555) 123-4567",
+    "email": "info@pioneerathleticcenter.com",
+    "businessHours": {
+      "monday": { "open": "9:00 AM", "close": "9:00 PM" },
+      "tuesday": { "open": "9:00 AM", "close": "9:00 PM" },
+      "wednesday": { "open": "9:00 AM", "close": "9:00 PM" },
+      "thursday": { "open": "9:00 AM", "close": "9:00 PM" },
+      "friday": { "open": "9:00 AM", "close": "8:00 PM" },
+      "saturday": { "open": "8:00 AM", "close": "5:00 PM" },
+      "sunday": { "open": "Closed", "close": "Closed" }
+    },
+    "socialMedia": {
+      "facebook": "https://facebook.com/pioneerathletic",
+      "instagram": "https://instagram.com/pioneerathletic",
+      "youtube": "https://youtube.com/pioneerathletic"
+    },
+    "createdAt": "2025-01-01T00:00:00.000Z",
+    "updatedAt": "2025-12-01T15:30:00.000Z"
+  }
+}
+
+2. Get Footer Links
+GET /api/footer-links
+GET /api/footer-links?section=programs
+GET /api/footer-links?section=quicklinks
+
+Query Parameters:
+
+Param	Type	Description
+section	string	Filter by section: programs or quicklinks (optional)
+Response:
+
+[
+  {
+    "id": 1,
+    "section": "programs",
+    "label": "Gymnastics",
+    "href": "/programs/gymnastics",
+    "sectionId": null,
+    "order": 1,
+    "active": true,
+    "createdAt": "2025-01-01T00:00:00.000Z",
+    "updatedAt": "2025-12-01T15:30:00.000Z"
+  },
+  {
+    "id": 2,
+    "section": "programs",
+    "label": "Ninja Training",
+    "href": "/programs/ninja-training",
+    "sectionId": null,
+    "order": 2,
+    "active": true,
+    "createdAt": "2025-01-01T00:00:00.000Z",
+    "updatedAt": "2025-12-01T15:30:00.000Z"
+  },
+  {
+    "id": 3,
+    "section": "quicklinks",
+    "label": "Contact Us",
+    "href": null,
+    "sectionId": "contact-section",
+    "order": 1,
+    "active": true,
+    "createdAt": "2025-01-01T00:00:00.000Z",
+    "updatedAt": "2025-12-01T15:30:00.000Z"
+  },
+  {
+    "id": 4,
+    "section": "quicklinks",
+    "label": "Member Portal",
+    "href": "https://members.pioneerathleticcenter.com",
+    "sectionId": null,
+    "order": 2,
+    "active": true,
+    "createdAt": "2025-01-01T00:00:00.000Z",
+    "updatedAt": "2025-12-01T15:30:00.000Z"
+  }
+]
+
+3. Get Single Footer Link
+GET /api/footer-links/:id
+
+Response:
+
+{
+  "id": 1,
+  "section": "programs",
+  "label": "Gymnastics",
+  "href": "/programs/gymnastics",
+  "sectionId": null,
+  "order": 1,
+  "active": true,
+  "createdAt": "2025-01-01T00:00:00.000Z",
+  "updatedAt": "2025-12-01T15:30:00.000Z"
+}
+
+Footer Link Schema
+Field	Type	Required	Description
+id	number	Auto	Unique identifier
+section	string	Yes	"programs" or "quicklinks"
+label	string	Yes	Display text for the link
+href	string	Conditional	Full URL or internal path (e.g., /programs/ninja)
+sectionId	string	Conditional	Scroll target ID (e.g., "contact-section")
+order	number	No	Display order (default: 0)
+active	boolean	No	Whether link is visible (default: true)
+Note: Either href OR sectionId must be provided (not both empty).
+
+Mobile App Usage
+React Native Example
+interface FooterSettings {
+  businessName: string;
+  address: string;
+  phone: string;
+  email: string;
+  businessHours: Record<string, { open: string; close: string }>;
+  socialMedia: {
+    facebook?: string;
+    instagram?: string;
+    youtube?: string;
+  };
+}
+interface FooterLink {
+  id: number;
+  section: 'programs' | 'quicklinks';
+  label: string;
+  href?: string;
+  sectionId?: string;
+  order: number;
+  active: boolean;
+}
+// Fetch footer settings
+const getFooterSettings = async (): Promise<FooterSettings> => {
+  const response = await fetch('https://your-api-url.replit.app/api/footer-settings');
+  const result = await response.json();
+  return result.data;
+};
+// Fetch footer links
+const getFooterLinks = async (section?: string): Promise<FooterLink[]> => {
+  const url = section 
+    ? `https://your-api-url.replit.app/api/footer-links?section=${section}`
+    : 'https://your-api-url.replit.app/api/footer-links';
+  const response = await fetch(url);
+  return response.json();
+};
+// Handle link navigation
+const handleFooterLink = (link: FooterLink) => {
+  if (link.href) {
+    if (link.href.startsWith('http')) {
+      // External link - open in browser
+      Linking.openURL(link.href);
+    } else {
+      // Internal link - navigate in app
+      navigation.navigate(link.href);
+    }
+  } else if (link.sectionId) {
+    // Scroll target - handle in-app scrolling
+    scrollToSection(link.sectionId);
+  }
+};
+
+Link Types Explained
+Type	href	sectionId	Mobile Behavior
+External URL	https://example.com	null	Open in external browser
+Internal Route	/programs/ninja	null	Navigate within app
+Scroll Target	null	contact-section	Scroll to section (web-only, may need different handling in mobile)

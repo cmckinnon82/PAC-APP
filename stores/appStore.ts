@@ -9,6 +9,8 @@ interface FavoriteItem {
   addedAt: number;
 }
 
+export type ThemePreference = "system" | "light" | "dark";
+
 interface AppState {
   chatMessages: ChatMessage[];
   dismissedAnnouncements: string[];
@@ -22,6 +24,7 @@ interface AppState {
     promotions: boolean;
   };
   pushToken: string | null;
+  themePreference: ThemePreference;
   
   addChatMessage: (message: ChatMessage) => void;
   updateLastAssistantMessage: (content: string) => void;
@@ -35,6 +38,7 @@ interface AppState {
   isFavorite: (id: string) => boolean;
   updateNotificationSettings: (settings: Partial<AppState["notificationSettings"]>) => void;
   setPushToken: (token: string | null) => void;
+  setThemePreference: (preference: ThemePreference) => void;
 }
 
 const STORAGE_KEYS = {
@@ -42,6 +46,7 @@ const STORAGE_KEYS = {
   favorites: "pioneer_favorites",
   notificationSettings: "pioneer_notification_settings",
   pushToken: "pioneer_push_token",
+  themePreference: "pioneer_theme_preference",
 };
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -57,6 +62,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     promotions: false,
   },
   pushToken: null,
+  themePreference: "system",
 
   addChatMessage: (message) => {
     set((state) => ({
@@ -164,13 +170,23 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  setThemePreference: async (preference) => {
+    set({ themePreference: preference });
+    try {
+      await AsyncStorage.setItem(STORAGE_KEYS.themePreference, preference);
+    } catch (error) {
+      console.error("Failed to persist theme preference:", error);
+    }
+  },
+
   loadPersistedState: async () => {
     try {
-      const [dismissed, favorites, notificationSettings, pushToken] = await Promise.all([
+      const [dismissed, favorites, notificationSettings, pushToken, themePreference] = await Promise.all([
         AsyncStorage.getItem(STORAGE_KEYS.dismissedAnnouncements),
         AsyncStorage.getItem(STORAGE_KEYS.favorites),
         AsyncStorage.getItem(STORAGE_KEYS.notificationSettings),
         AsyncStorage.getItem(STORAGE_KEYS.pushToken),
+        AsyncStorage.getItem(STORAGE_KEYS.themePreference),
       ]);
       
       set({
@@ -180,6 +196,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           ? JSON.parse(notificationSettings)
           : get().notificationSettings,
         pushToken: pushToken || null,
+        themePreference: (themePreference as ThemePreference) || "system",
       });
     } catch (error) {
       console.error("Failed to load persisted state:", error);

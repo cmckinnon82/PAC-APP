@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, Linking, Platform } from "react-native";
+import { View, StyleSheet, Linking, Platform, Pressable } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
 
@@ -9,8 +9,8 @@ import { Card } from "@/components/Card";
 import { MenuListItem } from "@/components/MenuListItem";
 import { Badge } from "@/components/Badge";
 import { useTheme } from "@/hooks/useTheme";
-import { useAppStore } from "@/stores/appStore";
-import { Spacing } from "@/constants/theme";
+import { useAppStore, ThemePreference } from "@/stores/appStore";
+import { Spacing, BorderRadius } from "@/constants/theme";
 import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
 
 type MoreScreenProps = {
@@ -18,9 +18,16 @@ type MoreScreenProps = {
 };
 
 export default function MoreScreen({ navigation }: MoreScreenProps) {
-  const { theme } = useTheme();
+  const { theme, themePreference } = useTheme();
   const setLeoOpen = useAppStore((state) => state.setLeoOpen);
   const favorites = useAppStore((state) => state.favorites);
+  const setThemePreference = useAppStore((state) => state.setThemePreference);
+
+  const themeOptions: { value: ThemePreference; label: string; icon: "smartphone" | "sun" | "moon" }[] = [
+    { value: "system", label: "System", icon: "smartphone" },
+    { value: "light", label: "Light", icon: "sun" },
+    { value: "dark", label: "Dark", icon: "moon" },
+  ];
 
   const handlePhoneCall = () => {
     Linking.openURL("tel:+15555551234");
@@ -160,6 +167,55 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
         </Card>
       </View>
 
+      <View style={styles.section}>
+        <ThemedText type="h3" style={styles.sectionTitle}>
+          Appearance
+        </ThemedText>
+        <Card style={styles.menuCard}>
+          <View style={styles.themeContainer}>
+            <View style={styles.themeHeader}>
+              <Feather name="moon" size={20} color={theme.primary} />
+              <ThemedText style={styles.themeLabel}>Theme</ThemedText>
+            </View>
+            <View style={styles.themeOptions}>
+              {themeOptions.map((option) => (
+                <Pressable
+                  key={option.value}
+                  onPress={() => setThemePreference(option.value)}
+                  style={({ pressed }) => [
+                    styles.themeOption,
+                    {
+                      backgroundColor:
+                        themePreference === option.value
+                          ? theme.primary
+                          : theme.backgroundSecondary,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <Feather
+                    name={option.icon}
+                    size={16}
+                    color={themePreference === option.value ? "#FFFFFF" : theme.text}
+                  />
+                  <ThemedText
+                    style={[
+                      styles.themeOptionText,
+                      {
+                        color:
+                          themePreference === option.value ? "#FFFFFF" : theme.text,
+                      },
+                    ]}
+                  >
+                    {option.label}
+                  </ThemedText>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </Card>
+      </View>
+
       <View style={styles.footer}>
         <ThemedText secondary style={styles.footerText}>
           Pioneer Athletic Center
@@ -185,6 +241,36 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     marginLeft: 56 + Spacing.lg,
+  },
+  themeContainer: {
+    padding: Spacing.md,
+  },
+  themeHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  themeLabel: {
+    fontSize: 16,
+    fontWeight: "500",
+  },
+  themeOptions: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+  },
+  themeOption: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.xs,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.sm,
+  },
+  themeOptionText: {
+    fontSize: 14,
+    fontWeight: "500",
   },
   footer: {
     alignItems: "center",
