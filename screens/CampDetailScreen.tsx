@@ -474,6 +474,20 @@ export default function CampDetailScreen({ navigation, route }: CampDetailScreen
                   <View style={styles.priceContainer}>
                     {(() => {
                       const category2Lower = (classItem.category2 || "").toLowerCase();
+                      const classNameLower = (classItem.name || "").toLowerCase();
+                      const isFullSummer = category2Lower.includes("10 full weeks") || 
+                                           category2Lower.includes("full summer") ||
+                                           classNameLower.includes("10 full weeks") ||
+                                           classNameLower.includes("full summer");
+                      
+                      if (isFullSummer) {
+                        return (
+                          <ThemedText type="h3" style={{ color: theme.primary }}>
+                            ${classItem.tuition.fee}
+                          </ThemedText>
+                        );
+                      }
+                      
                       const isFullOrHalfDay = category2Lower.includes("full day") || category2Lower.includes("half day");
                       const multiplier = isFullOrHalfDay ? 4 : days.length;
                       const weeklyPrice = classItem.tuition.fee * multiplier;
