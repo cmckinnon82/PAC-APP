@@ -55,12 +55,44 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
     );
   }, [events]);
 
-  const groupedEvents = useMemo(() => {
+  const upcomingEvents = useMemo(() => {
     if (!sortedEvents.length) return [];
+    
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+    
+    const upcoming: Event[] = [];
+    let mostRecentPastEventThisMonth: Event | null = null;
+    
+    sortedEvents.forEach((event) => {
+      const eventDate = new Date(event.startDate);
+      const eventDay = new Date(eventDate.getFullYear(), eventDate.getMonth(), eventDate.getDate());
+      
+      if (eventDay >= today) {
+        upcoming.push(event);
+      } else if (
+        eventDate.getMonth() === currentMonth && 
+        eventDate.getFullYear() === currentYear
+      ) {
+        mostRecentPastEventThisMonth = event;
+      }
+    });
+    
+    if (mostRecentPastEventThisMonth && !upcoming.some(e => e.id === mostRecentPastEventThisMonth!.id)) {
+      return [mostRecentPastEventThisMonth, ...upcoming];
+    }
+    
+    return upcoming;
+  }, [sortedEvents]);
+
+  const groupedEvents = useMemo(() => {
+    if (!upcomingEvents.length) return [];
     
     const groups: { [key: string]: { date: Date; events: Event[] } } = {};
     
-    sortedEvents.forEach((event) => {
+    upcomingEvents.forEach((event) => {
       const date = new Date(event.startDate);
       const monthKey = date.toLocaleDateString("en-US", { month: "long", year: "numeric" });
       
@@ -76,7 +108,7 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
         month,
         events: data.events,
       }));
-  }, [sortedEvents]);
+  }, [upcomingEvents]);
 
   const calendarEvents = useMemo(() => {
     if (!sortedEvents.length) return {};
@@ -99,16 +131,23 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
     const daysInMonth = lastDay.getDate();
     const startDayOfWeek = firstDay.getDay();
     
-    const grid: (number | null)[] = [];
-    for (let i = 0; i < startDayOfWeek; i++) {
-      grid.push(null);
+    const prevMonthLastDay = new Date(year, month, 0).getDate();
+    
+    const grid: { day: number; isCurrentMonth: boolean }[] = [];
+    
+    for (let i = startDayOfWeek - 1; i >= 0; i--) {
+      grid.push({ day: prevMonthLastDay - i, isCurrentMonth: false });
     }
+    
     for (let i = 1; i <= daysInMonth; i++) {
-      grid.push(i);
+      grid.push({ day: i, isCurrentMonth: true });
     }
+    
+    let nextMonthDay = 1;
     while (grid.length % 7 !== 0) {
-      grid.push(null);
+      grid.push({ day: nextMonthDay++, isCurrentMonth: false });
     }
+    
     return grid;
   }, [calendarDate]);
 
@@ -151,7 +190,7 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
   const renderHeader = () => (
     <View style={styles.header}>
       <ThemedText type="body" secondary>
-        {events?.length || 0} upcoming events
+        {upcomingEvents.length} upcoming events
       </ThemedText>
       <View style={styles.viewToggle}>
         <Pressable
@@ -274,8 +313,8 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
           </View>
 
           <View style={styles.calendarGrid}>
-            {calendarGrid.map((day, index) => {
-              const dateKey = day ? getDateKey(day) : null;
+            {calendarGrid.map((cell, index) => {
+              const dateKey = cell.isCurrentMonth ? getDateKey(cell.day) : null;
               const hasEvents = dateKey ? calendarEvents[dateKey]?.length > 0 : false;
               const isSelected = dateKey === selectedDate;
               
@@ -287,31 +326,28 @@ export default function EventsScreen({ navigation }: EventsScreenProps) {
                     isSelected && { backgroundColor: theme.primary },
                   ]}
                   onPress={() => {
-                    if (day && dateKey) {
+                    if (cell.isCurrentMonth && dateKey) {
                       setSelectedDate(isSelected ? null : dateKey);
                     }
                   }}
-                  disabled={!day}
+                  disabled={!cell.isCurrentMonth}
                 >
-                  {day ? (
-                    <>
-                      <ThemedText 
-                        style={[
-                          styles.dayText,
-                          isSelected && { color: "#FFFFFF" },
-                        ]}
-                      >
-                        {day}
-                      </ThemedText>
-                      {hasEvents ? (
-                        <View 
-                          style={[
-                            styles.eventDot,
-                            { backgroundColor: isSelected ? "#FFFFFF" : theme.primary },
-                          ]} 
-                        />
-                      ) : null}
-                    </>
+                  <ThemedText 
+                    style={[
+                      styles.dayText,
+                      !cell.isCurrentMonth && styles.adjacentMonthDay,
+                      isSelected && { color: "#FFFFFF" },
+                    ]}
+                  >
+                    {cell.day}
+                  </ThemedText>
+                  {hasEvents ? (
+                    <View 
+                      style={[
+                        styles.eventDot,
+                        { backgroundColor: isSelected ? "#FFFFFF" : theme.primary },
+                      ]} 
+                    />
                   ) : null}
                 </Pressable>
               );
@@ -440,6 +476,9 @@ const styles = StyleSheet.create({
   dayText: {
     fontSize: 14,
     fontWeight: "500",
+  },
+  adjacentMonthDay: {
+    color: "#AAAAAA",
   },
   eventDot: {
     width: 6,
