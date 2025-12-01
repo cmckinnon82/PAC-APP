@@ -10,6 +10,7 @@ import type {
   Promotion,
   WelcomeData,
   ContactFormData,
+  FooterSettings,
 } from "@/types/api";
 
 class ApiClient {
@@ -133,6 +134,11 @@ class ApiClient {
       method: "POST",
       body: JSON.stringify(data),
     });
+  }
+
+  async getFooterSettings(): Promise<FooterSettings> {
+    const response = await this.fetch<{ data: FooterSettings }>(API_ENDPOINTS.footerSettings);
+    return response.data;
   }
 
   private chatSessionId: string | null = null;

@@ -6,6 +6,7 @@ import ContactScreen from "@/screens/ContactScreen";
 import FavoritesScreen from "@/screens/FavoritesScreen";
 import NotificationSettingsScreen from "@/screens/NotificationSettingsScreen";
 import ParentPortalScreen from "@/screens/ParentPortalScreen";
+import HoursScreen from "@/screens/HoursScreen";
 import { useTheme } from "@/hooks/useTheme";
 import { getCommonScreenOptions } from "@/navigation/screenOptions";
 
@@ -16,6 +17,7 @@ export type MoreStackParamList = {
   Favorites: undefined;
   NotificationSettings: undefined;
   ParentPortal: undefined;
+  Hours: undefined;
 };
 
 const Stack = createNativeStackNavigator<MoreStackParamList>();
@@ -70,6 +72,13 @@ export default function MoreStackNavigator() {
         component={ParentPortalScreen}
         options={{
           headerTitle: "Parent Portal",
+        }}
+      />
+      <Stack.Screen
+        name="Hours"
+        component={HoursScreen}
+        options={{
+          headerTitle: "Hours",
         }}
       />
     </Stack.Navigator>

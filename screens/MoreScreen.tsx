@@ -9,6 +9,7 @@ import { Card } from "@/components/Card";
 import { MenuListItem } from "@/components/MenuListItem";
 import { Badge } from "@/components/Badge";
 import { useTheme } from "@/hooks/useTheme";
+import { useFooterSettings } from "@/hooks/useApi";
 import { useAppStore, ThemePreference } from "@/stores/appStore";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
@@ -22,6 +23,7 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
   const setLeoOpen = useAppStore((state) => state.setLeoOpen);
   const favorites = useAppStore((state) => state.favorites);
   const setThemePreference = useAppStore((state) => state.setThemePreference);
+  const { data: footerSettings } = useFooterSettings();
 
   const themeOptions: { value: ThemePreference; label: string; icon: "smartphone" | "sun" | "moon" }[] = [
     { value: "system", label: "System", icon: "smartphone" },
@@ -29,12 +31,17 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
     { value: "dark", label: "Dark", icon: "moon" },
   ];
 
+  const phone = footerSettings?.phone || "(555) 123-4567";
+  const email = footerSettings?.email || "info@pioneerathleticcenter.com";
+  const address = footerSettings?.address || "Pioneer Athletic Center";
+
   const handlePhoneCall = () => {
-    Linking.openURL("tel:+15555551234");
+    const phoneNumber = phone.replace(/[^0-9+]/g, "");
+    Linking.openURL(`tel:${phoneNumber}`);
   };
 
   const handleEmail = () => {
-    Linking.openURL("mailto:info@pioneerathleticcenter.com");
+    Linking.openURL(`mailto:${email}`);
   };
 
   const handleWebsite = () => {
@@ -42,13 +49,37 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
   };
 
   const handleDirections = () => {
-    const address = encodeURIComponent("Pioneer Athletic Center");
+    const encodedAddress = encodeURIComponent(address);
     const url = Platform.select({
-      ios: `maps:?q=${address}`,
-      android: `geo:0,0?q=${address}`,
-      default: `https://maps.google.com?q=${address}`,
+      ios: `maps:?q=${encodedAddress}`,
+      android: `geo:0,0?q=${encodedAddress}`,
+      default: `https://maps.google.com?q=${encodedAddress}`,
     });
     Linking.openURL(url);
+  };
+
+  const formatHours = () => {
+    if (!footerSettings?.businessHours) return null;
+    const hours = footerSettings.businessHours;
+    const days = [
+      { day: "Mon", ...hours.monday },
+      { day: "Tue", ...hours.tuesday },
+      { day: "Wed", ...hours.wednesday },
+      { day: "Thu", ...hours.thursday },
+      { day: "Fri", ...hours.friday },
+      { day: "Sat", ...hours.saturday },
+      { day: "Sun", ...hours.sunday },
+    ];
+    return days;
+  };
+
+  const getTodayHours = () => {
+    if (!footerSettings?.businessHours) return "Hours unavailable";
+    const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+    const today = dayNames[new Date().getDay()];
+    const hours = footerSettings.businessHours[today as keyof typeof footerSettings.businessHours];
+    if (hours.open === "Closed") return "Closed today";
+    return `${hours.open} - ${hours.close}`;
   };
 
   return (
@@ -126,22 +157,22 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
           <MenuListItem
             icon="phone"
             label="Call Us"
-            subtitle="(555) 555-1234"
+            subtitle={phone}
             onPress={handlePhoneCall}
           />
           <View style={[styles.divider, { backgroundColor: theme.border }]} />
           <MenuListItem
-            icon="mail"
-            label="Email"
-            subtitle="info@pioneerathleticcenter.com"
-            onPress={handleEmail}
+            icon="map-pin"
+            label="Address"
+            subtitle={address}
+            onPress={handleDirections}
           />
           <View style={[styles.divider, { backgroundColor: theme.border }]} />
           <MenuListItem
-            icon="map-pin"
-            label="Directions"
-            subtitle="Get directions to our facility"
-            onPress={handleDirections}
+            icon="clock"
+            label="Hours"
+            subtitle={getTodayHours()}
+            onPress={() => navigation.navigate("Hours")}
           />
         </Card>
       </View>

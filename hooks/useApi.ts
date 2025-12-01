@@ -50,3 +50,11 @@ export function usePromotions() {
     queryFn: () => apiClient.getPromotions(),
   });
 }
+
+export function useFooterSettings() {
+  return useQuery({
+    queryKey: ["footerSettings"],
+    queryFn: () => apiClient.getFooterSettings(),
+    staleTime: 30 * 60 * 1000,
+  });
+}

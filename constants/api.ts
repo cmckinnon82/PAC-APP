@@ -15,4 +15,5 @@ export const API_ENDPOINTS = {
   welcome: (token: string) => `/api/welcome/${token}`,
   announcements: "/api/announcements",
   promotions: "/api/promotions",
+  footerSettings: "/api/footer-settings",
 };
