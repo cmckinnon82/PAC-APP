@@ -127,6 +127,20 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
 
       <View style={styles.section}>
         <ThemedText type="h3" style={styles.sectionTitle}>
+          Book Now
+        </ThemedText>
+        <Card style={styles.menuCard}>
+          <MenuListItem
+            icon="gift"
+            label="Birthday Parties"
+            subtitle="Book your celebration"
+            onPress={() => navigation.navigate("PartiesHome")}
+          />
+        </Card>
+      </View>
+
+      <View style={styles.section}>
+        <ThemedText type="h3" style={styles.sectionTitle}>
           Help & Support
         </ThemedText>
         <Card style={styles.menuCard}>

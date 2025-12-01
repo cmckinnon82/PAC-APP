@@ -293,9 +293,9 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           isDark={isDark}
         />
         <QuickActionItem
-          icon="phone"
-          label="Contact"
-          onPress={() => tabNavigation.navigate("MoreTab", { screen: "Contact" })}
+          icon="gift"
+          label="Parties"
+          onPress={() => tabNavigation.navigate("MoreTab", { screen: "PartiesHome" })}
           theme={theme}
           isDark={isDark}
         />

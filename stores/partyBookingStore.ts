@@ -61,7 +61,20 @@ const initialState = {
 export const usePartyBookingStore = create<PartyBookingState>((set, get) => ({
   ...initialState,
 
-  setPackage: (pkg) => set({ selectedPackage: pkg }),
+  setPackage: (pkg) => {
+    const current = get().selectedPackage;
+    if (current?.id !== pkg?.id) {
+      set({
+        selectedPackage: pkg,
+        selectedDate: null,
+        selectedTimeSlot: null,
+        guestCount: pkg?.minGuests || 10,
+        selectedAddOns: [],
+      });
+    } else {
+      set({ selectedPackage: pkg });
+    }
+  },
   setDate: (date) => set({ selectedDate: date, selectedTimeSlot: null }),
   setTimeSlot: (slot) => set({ selectedTimeSlot: slot }),
   setGuestCount: (count) => set({ guestCount: count }),

@@ -35,6 +35,12 @@ A cross-platform mobile application for Pioneer Athletic Center built with Expo 
 │   ├── FavoritesScreen.tsx
 │   ├── NotificationSettingsScreen.tsx
 │   ├── ParentPortalScreen.tsx
+│   ├── PartiesHomeScreen.tsx     # Birthday party package selection
+│   ├── PartyDateScreen.tsx       # Date/time picker
+│   ├── PartyCustomizeScreen.tsx  # Guest count and add-ons
+│   ├── PartyFormScreen.tsx       # Contact info and custom fields
+│   ├── PartyReviewScreen.tsx     # Booking summary and submission
+│   ├── PartyConfirmationScreen.tsx # Confirmation with waiver
 │   └── ...
 ├── navigation/             # Navigation configuration
 │   ├── MainTabNavigator.tsx
@@ -42,6 +48,7 @@ A cross-platform mobile application for Pioneer Athletic Center built with Expo 
 │   └── screenOptions.ts
 ├── services/               # API and external services
 │   ├── api.ts              # Pioneer Athletic Center API client
+│   ├── partyApi.ts         # Birthday party booking API client
 │   └── queryPersister.ts   # React Query cache persistence
 ├── hooks/                  # Custom React hooks
 │   ├── useApi.ts           # React Query hooks
@@ -49,7 +56,8 @@ A cross-platform mobile application for Pioneer Athletic Center built with Expo 
 │   ├── useScreenInsets.ts
 │   └── useNetworkStatus.ts
 ├── stores/                 # Zustand stores
-│   └── appStore.ts         # App-wide state (chat, favorites, notifications)
+│   ├── appStore.ts         # App-wide state (chat, favorites, notifications)
+│   └── partyBookingStore.ts # Birthday party booking wizard state
 ├── constants/              # Theme and configuration
 │   └── theme.ts            # Colors, spacing, typography
 ├── utils/                  # Utility functions
@@ -71,6 +79,15 @@ A cross-platform mobile application for Pioneer Athletic Center built with Expo 
 - **Offline Caching**: React Query persistence with 24-hour cache duration
 - **Push Notifications**: expo-notifications with preference settings
 - **Parent Portal**: Quick access to Jackrabbit account, billing, paperwork
+
+### Phase 3 Features
+- **Birthday Party Booking**: Multi-step wizard for booking birthday parties
+  - Package selection with pricing, duration, and included items
+  - Calendar-based date picker showing availability
+  - Guest count and add-on customization
+  - Contact information and custom form fields
+  - Review summary with deposit calculation
+  - Confirmation with waiver link
 
 ## Design Guidelines
 
@@ -102,7 +119,20 @@ Endpoints:
 - `/wp-json/leo/v1/chat` - LEO AI chatbot (SSE streaming)
 
 ### Parent Portal
-External portal via Jackrabbit: `https://app.jackrabbitclass.com/jr3.0/ParentPortal/Login`
+Embedded WebView with Jackrabbit: `https://app.jackrabbitclass.com/jr3.0/ParentPortal/Login?orgId=507514`
+
+### Birthday Party Booking API
+Base URL: `https://parties.pioneerathleticcenter.com/wp-json/pab/v1`
+
+Endpoints:
+- `/packages` - List available party packages
+- `/packages/{id}/addons` - Get add-ons for a package
+- `/availability?date=YYYY-MM-DD&package_id=X` - Check single date availability
+- `/availability/bulk?start_date=X&end_date=Y&package_id=Z` - Bulk availability check
+- `/bookings` - Create a new booking (POST)
+- `/settings` - Get booking settings (min/max advance days)
+- `/form-sections` - Get custom form sections
+- `/form-fields` - Get custom form fields
 
 ## State Management
 

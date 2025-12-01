@@ -12,11 +12,11 @@ import { useCreatePartyBooking } from "@/hooks/useApi";
 import { usePartyBookingStore } from "@/stores/partyBookingStore";
 import { Spacing, Shadows } from "@/constants/theme";
 import { formatDate } from "@/utils/date";
-import type { PartiesStackParamList } from "@/navigation/PartiesStackNavigator";
+import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
 import type { PartyBookingRequest } from "@/types/api";
 
 type Props = {
-  navigation: NativeStackNavigationProp<PartiesStackParamList, "PartyReview">;
+  navigation: NativeStackNavigationProp<MoreStackParamList, "PartyReview">;
 };
 
 function formatPrice(cents: number): string {

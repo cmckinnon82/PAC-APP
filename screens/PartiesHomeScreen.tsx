@@ -1,6 +1,7 @@
 import React from "react";
 import { View, StyleSheet, Pressable } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
 import { Feather } from "@expo/vector-icons";
 
 import { ScreenScrollView } from "@/components/ScreenScrollView";
@@ -12,11 +13,10 @@ import { useTheme } from "@/hooks/useTheme";
 import { usePartyPackages } from "@/hooks/useApi";
 import { usePartyBookingStore } from "@/stores/partyBookingStore";
 import { Spacing, Shadows } from "@/constants/theme";
-import type { PartiesStackParamList } from "@/navigation/PartiesStackNavigator";
 import type { PartyPackage } from "@/types/api";
 
 type Props = {
-  navigation: NativeStackNavigationProp<PartiesStackParamList, "PartiesHome">;
+  navigation: NativeStackNavigationProp<MoreStackParamList, "PartiesHome">;
 };
 
 function formatPrice(cents: number): string {

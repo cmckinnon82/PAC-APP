@@ -12,10 +12,10 @@ import { useTheme } from "@/hooks/useTheme";
 import { usePartyFormSections, usePartyFormFields } from "@/hooks/useApi";
 import { usePartyBookingStore } from "@/stores/partyBookingStore";
 import { Spacing, Shadows, BorderRadius } from "@/constants/theme";
-import type { PartiesStackParamList } from "@/navigation/PartiesStackNavigator";
+import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
 
 type Props = {
-  navigation: NativeStackNavigationProp<PartiesStackParamList, "PartyForm">;
+  navigation: NativeStackNavigationProp<MoreStackParamList, "PartyForm">;
 };
 
 export default function PartyFormScreen({ navigation }: Props) {

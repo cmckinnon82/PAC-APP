@@ -1,7 +1,7 @@
 import React from "react";
 import { View, StyleSheet, Linking, Platform } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { RouteProp } from "@react-navigation/native";
+import { RouteProp, CommonActions } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 
@@ -13,11 +13,11 @@ import { useTheme } from "@/hooks/useTheme";
 import { usePartyBookingStore } from "@/stores/partyBookingStore";
 import { Spacing, Shadows } from "@/constants/theme";
 import { formatDate } from "@/utils/date";
-import type { PartiesStackParamList } from "@/navigation/PartiesStackNavigator";
+import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
 
 type Props = {
-  navigation: NativeStackNavigationProp<PartiesStackParamList, "PartyConfirmation">;
-  route: RouteProp<PartiesStackParamList, "PartyConfirmation">;
+  navigation: NativeStackNavigationProp<MoreStackParamList, "PartyConfirmation">;
+  route: RouteProp<MoreStackParamList, "PartyConfirmation">;
 };
 
 export default function PartyConfirmationScreen({ navigation, route }: Props) {
@@ -40,7 +40,12 @@ export default function PartyConfirmationScreen({ navigation, route }: Props) {
 
   const handleDone = () => {
     reset();
-    navigation.getParent()?.goBack();
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: "More" }],
+      })
+    );
   };
 
   const formatTimeSlot = (startTime: string, endTime: string): string => {

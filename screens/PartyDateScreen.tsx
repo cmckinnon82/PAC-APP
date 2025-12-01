@@ -12,11 +12,11 @@ import { usePartyBulkAvailability, usePartyBookingSettings } from "@/hooks/useAp
 import { usePartyBookingStore } from "@/stores/partyBookingStore";
 import { Spacing, Shadows } from "@/constants/theme";
 import { parseLocalDate, formatDate } from "@/utils/date";
-import type { PartiesStackParamList } from "@/navigation/PartiesStackNavigator";
+import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
 import type { PartyTimeSlot } from "@/types/api";
 
 type Props = {
-  navigation: NativeStackNavigationProp<PartiesStackParamList, "PartyDate">;
+  navigation: NativeStackNavigationProp<MoreStackParamList, "PartyDate">;
 };
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
