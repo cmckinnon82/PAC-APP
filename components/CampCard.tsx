@@ -46,17 +46,12 @@ export function CampCard({ camp, onPress }: CampCardProps) {
             <ThemedText type="h4" style={styles.title}>
               {camp.name}
             </ThemedText>
-            <View style={styles.details}>
-              <ThemedText style={styles.ageRange}>
-                Ages {camp.ageRange}
-              </ThemedText>
-              {dateDisplay ? (
-                <View style={styles.dateRow}>
-                  <Feather name="calendar" size={14} color="rgba(255,255,255,0.8)" />
-                  <ThemedText style={styles.dateText}>{dateDisplay}</ThemedText>
-                </View>
-              ) : null}
-            </View>
+            {dateDisplay ? (
+              <View style={styles.dateRow}>
+                <Feather name="calendar" size={14} color="rgba(255,255,255,0.8)" />
+                <ThemedText style={styles.dateText}>{dateDisplay}</ThemedText>
+              </View>
+            ) : null}
           </View>
         </LinearGradient>
       </ImageBackground>
@@ -91,15 +86,6 @@ const styles = StyleSheet.create({
   },
   title: {
     color: "#FFFFFF",
-  },
-  details: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  ageRange: {
-    color: "rgba(255,255,255,0.8)",
-    fontSize: 14,
   },
   dateRow: {
     flexDirection: "row",
