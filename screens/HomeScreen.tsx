@@ -24,7 +24,7 @@ const VacationCampImage = require("@/assets/images/vacation_camps_gymnastics_kid
 const SummerCampImage = require("@/assets/images/summer_camps_gymnastics_kids.png");
 import { useTheme } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/appStore";
-import { usePrograms, useEvents, useAnnouncements, useJackrabbitClasses } from "@/hooks/useApi";
+import { usePrograms, useEvents, useAnnouncements, useJackrabbitClasses, useFooterSettings } from "@/hooks/useApi";
 import { Spacing, BorderRadius, Colors, Shadows } from "@/constants/theme";
 import { parseLocalDate, getTodayMidnight } from "@/utils/date";
 import type { HomeStackParamList } from "@/navigation/HomeStackNavigator";
@@ -86,6 +86,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
   const { data: events, isLoading: eventsLoading, refetch: refetchEvents, error: eventsError } = useEvents();
   const { data: announcements, refetch: refetchAnnouncements } = useAnnouncements();
   const { data: classes } = useJackrabbitClasses();
+  const { data: footerSettings } = useFooterSettings();
 
   const [refreshing, setRefreshing] = React.useState(false);
 
@@ -129,6 +130,83 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       })
       .slice(0, 3);
   }, [events]);
+
+  const todayHoursInfo = React.useMemo(() => {
+    if (!footerSettings?.businessHours) return null;
+    
+    const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+    const todayKey = dayNames[new Date().getDay()];
+    const todayHours = footerSettings.businessHours[todayKey] || [];
+    
+    if (todayHours.length === 0 || todayHours[0]?.toUpperCase() === "CLOSED") {
+      return { isOpen: false, isClosed: true, hoursText: "Closed today", nextOpenInfo: null };
+    }
+    
+    if (todayHours[0]?.toUpperCase() === "EVENTS ONLY") {
+      return { isOpen: false, isClosed: false, hoursText: "Events only today", nextOpenInfo: null };
+    }
+    
+    const now = new Date();
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    
+    const parseTime = (timeStr: string): number => {
+      const match = timeStr.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+      if (!match) return -1;
+      let hours = parseInt(match[1], 10);
+      const minutes = parseInt(match[2], 10);
+      const isPM = match[3].toUpperCase() === "PM";
+      if (isPM && hours !== 12) hours += 12;
+      if (!isPM && hours === 12) hours = 0;
+      return hours * 60 + minutes;
+    };
+    
+    let isCurrentlyOpen = false;
+    let nextCloseTime = "";
+    let nextOpenTime = "";
+    
+    for (const slot of todayHours) {
+      const parts = slot.split(" - ");
+      if (parts.length !== 2) continue;
+      
+      const openMinutes = parseTime(parts[0].trim());
+      const closeMinutes = parseTime(parts[1].trim());
+      
+      if (openMinutes === -1 || closeMinutes === -1) continue;
+      
+      if (currentMinutes >= openMinutes && currentMinutes < closeMinutes) {
+        isCurrentlyOpen = true;
+        nextCloseTime = parts[1].trim();
+        break;
+      } else if (currentMinutes < openMinutes && !nextOpenTime) {
+        nextOpenTime = parts[0].trim();
+      }
+    }
+    
+    const hoursText = todayHours.join(", ");
+    
+    if (isCurrentlyOpen) {
+      return { 
+        isOpen: true, 
+        isClosed: false, 
+        hoursText, 
+        statusText: `Open until ${nextCloseTime}` 
+      };
+    } else if (nextOpenTime) {
+      return { 
+        isOpen: false, 
+        isClosed: false, 
+        hoursText, 
+        statusText: `Opens at ${nextOpenTime}` 
+      };
+    } else {
+      return { 
+        isOpen: false, 
+        isClosed: false, 
+        hoursText, 
+        statusText: "Closed for the day" 
+      };
+    }
+  }, [footerSettings]);
 
   const handleProgramPress = (programId: string | number, programName: string) => {
     navigation.navigate("ProgramDetail", { programId: String(programId), programName });
@@ -229,6 +307,40 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           isDark={isDark}
         />
       </View>
+
+      {todayHoursInfo ? (
+        <Pressable
+          onPress={() => tabNavigation.navigate("MoreTab", { screen: "Hours" })}
+          style={({ pressed }) => [
+            styles.hoursCard,
+            {
+              backgroundColor: theme.backgroundDefault,
+              opacity: pressed ? 0.8 : 1,
+            },
+            !isDark && Shadows.card,
+            isDark && styles.darkBorder,
+          ]}
+        >
+          <View style={styles.hoursLeft}>
+            <View style={[
+              styles.hoursStatusDot,
+              { backgroundColor: todayHoursInfo.isOpen ? "#22C55E" : todayHoursInfo.isClosed ? theme.textSecondary : "#F59E0B" }
+            ]} />
+            <View style={styles.hoursTextContainer}>
+              <ThemedText style={[
+                styles.hoursStatusText,
+                { color: todayHoursInfo.isOpen ? "#22C55E" : todayHoursInfo.isClosed ? theme.textSecondary : "#F59E0B" }
+              ]}>
+                {todayHoursInfo.statusText || (todayHoursInfo.isClosed ? "Closed" : "Check hours")}
+              </ThemedText>
+              <ThemedText secondary style={styles.hoursDetailText} numberOfLines={1}>
+                {todayHoursInfo.hoursText}
+              </ThemedText>
+            </View>
+          </View>
+          <Feather name="chevron-right" size={16} color={theme.textSecondary} />
+        </Pressable>
+      ) : null}
 
       {hasError ? (
         <ErrorState onRetry={onRefresh} />
@@ -518,5 +630,36 @@ const styles = StyleSheet.create({
   darkBorder: {
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.1)",
+  },
+  hoursCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.xl,
+  },
+  hoursLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+    flex: 1,
+  },
+  hoursStatusDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  hoursTextContainer: {
+    flex: 1,
+  },
+  hoursStatusText: {
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  hoursDetailText: {
+    fontSize: 13,
+    marginTop: 2,
   },
 });

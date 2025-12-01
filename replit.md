@@ -120,6 +120,10 @@ External portal via Jackrabbit: `https://app.jackrabbitclass.com/jr3.0/ParentPor
 ## Recent Changes (Phase 2 Implementation)
 
 ### December 1, 2025
+- Added smart hours display on HomeScreen showing today's hours and open/closed status
+- Hours card shows green "Open until X" when open, yellow "Opens at X" when closed but opening later, or gray "Closed" 
+- Tapping hours card navigates to full Hours screen
+- Uses footer-settings API for real-time business hours data
 - Added age bracket filters to ProgramDetailScreen for programs with multiple age groups (e.g., Shining Stars, Ninja)
 - Age filter pills appear as horizontal scrollable chips below "Available Classes" header
 - Filters dynamically generated from class min_age/max_age data from API
