@@ -129,7 +129,7 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         return dateA - dateB;
       });
     
-    const closureCategories = ["closure", "weather", "emergency", "alert"];
+    const closureCategories = ["closure", "closing", "weather", "emergency", "alert", "holiday"];
     const closures = upcoming.filter((event) => {
       const categoryLower = event.category?.toLowerCase() || "";
       return closureCategories.some(keyword => categoryLower.includes(keyword));
