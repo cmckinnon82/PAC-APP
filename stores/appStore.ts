@@ -22,6 +22,7 @@ interface AppState {
     classReminders: boolean;
     announcements: boolean;
     eventUpdates: boolean;
+    emergencyAlerts: boolean;
     promotions: boolean;
   };
   pushToken: string | null;
@@ -63,6 +64,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     classReminders: true,
     announcements: true,
     eventUpdates: true,
+    emergencyAlerts: true,
     promotions: false,
   },
   pushToken: null,

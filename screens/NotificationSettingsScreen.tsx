@@ -67,7 +67,7 @@ export default function NotificationSettingsScreen({
           classReminders: notificationSettings.classReminders,
           announcements: notificationSettings.announcements,
           eventUpdates: notificationSettings.eventUpdates,
-          emergencyAlerts: true,
+          emergencyAlerts: notificationSettings.emergencyAlerts,
           promotions: notificationSettings.promotions,
         },
       });
@@ -189,7 +189,7 @@ export default function NotificationSettingsScreen({
         classReminders: key === "classReminders" ? value : notificationSettings.classReminders,
         announcements: key === "announcements" ? value : notificationSettings.announcements,
         eventUpdates: key === "eventUpdates" ? value : notificationSettings.eventUpdates,
-        emergencyAlerts: true,
+        emergencyAlerts: key === "emergencyAlerts" ? value : notificationSettings.emergencyAlerts,
         promotions: key === "promotions" ? value : notificationSettings.promotions,
       };
       
@@ -283,7 +283,7 @@ export default function NotificationSettingsScreen({
             "Announcements",
             "Important updates from Pioneer Athletic",
             "announcements",
-            "megaphone"
+            "volume-2"
           )}
           <View style={[styles.divider, { backgroundColor: theme.border }]} />
           {renderSettingRow(
@@ -291,6 +291,13 @@ export default function NotificationSettingsScreen({
             "Updates about upcoming events",
             "eventUpdates",
             "calendar"
+          )}
+          <View style={[styles.divider, { backgroundColor: theme.border }]} />
+          {renderSettingRow(
+            "Emergency & Closures",
+            "Facility closures and urgent alerts",
+            "emergencyAlerts",
+            "alert-triangle"
           )}
           <View style={[styles.divider, { backgroundColor: theme.border }]} />
           {renderSettingRow(
