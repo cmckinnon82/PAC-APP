@@ -206,12 +206,18 @@ export const useAppStore = create<AppState>((set, get) => ({
         AsyncStorage.getItem(STORAGE_KEYS.timeFormat),
       ]);
       
+      const defaultNotificationSettings = get().notificationSettings;
+      const parsedNotificationSettings = notificationSettings
+        ? JSON.parse(notificationSettings)
+        : {};
+      
       set({
         dismissedAnnouncements: dismissed ? JSON.parse(dismissed) : [],
         favoriteClasses: favoriteClasses ? JSON.parse(favoriteClasses) : [],
-        notificationSettings: notificationSettings
-          ? JSON.parse(notificationSettings)
-          : get().notificationSettings,
+        notificationSettings: {
+          ...defaultNotificationSettings,
+          ...parsedNotificationSettings,
+        },
         pushToken: pushToken || null,
         themePreference: (themePreference as ThemePreference) || "system",
         timeFormat: (timeFormat as TimeFormat) || "12h",
