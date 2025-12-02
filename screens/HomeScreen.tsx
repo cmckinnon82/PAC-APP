@@ -114,11 +114,11 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
 
   const featuredPrograms = programs?.slice(0, 4) || [];
   
-  const upcomingEvents = React.useMemo(() => {
-    if (!events) return [];
+  const { closureAlerts, upcomingEvents } = React.useMemo(() => {
+    if (!events) return { closureAlerts: [], upcomingEvents: [] };
     const today = getTodayMidnight();
     
-    return events
+    const upcoming = events
       .filter((event) => {
         const eventDate = parseLocalDate(event.startDate);
         return eventDate >= today;
@@ -127,8 +127,22 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         const dateA = parseLocalDate(a.startDate).getTime();
         const dateB = parseLocalDate(b.startDate).getTime();
         return dateA - dateB;
-      })
+      });
+    
+    const closureKeywords = ["closure", "closed", "weather", "emergency", "alert"];
+    const closures = upcoming.filter((event) => {
+      const categoryLower = event.category?.toLowerCase() || "";
+      const titleLower = event.title?.toLowerCase() || "";
+      return closureKeywords.some(keyword => 
+        categoryLower.includes(keyword) || titleLower.includes(keyword)
+      );
+    });
+    
+    const regularEvents = upcoming
+      .filter((event) => !closures.includes(event))
       .slice(0, 3);
+    
+    return { closureAlerts: closures, upcomingEvents: regularEvents };
   }, [events]);
 
   const todayHoursInfo = React.useMemo(() => {
@@ -247,6 +261,29 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
           contentFit="contain"
         />
       </View>
+
+      {closureAlerts.length > 0 ? (
+        <Pressable
+          onPress={() => handleEventPress(closureAlerts[0])}
+          style={({ pressed }) => [
+            styles.closureAlertBanner,
+            { opacity: pressed ? 0.9 : 1 },
+          ]}
+        >
+          <View style={styles.closureAlertIconContainer}>
+            <Feather name="cloud-snow" size={22} color="#FFFFFF" />
+          </View>
+          <View style={styles.closureAlertContent}>
+            <ThemedText style={styles.closureAlertTitle}>
+              {closureAlerts[0].title}
+            </ThemedText>
+            <ThemedText style={styles.closureAlertMessage} numberOfLines={2}>
+              {closureAlerts[0].description}
+            </ThemedText>
+          </View>
+          <Feather name="chevron-right" size={20} color="rgba(255,255,255,0.7)" />
+        </Pressable>
+      ) : null}
 
       {emergencyAnnouncements && emergencyAnnouncements.length > 0 ? (
         <View style={styles.emergencyBanner}>
@@ -535,6 +572,38 @@ const styles = StyleSheet.create({
     color: "rgba(255,255,255,0.9)",
     fontSize: 14,
     lineHeight: 20,
+  },
+  closureAlertBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#5C6BC0",
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.md,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.md,
+    gap: Spacing.md,
+  },
+  closureAlertIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  closureAlertContent: {
+    flex: 1,
+    gap: Spacing.xs,
+  },
+  closureAlertTitle: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  closureAlertMessage: {
+    color: "rgba(255,255,255,0.9)",
+    fontSize: 13,
+    lineHeight: 18,
   },
   quickActionsGrid: {
     flexDirection: "row",
