@@ -1,6 +1,8 @@
 import React, { useMemo } from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, Pressable } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import { parseLocalDate, formatDate, getTodayMidnight } from "@/utils/date";
 
 import { ScreenScrollView } from "@/components/ScreenScrollView";
 import { ThemedText } from "@/components/ThemedText";
@@ -13,6 +15,7 @@ import { useAppStore } from "@/stores/appStore";
 
 export default function HoursScreen() {
   const { theme } = useTheme();
+  const navigation = useNavigation<any>();
   const { data: footerSettings, isLoading: hoursLoading } = useFooterSettings();
   const { data: events, isLoading: eventsLoading } = useEvents();
 
@@ -62,6 +65,31 @@ export default function HoursScreen() {
   }, [events]);
 
   const isTodayClosed = closureEvents.length > 0;
+
+  const upcomingClosures = useMemo(() => {
+    if (!events) return [];
+    const today = getTodayMidnight();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    const closureKeywords = ["closure", "closing", "holiday", "closed"];
+    
+    return events
+      .filter((event) => {
+        const categoryLower = event.category?.toLowerCase() || "";
+        const isClosure = closureKeywords.some(keyword => categoryLower.includes(keyword));
+        if (!isClosure) return false;
+        
+        const eventDate = parseLocalDate(event.startDate);
+        return eventDate >= tomorrow;
+      })
+      .sort((a, b) => {
+        const dateA = parseLocalDate(a.startDate).getTime();
+        const dateB = parseLocalDate(b.startDate).getTime();
+        return dateA - dateB;
+      })
+      .slice(0, 5);
+  }, [events]);
 
   const timeFormat = useAppStore((state) => state.timeFormat);
   
@@ -324,6 +352,60 @@ export default function HoursScreen() {
           </ThemedText>
         </View>
       </Card>
+
+      {upcomingClosures.length > 0 ? (
+        <>
+          <View style={styles.header}>
+            <Feather name="calendar" size={24} color={theme.primary} />
+            <ThemedText type="h3" style={styles.headerTitle}>
+              Upcoming Closures
+            </ThemedText>
+          </View>
+          <Card style={styles.closuresCard}>
+            {upcomingClosures.map((event, index) => (
+              <View key={event.id}>
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.closureItem,
+                    { opacity: pressed ? 0.7 : 1 },
+                  ]}
+                  onPress={() => navigation.navigate("EventsTab", {
+                    screen: "EventDetail",
+                    params: {
+                      eventId: String(event.id),
+                      eventTitle: event.title,
+                    },
+                  })}
+                >
+                  <View style={styles.closureDateBox}>
+                    <ThemedText style={[styles.closureDateMonth, { color: theme.primary }]}>
+                      {formatDate(event.startDate, "short").split(" ")[0].toUpperCase()}
+                    </ThemedText>
+                    <ThemedText style={styles.closureDateDay}>
+                      {new Date(event.startDate + "T12:00:00").getDate()}
+                    </ThemedText>
+                  </View>
+                  <View style={styles.closureDetails}>
+                    <ThemedText style={styles.closureEventTitle} numberOfLines={1}>
+                      {event.title}
+                    </ThemedText>
+                    <ThemedText secondary style={styles.closureEventDate}>
+                      {formatDate(event.startDate, "medium")}
+                      {event.endDate && event.endDate !== event.startDate 
+                        ? ` - ${formatDate(event.endDate, "medium")}`
+                        : ""}
+                    </ThemedText>
+                  </View>
+                  <Feather name="chevron-right" size={18} color={theme.textSecondary} />
+                </Pressable>
+                {index < upcomingClosures.length - 1 ? (
+                  <View style={[styles.divider, { backgroundColor: theme.border }]} />
+                ) : null}
+              </View>
+            ))}
+          </Card>
+        </>
+      ) : null}
     </ScreenScrollView>
   );
 }
@@ -441,5 +523,39 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     lineHeight: 20,
+  },
+  closuresCard: {
+    paddingVertical: Spacing.sm,
+    marginBottom: Spacing.xl,
+  },
+  closureItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    gap: Spacing.md,
+  },
+  closureDateBox: {
+    width: 50,
+    alignItems: "center",
+  },
+  closureDateMonth: {
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  closureDateDay: {
+    fontSize: 22,
+    fontWeight: "700",
+  },
+  closureDetails: {
+    flex: 1,
+    gap: 2,
+  },
+  closureEventTitle: {
+    fontSize: 15,
+    fontWeight: "600",
+  },
+  closureEventDate: {
+    fontSize: 13,
   },
 });
