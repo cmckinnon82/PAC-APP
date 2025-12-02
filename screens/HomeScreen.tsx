@@ -129,13 +129,10 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         return dateA - dateB;
       });
     
-    const closureKeywords = ["closure", "closed", "weather", "emergency", "alert"];
+    const closureCategories = ["closure", "weather", "emergency", "alert"];
     const closures = upcoming.filter((event) => {
       const categoryLower = event.category?.toLowerCase() || "";
-      const titleLower = event.title?.toLowerCase() || "";
-      return closureKeywords.some(keyword => 
-        categoryLower.includes(keyword) || titleLower.includes(keyword)
-      );
+      return closureCategories.some(keyword => categoryLower.includes(keyword));
     });
     
     const regularEvents = upcoming
@@ -262,29 +259,6 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
         />
       </View>
 
-      {closureAlerts.length > 0 ? (
-        <Pressable
-          onPress={() => handleEventPress(closureAlerts[0])}
-          style={({ pressed }) => [
-            styles.closureAlertBanner,
-            { opacity: pressed ? 0.9 : 1 },
-          ]}
-        >
-          <View style={styles.closureAlertIconContainer}>
-            <Feather name="cloud-snow" size={22} color="#FFFFFF" />
-          </View>
-          <View style={styles.closureAlertContent}>
-            <ThemedText style={styles.closureAlertTitle}>
-              {closureAlerts[0].title}
-            </ThemedText>
-            <ThemedText style={styles.closureAlertMessage} numberOfLines={2}>
-              {closureAlerts[0].description}
-            </ThemedText>
-          </View>
-          <Feather name="chevron-right" size={20} color="rgba(255,255,255,0.7)" />
-        </Pressable>
-      ) : null}
-
       {emergencyAnnouncements && emergencyAnnouncements.length > 0 ? (
         <View style={styles.emergencyBanner}>
           <View style={styles.emergencyIconContainer}>
@@ -376,6 +350,29 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             </View>
           </View>
           <Feather name="chevron-right" size={16} color={theme.textSecondary} />
+        </Pressable>
+      ) : null}
+
+      {closureAlerts.length > 0 ? (
+        <Pressable
+          onPress={() => handleEventPress(closureAlerts[0])}
+          style={({ pressed }) => [
+            styles.closureAlertBanner,
+            { opacity: pressed ? 0.9 : 1 },
+          ]}
+        >
+          <View style={styles.closureAlertIconContainer}>
+            <Feather name="alert-circle" size={22} color="#FFFFFF" />
+          </View>
+          <View style={styles.closureAlertContent}>
+            <ThemedText style={styles.closureAlertTitle}>
+              {closureAlerts[0].title}
+            </ThemedText>
+            <ThemedText style={styles.closureAlertMessage} numberOfLines={2}>
+              {closureAlerts[0].description}
+            </ThemedText>
+          </View>
+          <Feather name="chevron-right" size={20} color="rgba(255,255,255,0.7)" />
         </Pressable>
       ) : null}
 
@@ -576,11 +573,11 @@ const styles = StyleSheet.create({
   closureAlertBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#5C6BC0",
+    backgroundColor: "#0297db",
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.md,
     borderRadius: BorderRadius.md,
-    marginBottom: Spacing.md,
+    marginBottom: Spacing.xl,
     gap: Spacing.md,
   },
   closureAlertIconContainer: {
