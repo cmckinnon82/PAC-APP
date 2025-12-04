@@ -26,7 +26,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useAppStore } from "@/stores/appStore";
 import { usePrograms, useEvents, useAnnouncements, useJackrabbitClasses, useFooterSettings } from "@/hooks/useApi";
 import { Spacing, BorderRadius, Colors, Shadows } from "@/constants/theme";
-import { parseLocalDate, getTodayMidnight } from "@/utils/date";
+import { parseLocalDate, getTodayMidnight, formatDateRange } from "@/utils/date";
 import type { HomeStackParamList } from "@/navigation/HomeStackNavigator";
 import type { MainTabParamList } from "@/navigation/MainTabNavigator";
 import type { Event } from "@/types/api";
@@ -375,8 +375,8 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
             <ThemedText style={styles.closureAlertTitle}>
               {closureAlerts[0].title}
             </ThemedText>
-            <ThemedText style={styles.closureAlertMessage} numberOfLines={2}>
-              {closureAlerts[0].description}
+            <ThemedText style={styles.closureAlertDate}>
+              {formatDateRange(closureAlerts[0].startDate, closureAlerts[0].endDate)}
             </ThemedText>
           </View>
           <Feather name="chevron-right" size={20} color="rgba(255,255,255,0.7)" />
@@ -603,6 +603,11 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "700",
+  },
+  closureAlertDate: {
+    color: "rgba(255,255,255,0.9)",
+    fontSize: 14,
+    fontWeight: "500",
   },
   closureAlertMessage: {
     color: "rgba(255,255,255,0.9)",
