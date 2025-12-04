@@ -130,9 +130,16 @@ export default function HomeScreen({ navigation }: HomeScreenProps) {
       });
     
     const closureCategories = ["closure", "closing", "weather", "emergency", "alert", "holiday"];
+    const oneWeekFromNow = new Date(today);
+    oneWeekFromNow.setDate(oneWeekFromNow.getDate() + 7);
+    
     const closures = upcoming.filter((event) => {
       const categoryLower = event.category?.toLowerCase() || "";
-      return closureCategories.some(keyword => categoryLower.includes(keyword));
+      const isClosure = closureCategories.some(keyword => categoryLower.includes(keyword));
+      if (!isClosure) return false;
+      
+      const eventDate = parseLocalDate(event.startDate);
+      return eventDate <= oneWeekFromNow;
     });
     
     const regularEvents = upcoming
