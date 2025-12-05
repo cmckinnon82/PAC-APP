@@ -8,6 +8,7 @@ import ProgramsStackNavigator from "@/navigation/ProgramsStackNavigator";
 import CampsStackNavigator from "@/navigation/CampsStackNavigator";
 import EventsStackNavigator from "@/navigation/EventsStackNavigator";
 import MoreStackNavigator from "@/navigation/MoreStackNavigator";
+import TeamStackNavigator from "@/navigation/TeamStackNavigator";
 import { useTheme } from "@/hooks/useTheme";
 
 export type MainTabParamList = {
@@ -15,6 +16,7 @@ export type MainTabParamList = {
   ProgramsTab: undefined;
   CampsTab: { filter?: string } | undefined;
   EventsTab: undefined;
+  TeamTab: undefined;
   MoreTab: undefined;
 };
 
@@ -87,6 +89,16 @@ export default function MainTabNavigator() {
           title: "Events",
           tabBarIcon: ({ color, size }) => (
             <Feather name="calendar" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="TeamTab"
+        component={TeamStackNavigator}
+        options={{
+          title: "Team",
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="users" size={size} color={color} />
           ),
         }}
       />

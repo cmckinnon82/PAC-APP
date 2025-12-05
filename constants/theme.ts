@@ -3,6 +3,11 @@ import { Platform } from "react-native";
 const primaryColor = "#0297db";
 
 export const Colors = {
+  primary: primaryColor,
+  success: "#10B981",
+  warning: "#F59E0B",
+  error: "#EF4444",
+  info: "#3B82F6",
   light: {
     text: "#000000",
     textSecondary: "#666666",
