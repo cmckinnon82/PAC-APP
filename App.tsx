@@ -27,7 +27,7 @@ const queryClient = new QueryClient({
 });
 
 export default function App() {
-  const [showWelcome, setShowWelcome] = useState(true);
+  const [showWelcome, setShowWelcome] = useState(false);
   const loadPersistedState = useAppStore((state) => state.loadPersistedState);
   const appState = useRef(AppState.currentState);
 
