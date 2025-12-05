@@ -1,0 +1,508 @@
+import React from "react";
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  RefreshControl,
+  Pressable,
+} from "react-native";
+import { Feather } from "@expo/vector-icons";
+import { useNavigation, DrawerActions } from "@react-navigation/native";
+import type { DrawerNavigationProp } from "@react-navigation/drawer";
+
+import { useTheme } from "@/hooks/useTheme";
+import { useScreenInsets } from "@/hooks/useScreenInsets";
+import { useTeamAuthStore } from "@/stores/teamAuthStore";
+import { useTeamEvents, useTeamAnnouncements } from "@/hooks/useTeamApi";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { ThemedText } from "@/components/ThemedText";
+import { Card } from "@/components/Card";
+import { OfflineBanner } from "@/components/OfflineBanner";
+import { Spacing, BorderRadius } from "@/constants/theme";
+import { formatDate, getDayOfMonth, getMonthAbbrev } from "@/utils/date";
+import type { TeamEvent, TeamAthlete, AthleteRsvp } from "@/types/teamApi";
+
+export default function TeamHomeScreen() {
+  const { theme, isDark } = useTheme();
+  const { paddingTop, paddingBottom } = useScreenInsets();
+  const navigation = useNavigation<DrawerNavigationProp<any>>();
+  const { member, athletes } = useTeamAuthStore();
+  const { isOnline } = useNetworkStatus();
+
+  const { data: events, isLoading: eventsLoading, refetch: refetchEvents, isRefetching: eventsRefetching } = useTeamEvents({ upcoming: true });
+  const { data: announcements, refetch: refetchAnnouncements, isRefetching: announcementsRefetching } = useTeamAnnouncements();
+
+  const isRefetching = eventsRefetching || announcementsRefetching;
+
+  const handleRefresh = () => {
+    if (isOnline) {
+      refetchEvents();
+      refetchAnnouncements();
+    }
+  };
+
+  const openDrawer = () => {
+    navigation.dispatch(DrawerActions.openDrawer());
+  };
+
+  const competitions = events?.filter(e => e.eventType === "competition") || [];
+  const nextCompetition = competitions[0];
+
+  const eventsWithScratchDates = events?.filter(e => 
+    e.scratchDate && e.rsvpEnabled && new Date(e.scratchDate) > new Date()
+  ) || [];
+
+  const upcomingEvents = events?.slice(0, 5) || [];
+
+  const navigateToMeetDetail = (eventId: number) => {
+    navigation.navigate("TeamMeetDetail" as any, { eventId });
+  };
+
+  const navigateToEventDetail = (eventId: number) => {
+    navigation.navigate("TeamEventDetail" as any, { eventId });
+  };
+
+  const navigateToEvents = () => {
+    navigation.navigate("TeamEventsTab" as any);
+  };
+
+  return (
+    <View style={[styles.container, { backgroundColor: theme.primary }]}>
+      <View style={[styles.header, { paddingTop: paddingTop + Spacing.sm }]}>
+        <View style={styles.headerContent}>
+          <ThemedText style={styles.headerTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
+            Team Portal
+          </ThemedText>
+          <Pressable onPress={openDrawer} style={styles.menuButton}>
+            <Feather name="menu" size={24} color="#FFFFFF" />
+          </Pressable>
+        </View>
+      </View>
+
+      <ScrollView
+        style={[styles.content, { backgroundColor: theme.backgroundRoot }]}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching && isOnline}
+            onRefresh={handleRefresh}
+            tintColor={theme.primary}
+          />
+        }
+      >
+        {!isOnline ? <OfflineBanner /> : null}
+
+        {nextCompetition ? (
+          <Pressable onPress={() => navigateToMeetDetail(nextCompetition.id)}>
+            <Card style={styles.nextCompetitionCard}>
+              <View style={styles.nextCompetitionHeader}>
+                <View style={[styles.dateBadge, { backgroundColor: theme.primary }]}>
+                  <ThemedText style={styles.dateMonth} lightColor="#FFFFFF" darkColor="#FFFFFF">
+                    {getMonthAbbrev(nextCompetition.startDate)}
+                  </ThemedText>
+                  <ThemedText style={styles.dateDay} lightColor="#FFFFFF" darkColor="#FFFFFF">
+                    {getDayOfMonth(nextCompetition.startDate)}
+                    {nextCompetition.endDate !== nextCompetition.startDate ? `-${getDayOfMonth(nextCompetition.endDate)}` : ""}
+                  </ThemedText>
+                </View>
+                <View style={styles.competitionInfo}>
+                  <View style={styles.nextCompetitionLabel}>
+                    <Feather name="award" size={14} color="#F59E0B" />
+                    <ThemedText style={[styles.nextLabel, { color: "#F59E0B" }]}>
+                      NEXT COMPETITION
+                    </ThemedText>
+                  </View>
+                  <ThemedText style={styles.competitionTitle} numberOfLines={1}>
+                    {nextCompetition.title}
+                  </ThemedText>
+                  <View style={styles.locationRow}>
+                    <Feather name="map-pin" size={14} color={theme.textSecondary} />
+                    <ThemedText secondary style={styles.locationText} numberOfLines={1}>
+                      {nextCompetition.location || "Location TBD"}
+                    </ThemedText>
+                  </View>
+                </View>
+                <Feather name="chevron-right" size={24} color={theme.textSecondary} />
+              </View>
+            </Card>
+          </Pressable>
+        ) : null}
+
+        {eventsWithScratchDates.length > 0 ? (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Feather name="alert-circle" size={18} color={theme.text} />
+              <ThemedText type="h3" style={styles.sectionTitle}>
+                Scratch Date Reminders
+              </ThemedText>
+            </View>
+
+            {eventsWithScratchDates.map((event) => (
+              <Card key={event.id} style={styles.scratchCard}>
+                <View style={styles.scratchHeader}>
+                  <View style={[styles.scratchIcon, { backgroundColor: "#FEE2E2" }]}>
+                    <Feather name="clock" size={16} color="#DC2626" />
+                  </View>
+                  <View style={styles.scratchInfo}>
+                    <ThemedText style={styles.scratchTitle}>{event.title}</ThemedText>
+                    <ThemedText style={[styles.scratchDeadline, { color: "#DC2626" }]}>
+                      RSVP Due {formatDate(event.scratchDate!, "short")}
+                    </ThemedText>
+                  </View>
+                </View>
+
+                {athletes.map((athlete) => {
+                  const rsvp = event.athleteRsvps?.find(r => r.athleteId === athlete.id);
+                  return (
+                    <View key={athlete.id} style={styles.athleteRsvpRow}>
+                      <View style={styles.athleteInfo}>
+                        <View style={[styles.athleteAvatar, { backgroundColor: theme.backgroundSecondary }]}>
+                          <Feather name="user" size={16} color={theme.textSecondary} />
+                        </View>
+                        <ThemedText style={styles.athleteName}>{athlete.firstName}</ThemedText>
+                        {athlete.levelName ? (
+                          <View style={[styles.levelBadge, { backgroundColor: `${theme.primary}15` }]}>
+                            <ThemedText style={[styles.levelText, { color: theme.primary }]}>
+                              {athlete.levelName}
+                            </ThemedText>
+                          </View>
+                        ) : null}
+                      </View>
+                      <View style={styles.rsvpButtons}>
+                        <Pressable
+                          style={[
+                            styles.rsvpButton,
+                            rsvp?.status === "yes" && styles.rsvpButtonYesActive,
+                            rsvp?.status !== "yes" && styles.rsvpButtonInactive,
+                          ]}
+                        >
+                          <Feather name="check" size={14} color={rsvp?.status === "yes" ? "#FFFFFF" : theme.textSecondary} />
+                          <ThemedText style={[styles.rsvpButtonText, rsvp?.status === "yes" && styles.rsvpButtonTextActive]}>
+                            Yes
+                          </ThemedText>
+                        </Pressable>
+                        <Pressable
+                          style={[
+                            styles.rsvpButton,
+                            rsvp?.status === "no" && styles.rsvpButtonNoActive,
+                            rsvp?.status !== "no" && styles.rsvpButtonInactive,
+                          ]}
+                        >
+                          <Feather name="x" size={14} color={rsvp?.status === "no" ? "#FFFFFF" : theme.textSecondary} />
+                          <ThemedText style={[styles.rsvpButtonText, rsvp?.status === "no" && styles.rsvpButtonTextActive]}>
+                            No
+                          </ThemedText>
+                        </Pressable>
+                      </View>
+                    </View>
+                  );
+                })}
+              </Card>
+            ))}
+          </View>
+        ) : null}
+
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Feather name="calendar" size={18} color={theme.text} />
+            <ThemedText type="h3" style={styles.sectionTitle}>
+              Upcoming Events
+            </ThemedText>
+            <Pressable onPress={navigateToEvents}>
+              <ThemedText style={[styles.viewAllText, { color: theme.primary }]}>
+                View All
+              </ThemedText>
+            </Pressable>
+          </View>
+
+          {upcomingEvents.map((event) => (
+            <Pressable
+              key={event.id}
+              onPress={() => event.eventType === "competition" ? navigateToMeetDetail(event.id) : navigateToEventDetail(event.id)}
+            >
+              <Card style={styles.eventCard}>
+                <View style={styles.eventRow}>
+                  <View style={[styles.eventDateBox, { backgroundColor: `${theme.primary}15` }]}>
+                    <ThemedText style={[styles.eventMonth, { color: theme.primary }]}>
+                      {getMonthAbbrev(event.startDate)}
+                    </ThemedText>
+                    <ThemedText style={[styles.eventDay, { color: theme.primary }]}>
+                      {getDayOfMonth(event.startDate)}
+                      {event.endDate !== event.startDate ? `-${getDayOfMonth(event.endDate)}` : ""}
+                    </ThemedText>
+                  </View>
+                  <View style={styles.eventInfo}>
+                    <ThemedText style={styles.eventTitle} numberOfLines={1}>
+                      {event.title}
+                    </ThemedText>
+                    {event.isAllDay ? (
+                      <View style={styles.eventDetailRow}>
+                        <Feather name="clock" size={12} color={theme.textSecondary} />
+                        <ThemedText secondary style={styles.eventDetailText}>All Day</ThemedText>
+                      </View>
+                    ) : null}
+                    {event.location ? (
+                      <View style={styles.eventDetailRow}>
+                        <Feather name="map-pin" size={12} color={theme.textSecondary} />
+                        <ThemedText secondary style={styles.eventDetailText} numberOfLines={1}>
+                          {event.location}
+                        </ThemedText>
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+              </Card>
+            </Pressable>
+          ))}
+
+          {upcomingEvents.length === 0 ? (
+            <Card style={styles.emptyCard}>
+              <ThemedText secondary style={styles.emptyText}>
+                No upcoming events
+              </ThemedText>
+            </Card>
+          ) : null}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.md,
+  },
+  headerContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: "600",
+  },
+  menuButton: {
+    padding: Spacing.xs,
+  },
+  content: {
+    flex: 1,
+    borderTopLeftRadius: BorderRadius.xl,
+    borderTopRightRadius: BorderRadius.xl,
+  },
+  scrollContent: {
+    padding: Spacing.lg,
+  },
+  nextCompetitionCard: {
+    marginBottom: Spacing.lg,
+  },
+  nextCompetitionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  dateBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: BorderRadius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: Spacing.md,
+  },
+  dateMonth: {
+    fontSize: 11,
+    fontWeight: "600",
+    textTransform: "uppercase",
+  },
+  dateDay: {
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  competitionInfo: {
+    flex: 1,
+  },
+  nextCompetitionLabel: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: Spacing.xs,
+  },
+  nextLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+    marginLeft: Spacing.xs,
+  },
+  competitionTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    marginBottom: Spacing.xs,
+  },
+  locationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  locationText: {
+    fontSize: 13,
+    marginLeft: Spacing.xs,
+    flex: 1,
+  },
+  section: {
+    marginBottom: Spacing.lg,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: Spacing.md,
+  },
+  sectionTitle: {
+    marginLeft: Spacing.sm,
+    flex: 1,
+  },
+  viewAllText: {
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  scratchCard: {
+    marginBottom: Spacing.md,
+  },
+  scratchHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: Spacing.md,
+  },
+  scratchIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: BorderRadius.full,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: Spacing.md,
+  },
+  scratchInfo: {
+    flex: 1,
+  },
+  scratchTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  scratchDeadline: {
+    fontSize: 13,
+    fontWeight: "500",
+  },
+  athleteRsvpRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: Spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(0,0,0,0.05)",
+  },
+  athleteInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    flex: 1,
+  },
+  athleteAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: BorderRadius.full,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: Spacing.sm,
+  },
+  athleteName: {
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  levelBadge: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 2,
+    borderRadius: BorderRadius.sm,
+    marginLeft: Spacing.sm,
+  },
+  levelText: {
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  rsvpButtons: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+  },
+  rsvpButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.sm,
+    borderWidth: 1,
+  },
+  rsvpButtonInactive: {
+    borderColor: "rgba(0,0,0,0.1)",
+    backgroundColor: "transparent",
+  },
+  rsvpButtonYesActive: {
+    backgroundColor: "#10B981",
+    borderColor: "#10B981",
+  },
+  rsvpButtonNoActive: {
+    backgroundColor: "#EF4444",
+    borderColor: "#EF4444",
+  },
+  rsvpButtonText: {
+    fontSize: 13,
+    marginLeft: Spacing.xs,
+  },
+  rsvpButtonTextActive: {
+    color: "#FFFFFF",
+  },
+  eventCard: {
+    marginBottom: Spacing.sm,
+  },
+  eventRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  eventDateBox: {
+    width: 48,
+    height: 48,
+    borderRadius: BorderRadius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: Spacing.md,
+  },
+  eventMonth: {
+    fontSize: 10,
+    fontWeight: "600",
+    textTransform: "uppercase",
+  },
+  eventDay: {
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  eventInfo: {
+    flex: 1,
+  },
+  eventTitle: {
+    fontSize: 15,
+    fontWeight: "600",
+    marginBottom: 2,
+  },
+  eventDetailRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 2,
+  },
+  eventDetailText: {
+    fontSize: 12,
+    marginLeft: Spacing.xs,
+    flex: 1,
+  },
+  emptyCard: {
+    padding: Spacing.xl,
+    alignItems: "center",
+  },
+  emptyText: {
+    fontSize: 14,
+  },
+});

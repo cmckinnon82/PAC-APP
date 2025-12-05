@@ -9,22 +9,30 @@ import { getCommonScreenOptions } from "@/navigation/screenOptions";
 
 import TeamLoginScreen from "@/screens/team/TeamLoginScreen";
 import TeamRegisterScreen from "@/screens/team/TeamRegisterScreen";
-import TeamDashboardScreen from "@/screens/team/TeamDashboardScreen";
-import TeamProfileScreen from "@/screens/team/TeamProfileScreen";
+import TeamDrawerNavigator from "@/navigation/TeamDrawerNavigator";
 import TeamAnnouncementsScreen from "@/screens/team/TeamAnnouncementsScreen";
 import TeamAnnouncementDetailScreen from "@/screens/team/TeamAnnouncementDetailScreen";
-import TeamEventsScreen from "@/screens/team/TeamEventsScreen";
 import TeamEventDetailScreen from "@/screens/team/TeamEventDetailScreen";
+import TeamMeetDetailScreen from "@/screens/team/TeamMeetDetailScreen";
+import TeamAthletesScreen from "@/screens/team/TeamAthletesScreen";
+import TeamDocumentsScreen from "@/screens/team/TeamDocumentsScreen";
+import TeamChatRoomScreen from "@/screens/team/TeamChatRoomScreen";
+import TeamProfileScreen from "@/screens/team/TeamProfileScreen";
+import TeamMeetScoresScreen from "@/screens/team/TeamMeetScoresScreen";
 
 export type TeamStackParamList = {
   TeamLogin: undefined;
   TeamRegister: undefined;
-  TeamDashboard: undefined;
+  TeamMain: undefined;
   TeamProfile: undefined;
   TeamAnnouncements: undefined;
   TeamAnnouncementDetail: { announcementId: number };
-  TeamEvents: undefined;
   TeamEventDetail: { eventId: number };
+  TeamMeetDetail: { eventId: number };
+  TeamMeetScores: { eventId: number };
+  TeamAthletes: undefined;
+  TeamDocuments: undefined;
+  TeamChatRoom: { roomId: number };
 };
 
 const Stack = createNativeStackNavigator<TeamStackParamList>();
@@ -70,9 +78,9 @@ export default function TeamNavigator() {
       {isAuthenticated ? (
         <>
           <Stack.Screen
-            name="TeamDashboard"
-            component={TeamDashboardScreen}
-            options={{ title: "Team Portal" }}
+            name="TeamMain"
+            component={TeamDrawerNavigator}
+            options={{ headerShown: false }}
           />
           <Stack.Screen
             name="TeamProfile"
@@ -82,7 +90,7 @@ export default function TeamNavigator() {
           <Stack.Screen
             name="TeamAnnouncements"
             component={TeamAnnouncementsScreen}
-            options={{ title: "Announcements" }}
+            options={{ headerShown: false }}
           />
           <Stack.Screen
             name="TeamAnnouncementDetail"
@@ -90,14 +98,34 @@ export default function TeamNavigator() {
             options={{ title: "Announcement" }}
           />
           <Stack.Screen
-            name="TeamEvents"
-            component={TeamEventsScreen}
-            options={{ title: "Events" }}
-          />
-          <Stack.Screen
             name="TeamEventDetail"
             component={TeamEventDetailScreen}
             options={{ title: "Event" }}
+          />
+          <Stack.Screen
+            name="TeamMeetDetail"
+            component={TeamMeetDetailScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="TeamMeetScores"
+            component={TeamMeetScoresScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="TeamAthletes"
+            component={TeamAthletesScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="TeamDocuments"
+            component={TeamDocumentsScreen}
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="TeamChatRoom"
+            component={TeamChatRoomScreen}
+            options={{ headerShown: false }}
           />
         </>
       ) : (

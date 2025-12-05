@@ -1,7 +1,8 @@
 import React from "react";
 import { View, StyleSheet, Pressable, RefreshControl, FlatList } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useNavigation, DrawerActions } from "@react-navigation/native";
+import type { DrawerNavigationProp } from "@react-navigation/drawer";
 
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
@@ -12,19 +13,19 @@ import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
 import { formatDate } from "@/utils/date";
 import { Spacing, BorderRadius } from "@/constants/theme";
-import type { TeamStackParamList } from "@/navigation/TeamNavigator";
 import type { TeamAnnouncement } from "@/types/teamApi";
 
-type Props = {
-  navigation: NativeStackNavigationProp<TeamStackParamList, "TeamAnnouncements">;
-};
-
-export default function TeamAnnouncementsScreen({ navigation }: Props) {
+export default function TeamAnnouncementsScreen() {
   const { theme, isDark } = useTheme();
   const { paddingTop, paddingBottom } = useScreenInsets();
   const { isOnline } = useNetworkStatus();
+  const navigation = useNavigation<DrawerNavigationProp<any>>();
 
   const { data: announcements, isLoading, refetch, isRefetching } = useTeamAnnouncements();
+
+  const openDrawer = () => {
+    navigation.dispatch(DrawerActions.openDrawer());
+  };
 
   const sortedAnnouncements = React.useMemo(() => {
     if (!announcements) return [];
@@ -39,7 +40,7 @@ export default function TeamAnnouncementsScreen({ navigation }: Props) {
 
   const renderAnnouncement = ({ item }: { item: TeamAnnouncement }) => (
     <Pressable
-      onPress={() => navigation.navigate("TeamAnnouncementDetail", { announcementId: item.id })}
+      onPress={() => navigation.navigate("TeamAnnouncementDetail" as any, { announcementId: item.id })}
       style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
     >
       <Card style={styles.announcementCard}>
@@ -101,6 +102,12 @@ export default function TeamAnnouncementsScreen({ navigation }: Props) {
     </Pressable>
   );
 
+  const renderHeader = () => (
+    <View>
+      {!isOnline ? <OfflineBanner /> : null}
+    </View>
+  );
+
   const renderEmptyState = () => (
     <View style={styles.emptyState}>
       <Feather name="bell-off" size={48} color={theme.textSecondary} />
@@ -112,36 +119,81 @@ export default function TeamAnnouncementsScreen({ navigation }: Props) {
   );
 
   return (
-    <FlatList
-      data={sortedAnnouncements}
-      renderItem={renderAnnouncement}
-      keyExtractor={(item) => String(item.id)}
-      contentContainerStyle={[
-        styles.listContent,
-        { paddingTop, paddingBottom },
-      ]}
-      style={{ backgroundColor: theme.backgroundRoot }}
-      refreshControl={
-        <RefreshControl
-          refreshing={isRefetching && isOnline}
-          onRefresh={() => isOnline && refetch()}
-          tintColor={theme.primary}
-        />
-      }
-      ListHeaderComponent={!isOnline ? <OfflineBanner /> : null}
-      ListEmptyComponent={!isLoading ? renderEmptyState : null}
-      ItemSeparatorComponent={() => <View style={styles.separator} />}
-    />
+    <View style={[styles.container, { backgroundColor: theme.primary }]}>
+      <View style={[styles.header, { paddingTop: paddingTop + Spacing.sm }]}>
+        <View style={styles.headerContent}>
+          <View style={styles.headerTitleRow}>
+            <Feather name="send" size={24} color="#FFFFFF" />
+            <ThemedText style={styles.headerTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
+              Announcements
+            </ThemedText>
+          </View>
+          <Pressable onPress={openDrawer} style={styles.menuButton}>
+            <Feather name="menu" size={24} color="#FFFFFF" />
+          </Pressable>
+        </View>
+      </View>
+
+      <FlatList
+        data={sortedAnnouncements}
+        renderItem={renderAnnouncement}
+        keyExtractor={(item) => String(item.id)}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom },
+        ]}
+        style={[styles.content, { backgroundColor: theme.backgroundRoot }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching && isOnline}
+            onRefresh={() => isOnline && refetch()}
+            tintColor={theme.primary}
+          />
+        }
+        ListHeaderComponent={renderHeader}
+        ListEmptyComponent={!isLoading ? renderEmptyState : null}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.md,
+  },
+  headerContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  headerTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: "600",
+    marginLeft: Spacing.sm,
+  },
+  menuButton: {
+    padding: Spacing.xs,
+  },
+  content: {
+    flex: 1,
+    borderTopLeftRadius: BorderRadius.xl,
+    borderTopRightRadius: BorderRadius.xl,
+  },
   listContent: {
-    paddingHorizontal: Spacing.xl,
+    padding: Spacing.lg,
     flexGrow: 1,
   },
   announcementCard: {
-    padding: Spacing.md,
+    marginBottom: 0,
   },
   announcementHeader: {
     flexDirection: "row",
