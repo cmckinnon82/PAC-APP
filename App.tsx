@@ -37,6 +37,15 @@ export default function App() {
   const appState = useRef(AppState.currentState);
 
   useEffect(() => {
+    const INIT_TIMEOUT = 5000;
+    let didTimeout = false;
+    
+    const timeoutId = setTimeout(() => {
+      didTimeout = true;
+      console.warn("App initialization timed out, continuing anyway");
+      setIsReady(true);
+    }, INIT_TIMEOUT);
+
     const init = async () => {
       try {
         await loadPersistedState();
@@ -44,7 +53,10 @@ export default function App() {
       } catch (error) {
         console.warn("App initialization error:", error);
       } finally {
-        setIsReady(true);
+        if (!didTimeout) {
+          clearTimeout(timeoutId);
+          setIsReady(true);
+        }
       }
     };
     
