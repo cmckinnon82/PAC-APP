@@ -1,11 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import { StyleSheet, AppState, AppStateStatus, View, Text } from "react-native";
+import { StyleSheet, AppState, AppStateStatus, View, Text, Platform } from "react-native";
 import { NavigationContainer } from "@react-navigation/native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const KeyboardWrapper = Platform.OS === "web" 
+  ? ({ children }: { children: React.ReactNode }) => <>{children}</>
+  : KeyboardProvider;
 
 import MainTabNavigator from "@/navigation/MainTabNavigator";
 import WelcomeScreen from "@/screens/WelcomeScreen";
@@ -82,7 +86,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <SafeAreaProvider>
           <GestureHandlerRootView style={styles.root}>
-            <KeyboardProvider>
+            <KeyboardWrapper>
               <NavigationContainer>
                 <OfflineBanner />
                 <MainTabNavigator />
@@ -90,7 +94,7 @@ export default function App() {
                 <LeoChatModal />
               </NavigationContainer>
               <StatusBar style="auto" />
-            </KeyboardProvider>
+            </KeyboardWrapper>
           </GestureHandlerRootView>
         </SafeAreaProvider>
       </QueryClientProvider>
