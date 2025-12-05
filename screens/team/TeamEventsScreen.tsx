@@ -40,7 +40,11 @@ export default function TeamEventsScreen() {
   };
 
   const renderEvent = ({ item }: { item: TeamEvent }) => {
-    const isMultiDay = item.startDate !== item.endDate;
+    const hasDate = !!item.startDate;
+    const isMultiDay = hasDate && item.endDate && item.startDate !== item.endDate;
+    const monthAbbrev = getMonthAbbrev(item.startDate);
+    const dayOfMonth = getDayOfMonth(item.startDate);
+    const endDayOfMonth = isMultiDay ? getDayOfMonth(item.endDate) : "";
     
     return (
       <Pressable
@@ -50,13 +54,19 @@ export default function TeamEventsScreen() {
         <Card style={styles.eventCard}>
           <View style={styles.eventRow}>
             <View style={[styles.eventDateBox, { backgroundColor: `${theme.primary}15` }]}>
-              <ThemedText style={[styles.eventMonth, { color: theme.primary }]}>
-                {getMonthAbbrev(item.startDate)}
-              </ThemedText>
-              <ThemedText style={[styles.eventDay, { color: theme.primary }]}>
-                {getDayOfMonth(item.startDate)}
-                {isMultiDay ? `-${getDayOfMonth(item.endDate)}` : ""}
-              </ThemedText>
+              {hasDate && monthAbbrev ? (
+                <>
+                  <ThemedText style={[styles.eventMonth, { color: theme.primary }]}>
+                    {monthAbbrev}
+                  </ThemedText>
+                  <ThemedText style={[styles.eventDay, { color: theme.primary }]}>
+                    {dayOfMonth}
+                    {isMultiDay && endDayOfMonth ? `-${endDayOfMonth}` : ""}
+                  </ThemedText>
+                </>
+              ) : (
+                <Feather name="calendar" size={20} color={theme.primary} />
+              )}
             </View>
 
             <View style={styles.eventDetails}>
@@ -64,12 +74,12 @@ export default function TeamEventsScreen() {
                 {item.title}
               </ThemedText>
 
-              {item.isAllDay ? (
-                <View style={styles.detailRow}>
-                  <Feather name="clock" size={12} color={theme.textSecondary} />
-                  <ThemedText secondary style={styles.detailText}>All Day</ThemedText>
-                </View>
-              ) : null}
+              <View style={styles.detailRow}>
+                <Feather name="clock" size={12} color={theme.textSecondary} />
+                <ThemedText secondary style={styles.detailText}>
+                  {hasDate ? formatDate(item.startDate, "medium") : "Date TBD"}
+                </ThemedText>
+              </View>
 
               {item.location ? (
                 <View style={styles.detailRow}>

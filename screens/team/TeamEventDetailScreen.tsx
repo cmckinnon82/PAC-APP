@@ -13,6 +13,7 @@ import { Button } from "@/components/Button";
 import { useTheme } from "@/hooks/useTheme";
 import { teamApiClient } from "@/services/teamApi";
 import { useTeamAuthStore } from "@/stores/teamAuthStore";
+import { formatDate, parseLocalDate } from "@/utils/date";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { TeamStackParamList } from "@/navigation/TeamNavigator";
 import type { RsvpStatus } from "@/types/teamApi";
@@ -72,8 +73,12 @@ export default function TeamEventDetailScreen({ navigation, route }: Props) {
     );
   }
 
-  const startDate = new Date(event.startDate);
-  const endDate = new Date(event.endDate);
+  const hasStartDate = !!event.startDate;
+  const hasEndDate = !!event.endDate;
+  const startDate = hasStartDate ? parseLocalDate(event.startDate) : null;
+  const endDate = hasEndDate ? parseLocalDate(event.endDate) : null;
+  const isValidStartDate = startDate && !isNaN(startDate.getTime());
+  const isValidEndDate = endDate && !isNaN(endDate.getTime());
 
   const getAthleteRsvpStatus = (athleteId: number): RsvpStatus | null => {
     const rsvp = event.athleteRsvps?.find((r) => r.athleteId === athleteId);
@@ -83,47 +88,51 @@ export default function TeamEventDetailScreen({ navigation, route }: Props) {
   return (
     <ScreenScrollView>
       <View style={styles.container}>
-        <View style={[styles.dateHeader, { backgroundColor: `${theme.primary}15` }]}>
-          <ThemedText style={[styles.dateMonth, { color: theme.primary }]}>
-            {startDate.toLocaleDateString("en-US", { month: "short" }).toUpperCase()}
-          </ThemedText>
-          <ThemedText style={[styles.dateDay, { color: theme.primary }]}>
-            {startDate.getDate()}
-          </ThemedText>
-          <ThemedText style={[styles.dateYear, { color: theme.primary }]}>
-            {startDate.getFullYear()}
-          </ThemedText>
-        </View>
+        {isValidStartDate ? (
+          <View style={[styles.dateHeader, { backgroundColor: `${theme.primary}15` }]}>
+            <ThemedText style={[styles.dateMonth, { color: theme.primary }]}>
+              {startDate.toLocaleDateString("en-US", { month: "short" }).toUpperCase()}
+            </ThemedText>
+            <ThemedText style={[styles.dateDay, { color: theme.primary }]}>
+              {startDate.getDate()}
+            </ThemedText>
+            <ThemedText style={[styles.dateYear, { color: theme.primary }]}>
+              {startDate.getFullYear()}
+            </ThemedText>
+          </View>
+        ) : (
+          <View style={[styles.dateHeader, { backgroundColor: `${theme.primary}15` }]}>
+            <Feather name="calendar" size={32} color={theme.primary} />
+          </View>
+        )}
 
-        <ThemedText type="title" style={styles.title}>
+        <ThemedText style={styles.title}>
           {event.title}
         </ThemedText>
 
-        <View style={[styles.typeBadge, { backgroundColor: theme.backgroundDefault }]}>
-          <ThemedText secondary style={styles.typeText}>
-            {event.eventType.charAt(0).toUpperCase() + event.eventType.slice(1)}
-          </ThemedText>
-        </View>
+        {event.eventType ? (
+          <View style={[styles.typeBadge, { backgroundColor: theme.backgroundDefault }]}>
+            <ThemedText secondary style={styles.typeText}>
+              {event.eventType.charAt(0).toUpperCase() + event.eventType.slice(1)}
+            </ThemedText>
+          </View>
+        ) : null}
 
         <View style={styles.infoSection}>
-          <View style={styles.infoRow}>
-            <Feather name="clock" size={18} color={theme.textSecondary} />
-            <View style={styles.infoContent}>
-              <ThemedText style={styles.infoLabel}>Date & Time</ThemedText>
-              <ThemedText secondary style={styles.infoValue}>
-                {startDate.toLocaleDateString("en-US", {
-                  weekday: "long",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </ThemedText>
-              <ThemedText secondary style={styles.infoValue}>
-                {startDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
-                {" - "}
-                {endDate.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
-              </ThemedText>
+          {isValidStartDate ? (
+            <View style={styles.infoRow}>
+              <Feather name="clock" size={18} color={theme.textSecondary} />
+              <View style={styles.infoContent}>
+                <ThemedText style={styles.infoLabel}>Date & Time</ThemedText>
+                <ThemedText secondary style={styles.infoValue}>
+                  {formatDate(event.startDate, "long")}
+                </ThemedText>
+                {event.isAllDay ? (
+                  <ThemedText secondary style={styles.infoValue}>All Day</ThemedText>
+                ) : null}
+              </View>
             </View>
-          </View>
+          ) : null}
 
           {event.location ? (
             <Pressable onPress={handleOpenMaps} style={styles.infoRow}>
@@ -158,7 +167,7 @@ export default function TeamEventDetailScreen({ navigation, route }: Props) {
 
         {event.description ? (
           <View style={styles.descriptionSection}>
-            <ThemedText type="subtitle" style={styles.sectionTitle}>
+            <ThemedText style={styles.sectionTitle}>
               Description
             </ThemedText>
             <ThemedText style={styles.description}>{event.description}</ThemedText>
@@ -167,15 +176,12 @@ export default function TeamEventDetailScreen({ navigation, route }: Props) {
 
         {event.rsvpEnabled && athletes.length > 0 ? (
           <View style={styles.rsvpSection}>
-            <ThemedText type="subtitle" style={styles.sectionTitle}>
+            <ThemedText style={styles.sectionTitle}>
               RSVP for Athletes
             </ThemedText>
             {event.rsvpDeadline ? (
               <ThemedText secondary style={styles.rsvpDeadline}>
-                RSVP by {new Date(event.rsvpDeadline).toLocaleDateString("en-US", {
-                  month: "long",
-                  day: "numeric",
-                })}
+                RSVP by {formatDate(event.rsvpDeadline, "medium")}
               </ThemedText>
             ) : null}
             
@@ -252,9 +258,9 @@ export default function TeamEventDetailScreen({ navigation, route }: Props) {
           </View>
         ) : null}
 
-        {event.groups.length > 0 ? (
+        {event.groups && event.groups.length > 0 ? (
           <View style={styles.groupsSection}>
-            <ThemedText type="subtitle" style={styles.sectionTitle}>
+            <ThemedText style={styles.sectionTitle}>
               Groups
             </ThemedText>
             <View style={styles.groupsList}>
