@@ -1,6 +1,7 @@
 import React from "react";
 import { View, StyleSheet, Linking, Platform, Pressable } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useNavigation } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
 
 import { ScreenScrollView } from "@/components/ScreenScrollView";
@@ -13,6 +14,7 @@ import { useFooterSettings } from "@/hooks/useApi";
 import { useAppStore, ThemePreference, TimeFormat } from "@/stores/appStore";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
+import type { RootStackParamList } from "@/navigation/RootNavigator";
 
 type MoreScreenProps = {
   navigation: NativeStackNavigationProp<MoreStackParamList, "More">;
@@ -20,6 +22,7 @@ type MoreScreenProps = {
 
 export default function MoreScreen({ navigation }: MoreScreenProps) {
   const { theme, themePreference } = useTheme();
+  const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const setLeoOpen = useAppStore((state) => state.setLeoOpen);
   const favoriteClasses = useAppStore((state) => state.favoriteClasses);
   const setThemePreference = useAppStore((state) => state.setThemePreference);
@@ -97,7 +100,7 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
             icon="users"
             label="Team Portal"
             subtitle="Announcements, events & more for team families"
-            onPress={() => navigation.navigate("TeamPortal")}
+            onPress={() => rootNavigation.navigate("TeamPortal")}
           />
         </Card>
       </View>

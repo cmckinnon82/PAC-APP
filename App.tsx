@@ -69,7 +69,7 @@ export default function App() {
             <KeyboardProvider>
               <NavigationContainer>
                 <OfflineBanner />
-                <MainTabNavigator />
+                <RootNavigator />
                 <LeoFAB />
                 <LeoChatModal />
               </NavigationContainer>

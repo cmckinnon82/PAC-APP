@@ -5,6 +5,8 @@ import {
   FlatList,
   TextInput,
   Pressable,
+  ActivityIndicator,
+  RefreshControl,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
@@ -12,44 +14,37 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
+import { useTeamAthletes, useTeamGroups } from "@/hooks/useTeamApi";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { Spacing, BorderRadius } from "@/constants/theme";
-
-interface Athlete {
-  id: number;
-  firstName: string;
-  lastName: string;
-  levelName?: string;
-  teamName?: string;
-  photoUrl?: string;
-}
-
-const MOCK_ATHLETES: Athlete[] = [
-  { id: 1, firstName: "Giodayah", lastName: "Abellard", levelName: "Level 1", teamName: "Girls DP Team" },
-  { id: 2, firstName: "Gionayah", lastName: "Abellard", levelName: "Level 1", teamName: "Girls DP Team" },
-  { id: 3, firstName: "Daisy", lastName: "Agustynowicz", levelName: "Bronze", teamName: "Xcel Program" },
-  { id: 4, firstName: "Orion", lastName: "Almeida", levelName: "Bronze", teamName: "Xcel Program" },
-  { id: 5, firstName: "Emma", lastName: "Johnson", levelName: "Gold", teamName: "Xcel Program" },
-  { id: 6, firstName: "Sophia", lastName: "Williams", levelName: "Level 6", teamName: "Girls DP Team" },
-];
-
-const TEAMS = ["All Teams", "Girls DP Team", "Xcel Program", "Boys Team"];
-const LEVELS = ["All Levels", "Level 1", "Level 2", "Bronze", "Silver", "Gold", "Level 6"];
+import type { TeamAthlete } from "@/types/teamApi";
 
 const LEVEL_COLORS: Record<string, string> = {
   "Level 1": "#EC4899",
   "Level 2": "#EC4899",
+  "Level 3": "#EC4899",
+  "Level 4": "#8B5CF6",
+  "Level 5": "#8B5CF6",
+  "Level 6": "#3B82F6",
+  "Level 7": "#3B82F6",
+  "Level 8": "#3B82F6",
+  "Level 9": "#10B981",
+  "Level 10": "#10B981",
   "Bronze": "#F59E0B",
   "Silver": "#6B7280",
   "Gold": "#F59E0B",
-  "Level 6": "#3B82F6",
+  "Platinum": "#8B5CF6",
+  "Diamond": "#3B82F6",
 };
 
 export default function TeamAthletesScreen() {
   const { theme, isDark } = useTheme();
   const { paddingTop, paddingBottom } = useScreenInsets();
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
+
+  const { data: athletes, isLoading, error, refetch, isRefetching } = useTeamAthletes();
+  const { data: groups } = useTeamGroups();
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTeam, setSelectedTeam] = useState("All Teams");
@@ -61,15 +56,33 @@ export default function TeamAthletesScreen() {
     navigation.goBack();
   };
 
+  const teams = useMemo(() => {
+    const teamNames = new Set<string>();
+    athletes?.forEach(a => {
+      a.accessGroupNames?.forEach(name => teamNames.add(name));
+    });
+    return ["All Teams", ...Array.from(teamNames).sort()];
+  }, [athletes]);
+
+  const levels = useMemo(() => {
+    const levelNames = new Set<string>();
+    athletes?.forEach(a => {
+      if (a.levelName) levelNames.add(a.levelName);
+    });
+    return ["All Levels", ...Array.from(levelNames).sort()];
+  }, [athletes]);
+
   const filteredAthletes = useMemo(() => {
-    return MOCK_ATHLETES.filter(athlete => {
+    if (!athletes) return [];
+    return athletes.filter(athlete => {
       const matchesSearch = searchQuery === "" ||
         `${athlete.firstName} ${athlete.lastName}`.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesTeam = selectedTeam === "All Teams" || athlete.teamName === selectedTeam;
+      const matchesTeam = selectedTeam === "All Teams" || 
+        athlete.accessGroupNames?.includes(selectedTeam);
       const matchesLevel = selectedLevel === "All Levels" || athlete.levelName === selectedLevel;
       return matchesSearch && matchesTeam && matchesLevel;
     });
-  }, [searchQuery, selectedTeam, selectedLevel]);
+  }, [athletes, searchQuery, selectedTeam, selectedLevel]);
 
   const getInitials = (firstName: string, lastName: string) => {
     return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
@@ -81,9 +94,10 @@ export default function TeamAthletesScreen() {
     return colors[index];
   };
 
-  const renderAthlete = ({ item }: { item: Athlete }) => {
+  const renderAthlete = ({ item }: { item: TeamAthlete }) => {
     const avatarColor = getAvatarColor(item.firstName);
     const levelColor = LEVEL_COLORS[item.levelName || ""] || theme.primary;
+    const teamDisplay = item.accessGroupNames?.join(", ") || "";
 
     return (
       <Card style={styles.athleteCard}>
@@ -105,7 +119,7 @@ export default function TeamAthletesScreen() {
           {item.firstName} {item.lastName}
         </ThemedText>
         <ThemedText secondary style={styles.teamName} numberOfLines={1}>
-          {item.teamName}
+          {teamDisplay}
         </ThemedText>
       </Card>
     );
@@ -183,7 +197,7 @@ export default function TeamAthletesScreen() {
               </ThemedText>
               <Feather name="chevron-down" size={18} color={theme.primary} />
             </Pressable>
-            {showTeamDropdown ? renderDropdown(TEAMS, selectedTeam, setSelectedTeam, () => setShowTeamDropdown(false)) : null}
+            {showTeamDropdown ? renderDropdown(teams, selectedTeam, setSelectedTeam, () => setShowTeamDropdown(false)) : null}
           </View>
 
           <View style={styles.filterContainer}>
@@ -199,27 +213,58 @@ export default function TeamAthletesScreen() {
               </ThemedText>
               <Feather name="chevron-down" size={18} color={theme.textSecondary} />
             </Pressable>
-            {showLevelDropdown ? renderDropdown(LEVELS, selectedLevel, setSelectedLevel, () => setShowLevelDropdown(false)) : null}
+            {showLevelDropdown ? renderDropdown(levels, selectedLevel, setSelectedLevel, () => setShowLevelDropdown(false)) : null}
           </View>
         </View>
 
-        <FlatList
-          data={filteredAthletes}
-          renderItem={renderAthlete}
-          keyExtractor={(item) => String(item.id)}
-          numColumns={2}
-          contentContainerStyle={[styles.listContent, { paddingBottom }]}
-          columnWrapperStyle={styles.row}
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Feather name="users" size={48} color={theme.textSecondary} />
-              <ThemedText style={styles.emptyTitle}>No Athletes Found</ThemedText>
-              <ThemedText secondary style={styles.emptyDescription}>
-                Try adjusting your search or filters
-              </ThemedText>
-            </View>
-          }
-        />
+        {isLoading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={theme.primary} />
+            <ThemedText secondary style={styles.loadingText}>Loading athletes...</ThemedText>
+          </View>
+        ) : error ? (
+          <View style={styles.emptyState}>
+            <Feather name="alert-circle" size={48} color={theme.error} />
+            <ThemedText style={styles.emptyTitle}>Unable to Load Athletes</ThemedText>
+            <ThemedText secondary style={styles.emptyDescription}>
+              Please check your connection and try again
+            </ThemedText>
+            <Pressable
+              onPress={() => refetch()}
+              style={[styles.retryButton, { backgroundColor: theme.primary }]}
+            >
+              <ThemedText style={styles.retryButtonText}>Retry</ThemedText>
+            </Pressable>
+          </View>
+        ) : (
+          <FlatList
+            data={filteredAthletes}
+            renderItem={renderAthlete}
+            keyExtractor={(item) => String(item.id)}
+            numColumns={2}
+            contentContainerStyle={[styles.listContent, { paddingBottom }]}
+            columnWrapperStyle={styles.row}
+            refreshControl={
+              <RefreshControl
+                refreshing={isRefetching}
+                onRefresh={refetch}
+                tintColor={theme.primary}
+                colors={[theme.primary]}
+              />
+            }
+            ListEmptyComponent={
+              <View style={styles.emptyState}>
+                <Feather name="users" size={48} color={theme.textSecondary} />
+                <ThemedText style={styles.emptyTitle}>No Athletes Found</ThemedText>
+                <ThemedText secondary style={styles.emptyDescription}>
+                  {searchQuery || selectedTeam !== "All Teams" || selectedLevel !== "All Levels"
+                    ? "Try adjusting your search or filters"
+                    : "No athletes are associated with your account"}
+                </ThemedText>
+              </View>
+            }
+          />
+        )}
       </View>
     </View>
   );
@@ -386,5 +431,26 @@ const styles = StyleSheet.create({
   emptyDescription: {
     fontSize: 14,
     textAlign: "center",
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing["2xl"] * 2,
+  },
+  loadingText: {
+    marginTop: Spacing.md,
+    fontSize: 14,
+  },
+  retryButton: {
+    marginTop: Spacing.lg,
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.md,
+  },
+  retryButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "600",
   },
 });

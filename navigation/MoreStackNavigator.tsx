@@ -13,18 +13,8 @@ import PartyCustomizeScreen from "@/screens/PartyCustomizeScreen";
 import PartyFormScreen from "@/screens/PartyFormScreen";
 import PartyReviewScreen from "@/screens/PartyReviewScreen";
 import PartyConfirmationScreen from "@/screens/PartyConfirmationScreen";
-import TeamNavigator from "@/navigation/TeamNavigator";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { useTheme } from "@/hooks/useTheme";
 import { getCommonScreenOptions } from "@/navigation/screenOptions";
-
-function TeamNavigatorWithErrorBoundary() {
-  return (
-    <ErrorBoundary>
-      <TeamNavigator />
-    </ErrorBoundary>
-  );
-}
 
 export type MoreStackParamList = {
   More: undefined;
@@ -40,7 +30,6 @@ export type MoreStackParamList = {
   PartyForm: undefined;
   PartyReview: undefined;
   PartyConfirmation: { confirmationNumber: string; waiverUrl: string };
-  TeamPortal: undefined;
 };
 
 const Stack = createNativeStackNavigator<MoreStackParamList>();
@@ -145,13 +134,6 @@ export default function MoreStackNavigator() {
         options={{
           headerTitle: "Confirmed!",
           headerBackVisible: false,
-        }}
-      />
-      <Stack.Screen
-        name="TeamPortal"
-        component={TeamNavigatorWithErrorBoundary}
-        options={{
-          headerShown: false,
         }}
       />
     </Stack.Navigator>
