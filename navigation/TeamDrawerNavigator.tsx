@@ -125,9 +125,9 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
           onPress={() => navigateToTab("TeamHomeTab")}
         />
         <DrawerItem
-          icon="send"
-          label="Announcements"
-          onPress={() => navigateToScreen("TeamAnnouncements")}
+          icon="bell"
+          label="Updates"
+          onPress={() => navigateToTab("TeamUpdatesTab")}
         />
         <DrawerItem
           icon="users"
@@ -137,7 +137,7 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
         <DrawerItem
           icon="award"
           label="Competitions"
-          onPress={() => navigateToTab("TeamMeetsTab")}
+          onPress={() => navigateToScreen("TeamMeets")}
         />
         <DrawerItem
           icon="calendar"

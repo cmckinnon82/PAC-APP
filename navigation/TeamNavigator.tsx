@@ -10,9 +10,9 @@ import { getCommonScreenOptions } from "@/navigation/screenOptions";
 import TeamLoginScreen from "@/screens/team/TeamLoginScreen";
 import TeamRegisterScreen from "@/screens/team/TeamRegisterScreen";
 import TeamDrawerNavigator from "@/navigation/TeamDrawerNavigator";
-import TeamAnnouncementsScreen from "@/screens/team/TeamAnnouncementsScreen";
 import TeamAnnouncementDetailScreen from "@/screens/team/TeamAnnouncementDetailScreen";
 import TeamEventDetailScreen from "@/screens/team/TeamEventDetailScreen";
+import TeamMeetsScreen from "@/screens/team/TeamMeetsScreen";
 import TeamMeetDetailScreen from "@/screens/team/TeamMeetDetailScreen";
 import TeamAthletesScreen from "@/screens/team/TeamAthletesScreen";
 import TeamDocumentsScreen from "@/screens/team/TeamDocumentsScreen";
@@ -25,9 +25,9 @@ export type TeamStackParamList = {
   TeamRegister: undefined;
   TeamMain: undefined;
   TeamProfile: undefined;
-  TeamAnnouncements: undefined;
   TeamAnnouncementDetail: { announcementId: number };
   TeamEventDetail: { eventId: number };
+  TeamMeets: undefined;
   TeamMeetDetail: { eventId: number };
   TeamMeetScores: { eventId: number };
   TeamAthletes: undefined;
@@ -88,11 +88,6 @@ export default function TeamNavigator() {
             options={{ title: "My Profile" }}
           />
           <Stack.Screen
-            name="TeamAnnouncements"
-            component={TeamAnnouncementsScreen}
-            options={{ headerShown: false }}
-          />
-          <Stack.Screen
             name="TeamAnnouncementDetail"
             component={TeamAnnouncementDetailScreen}
             options={{ title: "Announcement" }}
@@ -101,6 +96,11 @@ export default function TeamNavigator() {
             name="TeamEventDetail"
             component={TeamEventDetailScreen}
             options={{ title: "Event" }}
+          />
+          <Stack.Screen
+            name="TeamMeets"
+            component={TeamMeetsScreen}
+            options={{ headerShown: false }}
           />
           <Stack.Screen
             name="TeamMeetDetail"

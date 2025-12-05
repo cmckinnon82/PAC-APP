@@ -7,8 +7,8 @@ import {
   RefreshControl,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { useNavigation, DrawerActions } from "@react-navigation/native";
-import type { DrawerNavigationProp } from "@react-navigation/drawer";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
@@ -24,20 +24,15 @@ import type { TeamEvent } from "@/types/teamApi";
 export default function TeamMeetsScreen() {
   const { theme, isDark } = useTheme();
   const { paddingTop, paddingBottom } = useScreenInsets();
-  const navigation = useNavigation<DrawerNavigationProp<any>>();
+  const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const { isOnline } = useNetworkStatus();
 
   const { data: events, isLoading, refetch, isRefetching } = useTeamEvents({ upcoming: true });
 
   const competitions = events?.filter(e => e.eventType === "competition") || [];
 
-  const openDrawer = () => {
-    const parent = navigation.getParent();
-    if (parent) {
-      parent.dispatch(DrawerActions.openDrawer());
-    } else {
-      navigation.dispatch(DrawerActions.openDrawer());
-    }
+  const goBack = () => {
+    navigation.goBack();
   };
 
   const navigateToMeetDetail = (eventId: number) => {
@@ -169,15 +164,16 @@ export default function TeamMeetsScreen() {
     <View style={[styles.container, { backgroundColor: theme.primary }]}>
       <View style={[styles.header, { paddingTop: paddingTop + Spacing.sm }]}>
         <View style={styles.headerContent}>
+          <Pressable onPress={goBack} style={styles.backButton}>
+            <Feather name="arrow-left" size={24} color="#FFFFFF" />
+          </Pressable>
           <View style={styles.headerTitleRow}>
             <Feather name="award" size={24} color="#FFFFFF" />
             <ThemedText style={styles.headerTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
-              Meets & Competitions
+              Competitions
             </ThemedText>
           </View>
-          <Pressable onPress={openDrawer} style={styles.menuButton}>
-            <Feather name="menu" size={24} color="#FFFFFF" />
-          </Pressable>
+          <View style={styles.placeholder} />
         </View>
       </View>
 
@@ -227,8 +223,11 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginLeft: Spacing.sm,
   },
-  menuButton: {
+  backButton: {
     padding: Spacing.xs,
+  },
+  placeholder: {
+    width: 32,
   },
   content: {
     flex: 1,

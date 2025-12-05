@@ -8,13 +8,13 @@ import { useTheme } from "@/hooks/useTheme";
 import TeamHomeScreen from "@/screens/team/TeamHomeScreen";
 import TeamEventsScreen from "@/screens/team/TeamEventsScreen";
 import TeamChatListScreen from "@/screens/team/TeamChatListScreen";
-import TeamMeetsScreen from "@/screens/team/TeamMeetsScreen";
+import TeamAnnouncementsScreen from "@/screens/team/TeamAnnouncementsScreen";
 
 export type TeamTabParamList = {
   TeamHomeTab: undefined;
   TeamEventsTab: undefined;
+  TeamUpdatesTab: undefined;
   TeamChatTab: undefined;
-  TeamMeetsTab: undefined;
 };
 
 const Tab = createBottomTabNavigator<TeamTabParamList>();
@@ -70,22 +70,22 @@ export default function TeamTabNavigator() {
         }}
       />
       <Tab.Screen
+        name="TeamUpdatesTab"
+        component={TeamAnnouncementsScreen}
+        options={{
+          title: "Updates",
+          tabBarIcon: ({ color, size }) => (
+            <Feather name="bell" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
         name="TeamChatTab"
         component={TeamChatListScreen}
         options={{
           title: "Chat",
           tabBarIcon: ({ color, size }) => (
             <Feather name="message-circle" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="TeamMeetsTab"
-        component={TeamMeetsScreen}
-        options={{
-          title: "Meets",
-          tabBarIcon: ({ color, size }) => (
-            <Feather name="award" size={size} color={color} />
           ),
         }}
       />

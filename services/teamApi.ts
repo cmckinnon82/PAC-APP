@@ -27,6 +27,24 @@ import type {
 const TEAM_API_BASE_URL = "https://pioneerathleticcenter.com/api/team-app";
 const TOKEN_STORAGE_KEY = "team_auth_token";
 
+function snakeToCamel(str: string): string {
+  return str.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+}
+
+function transformKeys(obj: unknown): unknown {
+  if (Array.isArray(obj)) {
+    return obj.map(transformKeys);
+  }
+  if (obj !== null && typeof obj === "object") {
+    const result: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(obj)) {
+      result[snakeToCamel(key)] = transformKeys(value);
+    }
+    return result;
+  }
+  return obj;
+}
+
 class TeamApiClient {
   private baseUrl: string;
   private apiKey: string;
@@ -142,7 +160,8 @@ class TeamApiClient {
 
       const contentType = response.headers.get("content-type");
       if (contentType?.includes("application/json")) {
-        return response.json();
+        const data = await response.json();
+        return transformKeys(data) as T;
       }
       return {} as T;
     } catch (error) {
