@@ -33,7 +33,10 @@ export default function TeamEventsScreen() {
   };
 
   const navigateToEventDetail = (eventId: number) => {
-    navigation.navigate("TeamEventDetail" as any, { eventId });
+    const parent = navigation.getParent()?.getParent();
+    if (parent) {
+      parent.navigate("TeamEventDetail" as any, { eventId });
+    }
   };
 
   const renderEvent = ({ item }: { item: TeamEvent }) => {

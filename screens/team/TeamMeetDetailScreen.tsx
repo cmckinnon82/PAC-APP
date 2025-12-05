@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   StyleSheet,
@@ -6,6 +6,7 @@ import {
   Pressable,
   Linking,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -15,12 +16,13 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
 import { useTeamAuthStore } from "@/stores/teamAuthStore";
-import { useTeamEvent } from "@/hooks/useTeamApi";
+import { useTeamEvent, useTeamEventRsvp } from "@/hooks/useTeamApi";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { formatDate, getDayOfMonth, getMonthAbbrev } from "@/utils/date";
 import type { TeamStackParamList } from "@/navigation/TeamNavigator";
+import type { RsvpStatus } from "@/types/teamApi";
 
 type RouteParams = RouteProp<TeamStackParamList, "TeamMeetDetail">;
 
@@ -33,10 +35,26 @@ export default function TeamMeetDetailScreen() {
 
   const eventId = route.params?.eventId;
   const { data: event, isLoading, error } = useTeamEvent(eventId);
+  const rsvpMutation = useTeamEventRsvp(eventId);
+
+  const [pendingRsvps, setPendingRsvps] = useState<Record<number, boolean>>({});
 
   const isMultiDay = event?.startDate && event?.endDate && event.startDate !== event.endDate;
 
   const yesCount = event?.athleteRsvps?.filter(r => r.status === "yes").length || 0;
+
+  const handleRsvp = async (athleteId: number, status: RsvpStatus) => {
+    if (pendingRsvps[athleteId]) return;
+    
+    setPendingRsvps(prev => ({ ...prev, [athleteId]: true }));
+    try {
+      await rsvpMutation.mutateAsync({ athleteId, status });
+    } catch (err) {
+      Alert.alert("Error", "Failed to update RSVP. Please try again.");
+    } finally {
+      setPendingRsvps(prev => ({ ...prev, [athleteId]: false }));
+    }
+  };
 
   const handleGetDirections = () => {
     if (event?.address) {
@@ -223,42 +241,59 @@ export default function TeamMeetDetailScreen() {
             RSVP for each of your eligible athletes
           </ThemedText>
 
-          {(event.athleteRsvps || []).map((rsvp) => (
-            <View key={rsvp.athleteId} style={styles.athleteRsvpRow}>
-              <View style={styles.athleteInfo}>
-                <View style={[styles.athleteAvatar, { backgroundColor: theme.backgroundSecondary }]}>
-                  <Feather name="user" size={16} color={theme.textSecondary} />
+          {(event.athleteRsvps || []).map((rsvp) => {
+            const isPending = pendingRsvps[rsvp.athleteId];
+            return (
+              <View key={rsvp.athleteId} style={styles.athleteRsvpRow}>
+                <View style={styles.athleteInfo}>
+                  <View style={[styles.athleteAvatar, { backgroundColor: theme.backgroundSecondary }]}>
+                    <Feather name="user" size={16} color={theme.textSecondary} />
+                  </View>
+                  <ThemedText style={styles.athleteName}>{rsvp.athleteName}</ThemedText>
                 </View>
-                <ThemedText style={styles.athleteName}>{rsvp.athleteName}</ThemedText>
+                <View style={styles.rsvpButtons}>
+                  <Pressable
+                    onPress={() => handleRsvp(rsvp.athleteId, "yes")}
+                    disabled={isPending}
+                    style={({ pressed }) => [
+                      styles.rsvpButton,
+                      rsvp.status === "yes" && styles.rsvpButtonYesActive,
+                      rsvp.status !== "yes" && styles.rsvpButtonInactive,
+                      (pressed || isPending) && { opacity: 0.7 },
+                    ]}
+                  >
+                    {isPending ? (
+                      <ActivityIndicator size={14} color={rsvp.status === "yes" ? "#FFFFFF" : theme.textSecondary} />
+                    ) : (
+                      <Feather name="check" size={14} color={rsvp.status === "yes" ? "#FFFFFF" : theme.textSecondary} />
+                    )}
+                    <ThemedText style={[styles.rsvpButtonText, rsvp.status === "yes" && styles.rsvpButtonTextActive]}>
+                      Yes
+                    </ThemedText>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => handleRsvp(rsvp.athleteId, "no")}
+                    disabled={isPending}
+                    style={({ pressed }) => [
+                      styles.rsvpButton,
+                      rsvp.status === "no" && styles.rsvpButtonNoActive,
+                      rsvp.status !== "no" && styles.rsvpButtonInactive,
+                      (pressed || isPending) && { opacity: 0.7 },
+                    ]}
+                  >
+                    {isPending ? (
+                      <ActivityIndicator size={14} color={rsvp.status === "no" ? "#FFFFFF" : theme.textSecondary} />
+                    ) : (
+                      <Feather name="x" size={14} color={rsvp.status === "no" ? "#FFFFFF" : theme.textSecondary} />
+                    )}
+                    <ThemedText style={[styles.rsvpButtonText, rsvp.status === "no" && styles.rsvpButtonTextActive]}>
+                      No
+                    </ThemedText>
+                  </Pressable>
+                </View>
               </View>
-              <View style={styles.rsvpButtons}>
-                <Pressable
-                  style={[
-                    styles.rsvpButton,
-                    rsvp.status === "yes" && styles.rsvpButtonYesActive,
-                    rsvp.status !== "yes" && styles.rsvpButtonInactive,
-                  ]}
-                >
-                  <Feather name="check" size={14} color={rsvp.status === "yes" ? "#FFFFFF" : theme.textSecondary} />
-                  <ThemedText style={[styles.rsvpButtonText, rsvp.status === "yes" && styles.rsvpButtonTextActive]}>
-                    Yes
-                  </ThemedText>
-                </Pressable>
-                <Pressable
-                  style={[
-                    styles.rsvpButton,
-                    rsvp.status === "no" && styles.rsvpButtonNoActive,
-                    rsvp.status !== "no" && styles.rsvpButtonInactive,
-                  ]}
-                >
-                  <Feather name="x" size={14} color={rsvp.status === "no" ? "#FFFFFF" : theme.textSecondary} />
-                  <ThemedText style={[styles.rsvpButtonText, rsvp.status === "no" && styles.rsvpButtonTextActive]}>
-                    No
-                  </ThemedText>
-                </Pressable>
-              </View>
-            </View>
-          ))}
+            );
+          })}
         </Card>
 
         {event.levelSchedules && event.levelSchedules.length > 0 ? (

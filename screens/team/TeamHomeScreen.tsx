@@ -60,15 +60,32 @@ export default function TeamHomeScreen() {
   const upcomingEvents = events?.slice(0, 5) || [];
 
   const navigateToMeetDetail = (eventId: number) => {
-    navigation.navigate("TeamMeetDetail" as any, { eventId });
+    const stackNav = navigation.getParent()?.getParent();
+    if (stackNav) {
+      stackNav.navigate("TeamMeetDetail" as any, { eventId });
+    }
   };
 
   const navigateToEventDetail = (eventId: number) => {
-    navigation.navigate("TeamEventDetail" as any, { eventId });
+    const stackNav = navigation.getParent()?.getParent();
+    if (stackNav) {
+      stackNav.navigate("TeamEventDetail" as any, { eventId });
+    }
+  };
+
+  const navigateToAnnouncement = (announcementId: number) => {
+    const stackNav = navigation.getParent()?.getParent();
+    if (stackNav) {
+      stackNav.navigate("TeamAnnouncementDetail" as any, { announcementId });
+    }
   };
 
   const navigateToEvents = () => {
-    navigation.navigate("TeamEventsTab" as any);
+    navigation.navigate("TeamTabs", { screen: "TeamEventsTab" });
+  };
+
+  const navigateToUpdates = () => {
+    navigation.navigate("TeamTabs", { screen: "TeamUpdatesTab" });
   };
 
   return (
@@ -271,6 +288,54 @@ export default function TeamHomeScreen() {
             </Card>
           ) : null}
         </View>
+
+        {announcements && announcements.length > 0 ? (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Feather name="bell" size={18} color={theme.text} />
+              <ThemedText type="h3" style={styles.sectionTitle}>
+                Recent Updates
+              </ThemedText>
+              <Pressable onPress={navigateToUpdates}>
+                <ThemedText style={[styles.viewAllText, { color: theme.primary }]}>
+                  View All
+                </ThemedText>
+              </Pressable>
+            </View>
+
+            {announcements.slice(0, 2).map((announcement) => (
+              <Pressable
+                key={announcement.id}
+                onPress={() => navigateToAnnouncement(announcement.id)}
+              >
+                <Card style={styles.announcementCard}>
+                  <View style={styles.announcementRow}>
+                    <View style={[
+                      styles.announcementIcon,
+                      { backgroundColor: announcement.isUrgent ? "#FEE2E2" : `${theme.primary}15` }
+                    ]}>
+                      <Feather
+                        name={announcement.isUrgent ? "alert-circle" : "bell"}
+                        size={18}
+                        color={announcement.isUrgent ? "#DC2626" : theme.primary}
+                      />
+                    </View>
+                    <View style={styles.announcementContent}>
+                      <ThemedText style={styles.announcementTitle} numberOfLines={2}>
+                        {announcement.title}
+                      </ThemedText>
+                      <ThemedText secondary style={styles.announcementMeta}>
+                        {formatDate(announcement.createdAt, "medium")}
+                        {announcement.author ? ` by ${announcement.author.firstName}` : ""}
+                      </ThemedText>
+                    </View>
+                    <Feather name="chevron-right" size={20} color={theme.textSecondary} />
+                  </View>
+                </Card>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -512,5 +577,31 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 14,
+  },
+  announcementCard: {
+    marginBottom: Spacing.sm,
+  },
+  announcementRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  announcementIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: BorderRadius.full,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: Spacing.md,
+  },
+  announcementContent: {
+    flex: 1,
+  },
+  announcementTitle: {
+    fontSize: 15,
+    fontWeight: "600",
+    marginBottom: 2,
+  },
+  announcementMeta: {
+    fontSize: 12,
   },
 });
