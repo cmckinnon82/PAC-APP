@@ -5,6 +5,7 @@ import {
   ScrollView,
   Pressable,
   Linking,
+  ActivityIndicator,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -14,6 +15,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
 import { useTeamAuthStore } from "@/stores/teamAuthStore";
+import { useTeamEvent } from "@/hooks/useTeamApi";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { Spacing, BorderRadius } from "@/constants/theme";
@@ -22,32 +24,6 @@ import type { TeamStackParamList } from "@/navigation/TeamNavigator";
 
 type RouteParams = RouteProp<TeamStackParamList, "TeamMeetDetail">;
 
-const MOCK_COMPETITION = {
-  id: 1,
-  title: "Holiday Invitational",
-  description: "tefsdfsdf sdf sdf sf sdf sdf",
-  eventType: "competition" as const,
-  startDate: "2025-12-05",
-  endDate: "2025-12-07",
-  location: "Holyoke Community College",
-  address: "21 Baldwin Street, East Longmeadow, MA 01028",
-  isAllDay: true,
-  rsvpEnabled: true,
-  currentRsvpCount: 1,
-  isPublished: true,
-  groups: [],
-  levelSchedules: [
-    { levelId: 1, levelName: "Level 1", warmUpTime: "09:00", competeTime: "09:30", checkInTime: "08:00" },
-    { levelId: 2, levelName: "Level 2", warmUpTime: "11:30", competeTime: "12:00", checkInTime: "11:00" },
-    { levelId: 8, levelName: "Level 8", warmUpTime: "13:30", competeTime: "14:00", checkInTime: "13:00" },
-  ],
-  athleteRsvps: [
-    { athleteId: 1, athleteName: "Lillie Gorfin", athleteLevel: "Level 3", status: "no" as const, respondedAt: "" },
-    { athleteId: 2, athleteName: "Lilliana LaBarre", athleteLevel: "Level 8", status: "no" as const, respondedAt: "" },
-    { athleteId: 3, athleteName: "Gia McKinnon", athleteLevel: "Level 8", status: "yes" as const, respondedAt: "" },
-  ],
-};
-
 export default function TeamMeetDetailScreen() {
   const { theme, isDark } = useTheme();
   const { paddingTop, paddingBottom } = useScreenInsets();
@@ -55,20 +31,24 @@ export default function TeamMeetDetailScreen() {
   const route = useRoute<RouteParams>();
   const { athletes } = useTeamAuthStore();
 
-  const event = MOCK_COMPETITION;
-  const isMultiDay = event.startDate !== event.endDate;
+  const eventId = route.params?.eventId;
+  const { data: event, isLoading, error } = useTeamEvent(eventId);
 
-  const yesCount = event.athleteRsvps.filter(r => r.status === "yes").length;
+  const isMultiDay = event?.startDate && event?.endDate && event.startDate !== event.endDate;
+
+  const yesCount = event?.athleteRsvps?.filter(r => r.status === "yes").length || 0;
 
   const handleGetDirections = () => {
-    if (event.address) {
+    if (event?.address) {
       const url = `https://maps.google.com/?q=${encodeURIComponent(event.address)}`;
       Linking.openURL(url);
     }
   };
 
   const handleEnterScores = () => {
-    navigation.navigate("TeamMeetScores" as any, { eventId: event.id });
+    if (event) {
+      navigation.navigate("TeamMeetScores" as any, { eventId: event.id });
+    }
   };
 
   const formatTime = (time: string) => {
@@ -78,6 +58,47 @@ export default function TeamMeetDetailScreen() {
     const h12 = h % 12 || 12;
     return `${h12}:${minutes}${ampm}`;
   };
+
+  if (isLoading) {
+    return (
+      <View style={[styles.container, { backgroundColor: theme.primary }]}>
+        <View style={[styles.header, { paddingTop: paddingTop + Spacing.sm }]}>
+          <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
+            <Feather name="arrow-left" size={24} color="#FFFFFF" />
+            <ThemedText style={styles.backText} lightColor="#FFFFFF" darkColor="#FFFFFF">
+              Back
+            </ThemedText>
+          </Pressable>
+        </View>
+        <View style={[styles.loadingContainer, { backgroundColor: theme.backgroundRoot }]}>
+          <ActivityIndicator size="large" color={theme.primary} />
+          <ThemedText style={styles.loadingText}>Loading event details...</ThemedText>
+        </View>
+      </View>
+    );
+  }
+
+  if (error || !event) {
+    return (
+      <View style={[styles.container, { backgroundColor: theme.primary }]}>
+        <View style={[styles.header, { paddingTop: paddingTop + Spacing.sm }]}>
+          <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
+            <Feather name="arrow-left" size={24} color="#FFFFFF" />
+            <ThemedText style={styles.backText} lightColor="#FFFFFF" darkColor="#FFFFFF">
+              Back
+            </ThemedText>
+          </Pressable>
+        </View>
+        <View style={[styles.loadingContainer, { backgroundColor: theme.backgroundRoot }]}>
+          <Feather name="alert-circle" size={48} color={theme.textSecondary} />
+          <ThemedText style={styles.errorText}>Unable to load event details</ThemedText>
+          <Pressable onPress={() => navigation.goBack()} style={[styles.retryButton, { backgroundColor: theme.primary }]}>
+            <ThemedText style={styles.retryButtonText} lightColor="#FFFFFF" darkColor="#FFFFFF">Go Back</ThemedText>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: theme.primary }]}>
@@ -95,21 +116,23 @@ export default function TeamMeetDetailScreen() {
         contentContainerStyle={[styles.scrollContent, { paddingBottom }]}
       >
         <View style={[styles.heroCard, { backgroundColor: theme.primary }]}>
-          <View style={styles.heroDateBadge}>
-            <ThemedText style={styles.heroMonth} lightColor="#FFFFFF" darkColor="#FFFFFF">
-              {getMonthAbbrev(event.startDate)}
-            </ThemedText>
-            <ThemedText style={styles.heroDay} lightColor="#FFFFFF" darkColor="#FFFFFF">
-              {getDayOfMonth(event.startDate)}
-            </ThemedText>
-            {isMultiDay ? (
-              <ThemedText style={styles.heroEndDate} lightColor="rgba(255,255,255,0.8)" darkColor="rgba(255,255,255,0.8)">
-                - Dec {getDayOfMonth(event.endDate)}
+          {event.startDate ? (
+            <View style={styles.heroDateBadge}>
+              <ThemedText style={styles.heroMonth} lightColor="#FFFFFF" darkColor="#FFFFFF">
+                {getMonthAbbrev(event.startDate)}
               </ThemedText>
-            ) : null}
-          </View>
+              <ThemedText style={styles.heroDay} lightColor="#FFFFFF" darkColor="#FFFFFF">
+                {getDayOfMonth(event.startDate)}
+              </ThemedText>
+              {isMultiDay && event.endDate ? (
+                <ThemedText style={styles.heroEndDate} lightColor="rgba(255,255,255,0.8)" darkColor="rgba(255,255,255,0.8)">
+                  - {getMonthAbbrev(event.endDate)} {getDayOfMonth(event.endDate)}
+                </ThemedText>
+              ) : null}
+            </View>
+          ) : null}
 
-          <View style={styles.heroContent}>
+          <View style={[styles.heroContent, !event.startDate && styles.heroContentFull]}>
             <View style={styles.heroTitleRow}>
               <Feather name="award" size={20} color="#FFFFFF" />
               <ThemedText style={styles.heroTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
@@ -118,9 +141,11 @@ export default function TeamMeetDetailScreen() {
             </View>
 
             <View style={styles.heroBadges}>
-              <View style={[styles.badge, { backgroundColor: "#F59E0B" }]}>
-                <ThemedText style={styles.badgeText}>RSVP Required</ThemedText>
-              </View>
+              {event.rsvpEnabled ? (
+                <View style={[styles.badge, { backgroundColor: "#F59E0B" }]}>
+                  <ThemedText style={styles.badgeText}>RSVP Required</ThemedText>
+                </View>
+              ) : null}
               <View style={styles.attendeeCount}>
                 <Feather name="users" size={14} color="rgba(255,255,255,0.9)" />
                 <ThemedText style={styles.attendeeText} lightColor="rgba(255,255,255,0.9)" darkColor="rgba(255,255,255,0.9)">
@@ -143,25 +168,27 @@ export default function TeamMeetDetailScreen() {
           <ThemedText style={styles.description}>{event.description}</ThemedText>
         ) : null}
 
-        <Card style={styles.infoCard}>
-          <View style={styles.infoRow}>
-            <View style={[styles.infoIcon, { backgroundColor: `${theme.primary}15` }]}>
-              <Feather name="clock" size={20} color={theme.primary} />
+        {event.startDate ? (
+          <Card style={styles.infoCard}>
+            <View style={styles.infoRow}>
+              <View style={[styles.infoIcon, { backgroundColor: `${theme.primary}15` }]}>
+                <Feather name="clock" size={20} color={theme.primary} />
+              </View>
+              <View style={styles.infoContent}>
+                <ThemedText style={styles.infoLabel}>Date & Time</ThemedText>
+                <ThemedText style={styles.infoValue}>
+                  {formatDate(event.startDate, "long")}
+                  {isMultiDay && event.endDate ? ` -\n${formatDate(event.endDate, "long")}` : ""}
+                </ThemedText>
+                {event.isAllDay ? (
+                  <View style={[styles.allDayBadge, { backgroundColor: theme.backgroundSecondary }]}>
+                    <ThemedText secondary style={styles.allDayText}>All Day Event</ThemedText>
+                  </View>
+                ) : null}
+              </View>
             </View>
-            <View style={styles.infoContent}>
-              <ThemedText style={styles.infoLabel}>Date & Time</ThemedText>
-              <ThemedText style={styles.infoValue}>
-                {formatDate(event.startDate, "long")}
-                {isMultiDay ? ` -\n${formatDate(event.endDate, "long")}` : ""}
-              </ThemedText>
-              {event.isAllDay ? (
-                <View style={[styles.allDayBadge, { backgroundColor: theme.backgroundSecondary }]}>
-                  <ThemedText secondary style={styles.allDayText}>All Day Event</ThemedText>
-                </View>
-              ) : null}
-            </View>
-          </View>
-        </Card>
+          </Card>
+        ) : null}
 
         <Card style={styles.infoCard}>
           <View style={styles.infoRow}>
@@ -196,7 +223,7 @@ export default function TeamMeetDetailScreen() {
             RSVP for each of your eligible athletes
           </ThemedText>
 
-          {event.athleteRsvps.map((rsvp) => (
+          {(event.athleteRsvps || []).map((rsvp) => (
             <View key={rsvp.athleteId} style={styles.athleteRsvpRow}>
               <View style={styles.athleteInfo}>
                 <View style={[styles.athleteAvatar, { backgroundColor: theme.backgroundSecondary }]}>
@@ -345,6 +372,10 @@ const styles = StyleSheet.create({
   },
   heroContent: {
     flex: 1,
+  },
+  heroContentFull: {
+    flex: 1,
+    marginLeft: 0,
   },
   heroTitleRow: {
     flexDirection: "row",
@@ -567,5 +598,31 @@ const styles = StyleSheet.create({
   scheduleTimeCell: {
     width: 70,
     textAlign: "center",
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderTopLeftRadius: BorderRadius.xl,
+    borderTopRightRadius: BorderRadius.xl,
+  },
+  loadingText: {
+    fontSize: 16,
+    marginTop: Spacing.md,
+  },
+  errorText: {
+    fontSize: 16,
+    marginTop: Spacing.md,
+    marginBottom: Spacing.lg,
+    textAlign: "center",
+  },
+  retryButton: {
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.md,
+    borderRadius: BorderRadius.md,
+  },
+  retryButtonText: {
+    fontSize: 15,
+    fontWeight: "600",
   },
 });

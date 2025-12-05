@@ -227,11 +227,11 @@ export default function TeamHomeScreen() {
             >
               <Card style={styles.eventCard}>
                 <View style={styles.eventRow}>
-                  <View style={[styles.eventDateBox, { backgroundColor: `${theme.primary}15` }]}>
-                    <ThemedText style={[styles.eventMonth, { color: theme.primary }]}>
+                  <View style={[styles.eventDateBox, { backgroundColor: theme.primary }]}>
+                    <ThemedText style={styles.eventMonth} lightColor="#FFFFFF" darkColor="#FFFFFF">
                       {getMonthAbbrev(event.startDate)}
                     </ThemedText>
-                    <ThemedText style={[styles.eventDay, { color: theme.primary }]}>
+                    <ThemedText style={styles.eventDay} lightColor="#FFFFFF" darkColor="#FFFFFF">
                       {getDayOfMonth(event.startDate)}
                       {event.endDate !== event.startDate ? `-${getDayOfMonth(event.endDate)}` : ""}
                     </ThemedText>
@@ -240,10 +240,13 @@ export default function TeamHomeScreen() {
                     <ThemedText style={styles.eventTitle} numberOfLines={1}>
                       {event.title}
                     </ThemedText>
-                    {event.isAllDay ? (
+                    {event.startDate ? (
                       <View style={styles.eventDetailRow}>
-                        <Feather name="clock" size={12} color={theme.textSecondary} />
-                        <ThemedText secondary style={styles.eventDetailText}>All Day</ThemedText>
+                        <Feather name="calendar" size={12} color={theme.textSecondary} />
+                        <ThemedText secondary style={styles.eventDetailText}>
+                          {formatDate(event.startDate, "medium")}
+                          {event.endDate !== event.startDate ? ` - ${formatDate(event.endDate, "short")}` : ""}
+                        </ThemedText>
                       </View>
                     ) : null}
                     {event.location ? (
