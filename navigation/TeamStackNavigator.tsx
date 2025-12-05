@@ -56,7 +56,7 @@ function ApiKeyMissingScreen() {
       <ThemedText secondary style={styles.errorText}>
         The Team App is not properly configured. Please contact Pioneer Athletic Center support for assistance.
       </ThemedText>
-      <View style={[styles.errorNote, { backgroundColor: theme.backgroundAlt }]}>
+      <View style={[styles.errorNote, { backgroundColor: theme.backgroundDefault }]}>
         <Feather name="info" size={16} color={theme.textSecondary} />
         <ThemedText secondary style={styles.errorNoteText}>
           This app handles sensitive children's data and requires proper security configuration.
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
 export default function TeamStackNavigator() {
   const { theme, isDark } = useTheme();
   const { isAuthenticated, isLoading } = useTeamAuthStore();
-  const commonOptions = getCommonScreenOptions(theme, isDark);
+  const commonOptions = getCommonScreenOptions({ theme, isDark });
   const apiKeyValid = isApiKeyConfigured();
 
   React.useEffect(() => {
