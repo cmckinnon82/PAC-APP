@@ -1,8 +1,8 @@
 import React from "react";
 import { View, StyleSheet, Pressable, RefreshControl, FlatList } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { useNavigation, DrawerActions } from "@react-navigation/native";
-import type { DrawerNavigationProp } from "@react-navigation/drawer";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
@@ -19,12 +19,12 @@ export default function TeamAnnouncementsScreen() {
   const { theme, isDark } = useTheme();
   const { paddingTop, paddingBottom } = useScreenInsets();
   const { isOnline } = useNetworkStatus();
-  const navigation = useNavigation<DrawerNavigationProp<any>>();
+  const navigation = useNavigation<NativeStackNavigationProp<any>>();
 
   const { data: announcements, isLoading, refetch, isRefetching } = useTeamAnnouncements();
 
-  const openDrawer = () => {
-    navigation.dispatch(DrawerActions.openDrawer());
+  const goBack = () => {
+    navigation.goBack();
   };
 
   const sortedAnnouncements = React.useMemo(() => {
@@ -122,15 +122,16 @@ export default function TeamAnnouncementsScreen() {
     <View style={[styles.container, { backgroundColor: theme.primary }]}>
       <View style={[styles.header, { paddingTop: paddingTop + Spacing.sm }]}>
         <View style={styles.headerContent}>
+          <Pressable onPress={goBack} style={styles.backButton}>
+            <Feather name="arrow-left" size={24} color="#FFFFFF" />
+          </Pressable>
           <View style={styles.headerTitleRow}>
             <Feather name="send" size={24} color="#FFFFFF" />
             <ThemedText style={styles.headerTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
               Announcements
             </ThemedText>
           </View>
-          <Pressable onPress={openDrawer} style={styles.menuButton}>
-            <Feather name="menu" size={24} color="#FFFFFF" />
-          </Pressable>
+          <View style={styles.placeholderButton} />
         </View>
       </View>
 
@@ -171,6 +172,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  backButton: {
+    padding: Spacing.xs,
+  },
+  placeholderButton: {
+    width: 32,
+  },
   headerTitleRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -179,9 +186,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "600",
     marginLeft: Spacing.sm,
-  },
-  menuButton: {
-    padding: Spacing.xs,
   },
   content: {
     flex: 1,

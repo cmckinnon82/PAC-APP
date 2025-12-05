@@ -24,7 +24,12 @@ export default function TeamEventsScreen() {
   const { data: events, isLoading, refetch, isRefetching } = useTeamEvents({ upcoming: true });
 
   const openDrawer = () => {
-    navigation.dispatch(DrawerActions.openDrawer());
+    const parent = navigation.getParent();
+    if (parent) {
+      parent.dispatch(DrawerActions.openDrawer());
+    } else {
+      navigation.dispatch(DrawerActions.openDrawer());
+    }
   };
 
   const navigateToEventDetail = (eventId: number) => {

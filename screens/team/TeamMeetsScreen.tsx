@@ -32,7 +32,12 @@ export default function TeamMeetsScreen() {
   const competitions = events?.filter(e => e.eventType === "competition") || [];
 
   const openDrawer = () => {
-    navigation.dispatch(DrawerActions.openDrawer());
+    const parent = navigation.getParent();
+    if (parent) {
+      parent.dispatch(DrawerActions.openDrawer());
+    } else {
+      navigation.dispatch(DrawerActions.openDrawer());
+    }
   };
 
   const navigateToMeetDetail = (eventId: number) => {

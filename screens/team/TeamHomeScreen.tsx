@@ -42,7 +42,12 @@ export default function TeamHomeScreen() {
   };
 
   const openDrawer = () => {
-    navigation.dispatch(DrawerActions.openDrawer());
+    const parent = navigation.getParent();
+    if (parent) {
+      parent.dispatch(DrawerActions.openDrawer());
+    } else {
+      navigation.dispatch(DrawerActions.openDrawer());
+    }
   };
 
   const competitions = events?.filter(e => e.eventType === "competition") || [];

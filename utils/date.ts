@@ -36,47 +36,66 @@ export function parseLocalDate(dateString: string): Date {
  * @param format - "short" (Dec 24), "medium" (Sat, Dec 24), "long" (Saturday, December 24, 2025)
  */
 export function formatDate(
-  dateString: string,
+  dateString: string | null | undefined,
   format: "short" | "medium" | "long" = "medium"
 ): string {
-  const date = parseLocalDate(dateString);
-  
-  switch (format) {
-    case "short":
-      return date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-      });
-    case "medium":
-      return date.toLocaleDateString("en-US", {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-      });
-    case "long":
-      return date.toLocaleDateString("en-US", {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      });
+  if (!dateString || typeof dateString !== "string") return "";
+  try {
+    const date = parseLocalDate(dateString);
+    if (isNaN(date.getTime())) return "";
+    
+    switch (format) {
+      case "short":
+        return date.toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric",
+        });
+      case "medium":
+        return date.toLocaleDateString("en-US", {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+        });
+      case "long":
+        return date.toLocaleDateString("en-US", {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        });
+    }
+    return "";
+  } catch {
+    return "";
   }
 }
 
 /**
  * Gets the month abbreviation from a date string (e.g., "DEC").
  */
-export function getMonthAbbrev(dateString: string): string {
-  const date = parseLocalDate(dateString);
-  return date.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+export function getMonthAbbrev(dateString: string | null | undefined): string {
+  if (!dateString || typeof dateString !== "string") return "";
+  try {
+    const date = parseLocalDate(dateString);
+    if (isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+  } catch {
+    return "";
+  }
 }
 
 /**
  * Gets the day of the month from a date string.
  */
-export function getDayOfMonth(dateString: string): number {
-  const date = parseLocalDate(dateString);
-  return date.getDate();
+export function getDayOfMonth(dateString: string | null | undefined): number | string {
+  if (!dateString || typeof dateString !== "string") return "";
+  try {
+    const date = parseLocalDate(dateString);
+    if (isNaN(date.getTime())) return "";
+    return date.getDate();
+  } catch {
+    return "";
+  }
 }
 
 /**

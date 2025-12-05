@@ -51,7 +51,12 @@ export default function TeamChatListScreen() {
   const isRefetching = false;
 
   const openDrawer = () => {
-    navigation.dispatch(DrawerActions.openDrawer());
+    const parent = navigation.getParent();
+    if (parent) {
+      parent.dispatch(DrawerActions.openDrawer());
+    } else {
+      navigation.dispatch(DrawerActions.openDrawer());
+    }
   };
 
   const navigateToChatRoom = (roomId: number) => {
