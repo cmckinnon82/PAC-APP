@@ -134,9 +134,12 @@ export function useTeamAthletes() {
 }
 
 export function useTeamGroups() {
+  const isAuthenticated = useTeamAuthStore((state) => state.isAuthenticated);
+
   return useQuery({
     queryKey: ["teamGroups"],
     queryFn: () => teamApiClient.getGroups(),
+    enabled: isAuthenticated,
     staleTime: STALE_TIME,
   });
 }

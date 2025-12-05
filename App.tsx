@@ -15,6 +15,7 @@ import { LeoFAB } from "@/components/LeoFAB";
 import { LeoChatModal } from "@/components/LeoChatModal";
 import { useAppStore } from "@/stores/appStore";
 import { persistQueryCache, restoreQueryCache } from "@/services/queryPersister";
+import { persistTeamQueryCache, restoreTeamQueryCache } from "@/services/teamQueryPersister";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -34,10 +35,12 @@ export default function App() {
   useEffect(() => {
     loadPersistedState();
     restoreQueryCache(queryClient);
+    restoreTeamQueryCache(queryClient);
     
     const subscription = AppState.addEventListener("change", (nextAppState: AppStateStatus) => {
       if (appState.current.match(/active/) && nextAppState === "background") {
         persistQueryCache(queryClient);
+        persistTeamQueryCache(queryClient);
       }
       appState.current = nextAppState;
     });

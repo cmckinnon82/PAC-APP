@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { teamApiClient, TeamApiAuthError } from "@/services/teamApi";
+import { clearTeamQueryCache } from "@/services/teamQueryPersister";
 import type {
   TeamMember,
   TeamAccessGroup,
@@ -150,6 +151,7 @@ export const useTeamAuthStore = create<TeamAuthState>((set, get) => ({
 
     try {
       await teamApiClient.logout();
+      await clearTeamQueryCache();
     } finally {
       set({
         isAuthenticated: false,

@@ -20,6 +20,7 @@ interface TeamCacheData {
   teamAnnouncements?: CacheEntry<any[]>;
   teamEvents?: CacheEntry<any[]>;
   teamUpcomingEvents?: CacheEntry<any[]>;
+  teamPastEvents?: CacheEntry<any[]>;
   teamDocuments?: CacheEntry<any[]>;
   teamAthletes?: CacheEntry<any[]>;
   teamGroups?: CacheEntry<any[]>;
@@ -30,6 +31,7 @@ const TEAM_QUERY_KEYS = [
   "teamAnnouncements",
   "teamEvents",
   "teamUpcomingEvents",
+  "teamPastEvents",
   "teamDocuments",
   "teamAthletes",
   "teamGroups",
