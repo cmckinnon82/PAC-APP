@@ -45,3 +45,57 @@ The project structure is modular, separating UI components, screens, navigation 
 - **Team App API**: Secure REST API for all Team App functionalities, requiring JWT authentication and an API key.
   - Base URL: `https://team.pioneerathleticcenter.com`
 - **Expo SDK**: Used for push notifications (`expo-notifications`) and secure token storage (`expo-secure-store`).
+
+## Team App Security & COPPA Compliance
+
+### Data Protection Measures
+The Team App handles children's personal information and implements specific protections for COPPA compliance:
+
+#### API Key Security
+- **Mandatory X-API-Key Header**: All Team App requests require the `EXPO_PUBLIC_TEAM_API_KEY` environment variable
+- **Fail-Closed Pattern**: App shows error screen if API key is missing or invalid
+- **Client Context Headers**: Sends `X-App-Version` and `X-Platform` for audit logging
+
+#### Birth Date Masking (DOB Protection)
+- **List Responses**: Use `Athlete` type with `birthYear` and `approximateAge` fields (no full birthDate)
+- **Detail Responses**: Use `AthleteDetail` type with full `birthDate` only for authorized guardians
+- **UI Compliance**: TeamAthletesScreen displays `approximateAge` from API, never calculates from DOB
+
+#### Rate Limiting
+API rate limits protect against abuse:
+| Endpoint Category | Limit | Window |
+|---|---|---|
+| Authentication | 10 requests | 5 minutes |
+| Athletes | 30 requests | 1 minute |
+| Scores | 20 requests | 1 minute |
+| Chat | 50 requests | 1 minute |
+
+When rate limited, `RateLimitError` is thrown with user-friendly messaging.
+
+#### Error Handling Classes
+- `TeamApiError`: General API errors with code and status
+- `ApiKeyMissingError`: Thrown when API key is not configured
+- `RateLimitError`: Thrown on 429 responses, includes `retryAfterSeconds`
+
+### Type Definitions
+```typescript
+// For list endpoints (masked DOB)
+interface Athlete {
+  id: number;
+  firstName: string;
+  lastName: string;
+  birthYear?: number;      // Year only
+  approximateAge?: number; // Age in years
+  levelName?: string;
+  // ...other fields
+}
+
+// For detail endpoints (full DOB for guardians only)
+interface AthleteDetail extends Omit<Athlete, 'birthYear' | 'approximateAge'> {
+  birthDate?: string;      // Full date YYYY-MM-DD
+  guardianMemberId?: number;
+}
+```
+
+### Required Environment Variable
+- `EXPO_PUBLIC_TEAM_API_KEY`: Must be set for Team App functionality. Without it, users see a security configuration error screen.

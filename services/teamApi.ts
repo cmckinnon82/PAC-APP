@@ -1,11 +1,13 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Constants from 'expo-constants';
 import type {
   AuthResponse,
   MeResponse,
   TeamMember,
   Athlete,
+  AthleteDetail,
   AccessGroup,
   TeamAnnouncement,
   AnnouncementComment,
@@ -21,6 +23,30 @@ import type {
 const TEAM_API_BASE_URL = 'https://team.pioneerathleticcenter.com';
 const TOKEN_KEY = 'team_auth_token';
 const MEMBER_KEY = 'team_member';
+
+const TEAM_API_KEY = process.env.EXPO_PUBLIC_TEAM_API_KEY || '';
+const APP_VERSION = Constants.expoConfig?.version || '1.0.0';
+
+export function isApiKeyConfigured(): boolean {
+  return TEAM_API_KEY.length > 0;
+}
+
+export class ApiKeyMissingError extends Error {
+  constructor() {
+    super('Team App API key is not configured. Please contact support.');
+    this.name = 'ApiKeyMissingError';
+  }
+}
+
+export class RateLimitError extends Error {
+  retryAfterSeconds: number;
+  
+  constructor(message: string, retryAfterSeconds: number = 60) {
+    super(message);
+    this.name = 'RateLimitError';
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
 
 async function getSecureItem(key: string): Promise<string | null> {
   if (Platform.OS === 'web') {
@@ -93,9 +119,15 @@ async function teamFetch<T>(
   options: RequestInit = {},
   requiresAuth = true
 ): Promise<T> {
+  if (!isApiKeyConfigured()) {
+    throw new ApiKeyMissingError();
+  }
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
-    'X-API-Key': process.env.EXPO_PUBLIC_TEAM_API_KEY || '',
+    'X-API-Key': TEAM_API_KEY,
+    'X-App-Version': APP_VERSION,
+    'X-Platform': Platform.OS,
     ...(options.headers as Record<string, string>),
   };
 
@@ -115,6 +147,15 @@ async function teamFetch<T>(
     if (response.status === 401) {
       await clearStoredToken();
       throw new TeamApiError('Session expired. Please log in again.', 'UNAUTHORIZED', 401);
+    }
+
+    if (response.status === 429) {
+      const retryAfter = response.headers.get('Retry-After');
+      const retrySeconds = retryAfter ? parseInt(retryAfter, 10) : 60;
+      throw new RateLimitError(
+        'Too many requests. Please wait a moment and try again.',
+        retrySeconds
+      );
     }
 
     let errorData: { error?: string; code?: string; details?: Record<string, unknown> } = {};
@@ -198,28 +239,36 @@ export const teamAthletesApi = {
     return teamFetch<Athlete[]>('/api/team-app/my-athletes');
   },
 
-  async getAthlete(id: number): Promise<Athlete> {
-    return teamFetch<Athlete>(`/api/team-app/my-athletes/${id}`);
+  async getAthlete(id: number): Promise<AthleteDetail> {
+    return teamFetch<AthleteDetail>(`/api/team-app/my-athletes/${id}`);
   },
 
-  async updateAthlete(id: number, data: Partial<Athlete>): Promise<Athlete> {
-    return teamFetch<Athlete>(`/api/team-app/my-athletes/${id}`, {
+  async updateAthlete(id: number, data: Partial<AthleteDetail>): Promise<AthleteDetail> {
+    return teamFetch<AthleteDetail>(`/api/team-app/my-athletes/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     });
   },
 
   async uploadAthletePhoto(id: number, photo: FormData): Promise<{ photoUrl: string }> {
+    if (!isApiKeyConfigured()) {
+      throw new ApiKeyMissingError();
+    }
     const token = await getStoredToken();
     const response = await fetch(`${TEAM_API_BASE_URL}/api/team-app/my-athletes/${id}/upload-photo`, {
       method: 'POST',
       headers: {
-        'X-API-Key': process.env.EXPO_PUBLIC_TEAM_API_KEY || '',
+        'X-API-Key': TEAM_API_KEY,
+        'X-App-Version': APP_VERSION,
+        'X-Platform': Platform.OS,
         'Authorization': `Bearer ${token}`,
       },
       body: photo,
     });
     if (!response.ok) {
+      if (response.status === 429) {
+        throw new RateLimitError('Too many requests. Please wait and try again.', 60);
+      }
       throw new TeamApiError('Failed to upload photo', 'UPLOAD_ERROR', response.status);
     }
     return response.json();

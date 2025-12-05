@@ -16,13 +16,19 @@ export interface Athlete {
   memberId: number;
   firstName: string;
   lastName: string;
-  birthDate?: string;
+  birthYear?: number;
+  approximateAge?: number;
   levelId?: number;
   levelName?: string;
   photoUrl?: string;
   accessGroupIds: number[];
   accessGroupNames: string[];
   isActive: boolean;
+}
+
+export interface AthleteDetail extends Omit<Athlete, 'birthYear' | 'approximateAge'> {
+  birthDate?: string;
+  guardianMemberId?: number;
 }
 
 export interface AccessGroup {
