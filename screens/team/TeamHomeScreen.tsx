@@ -19,7 +19,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { Spacing, BorderRadius } from "@/constants/theme";
-import { formatDate, getDayOfMonth, getMonthAbbrev } from "@/utils/date";
+import { formatDate, getDayOfMonth, getMonthAbbrev, parseLocalDate, getTodayMidnight } from "@/utils/date";
 import type { TeamEvent, TeamAthlete, AthleteRsvp } from "@/types/teamApi";
 
 export default function TeamHomeScreen() {
@@ -53,9 +53,31 @@ export default function TeamHomeScreen() {
   const competitions = events?.filter(e => e.eventType === "competition") || [];
   const nextCompetition = competitions[0];
 
-  const eventsWithScratchDates = events?.filter(e => 
-    e.scratchDate && e.rsvpEnabled && new Date(e.scratchDate) > new Date()
-  ) || [];
+  const getDaysUntilScratch = (scratchDate: string): number => {
+    const today = getTodayMidnight();
+    const scratch = parseLocalDate(scratchDate);
+    scratch.setHours(0, 0, 0, 0);
+    const diffTime = scratch.getTime() - today.getTime();
+    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  };
+
+  const getScratchUrgencyText = (scratchDate: string): string => {
+    const daysUntil = getDaysUntilScratch(scratchDate);
+    if (daysUntil === 0) return "RSVP Due Today!";
+    if (daysUntil === 1) return "RSVP Due Tomorrow!";
+    if (daysUntil <= 3) return `RSVP Due in ${daysUntil} days`;
+    return `RSVP Due ${formatDate(scratchDate, "short")}`;
+  };
+
+  const eventsWithScratchDates = (events?.filter(e => {
+    if (!e.scratchDate || !e.rsvpEnabled) return false;
+    const daysUntil = getDaysUntilScratch(e.scratchDate);
+    return daysUntil >= 0;
+  }) || []).sort((a, b) => {
+    const daysA = getDaysUntilScratch(a.scratchDate!);
+    const daysB = getDaysUntilScratch(b.scratchDate!);
+    return daysA - daysB;
+  });
 
   const upcomingEvents = events?.slice(0, 5) || [];
 
@@ -168,7 +190,7 @@ export default function TeamHomeScreen() {
                   <View style={styles.scratchInfo}>
                     <ThemedText style={styles.scratchTitle}>{event.title}</ThemedText>
                     <ThemedText style={[styles.scratchDeadline, { color: "#DC2626" }]}>
-                      RSVP Due {formatDate(event.scratchDate!, "short")}
+                      {getScratchUrgencyText(event.scratchDate!)}
                     </ThemedText>
                   </View>
                 </View>
