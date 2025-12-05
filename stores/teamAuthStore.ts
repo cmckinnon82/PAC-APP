@@ -42,26 +42,14 @@ export const useTeamAuthStore = create<TeamAuthState>()(
       error: null,
 
       initialize: async () => {
-        const INIT_TIMEOUT = 10000;
-        
-        const timeoutPromise = new Promise<never>((_, reject) => {
-          setTimeout(() => reject(new Error('Initialize timeout')), INIT_TIMEOUT);
-        });
-
         try {
           set({ isLoading: true, error: null });
-          
-          const [token, member] = await Promise.race([
-            Promise.all([getStoredToken(), getStoredMember()]),
-            timeoutPromise,
-          ]) as [string | null, any];
+          const token = await getStoredToken();
+          const member = await getStoredMember();
 
           if (token && member) {
             try {
-              const meResponse = await Promise.race([
-                teamAuthApi.getMe(),
-                timeoutPromise,
-              ]);
+              const meResponse = await teamAuthApi.getMe();
               set({
                 isAuthenticated: true,
                 member: meResponse.member,
@@ -70,7 +58,7 @@ export const useTeamAuthStore = create<TeamAuthState>()(
                 isLoading: false,
               });
             } catch (error) {
-              await clearStoredToken().catch(() => {});
+              await clearStoredToken();
               set({
                 isAuthenticated: false,
                 member: null,
@@ -83,8 +71,7 @@ export const useTeamAuthStore = create<TeamAuthState>()(
             set({ isLoading: false });
           }
         } catch (error) {
-          console.warn('Team auth initialize error:', error);
-          set({ isLoading: false, error: null });
+          set({ isLoading: false, error: 'Failed to initialize' });
         }
       },
 

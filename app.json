@@ -8,7 +8,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "pioneerathletic",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": false,
+    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.pioneerathletic.app",
@@ -42,7 +42,7 @@
       "expo-web-browser"
     ],
     "experiments": {
-      "reactCompiler": false
+      "reactCompiler": true
     },
     "extra": {
       "eas": {

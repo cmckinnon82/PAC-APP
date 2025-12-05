@@ -63,40 +63,22 @@ export async function persistQueryCache(queryClient: QueryClient): Promise<void>
 }
 
 export async function restoreQueryCache(queryClient: QueryClient): Promise<boolean> {
-  const safeJsonParse = <T>(str: string | null): T | null => {
-    if (!str) return null;
-    try {
-      return JSON.parse(str) as T;
-    } catch {
-      return null;
-    }
-  };
-
   try {
-    const metaString = await AsyncStorage.getItem(CACHE_META_KEY).catch(() => null);
+    const metaString = await AsyncStorage.getItem(CACHE_META_KEY);
     if (!metaString) return false;
     
-    const meta = safeJsonParse<QueryMeta>(metaString);
-    if (!meta) {
-      await clearQueryCache();
-      return false;
-    }
-    
+    const meta: QueryMeta = JSON.parse(metaString);
     const now = Date.now();
+    
     if (meta.expiry < now) {
       await clearQueryCache();
       return false;
     }
     
-    const cacheString = await AsyncStorage.getItem(CACHE_KEY).catch(() => null);
+    const cacheString = await AsyncStorage.getItem(CACHE_KEY);
     if (!cacheString) return false;
     
-    const cache = safeJsonParse<CacheData>(cacheString);
-    if (!cache) {
-      await clearQueryCache();
-      return false;
-    }
-    
+    const cache: CacheData = JSON.parse(cacheString);
     const isStale = (meta.timestamp + STALE_TIME) < now;
     
     for (const key of QUERY_KEYS) {
@@ -117,7 +99,6 @@ export async function restoreQueryCache(queryClient: QueryClient): Promise<boole
     return true;
   } catch (error) {
     console.error("Failed to restore query cache:", error);
-    await clearQueryCache().catch(() => {});
     return false;
   }
 }

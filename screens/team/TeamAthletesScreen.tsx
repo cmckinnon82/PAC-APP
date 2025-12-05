@@ -9,7 +9,8 @@ import { ScreenFlatList } from "@/components/ScreenFlatList";
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
 import { teamAthletesApi } from "@/services/teamApi";
-import { Spacing, BorderRadius, Shadows } from "@/constants/theme";
+import { Spacing, BorderRadius, Colors, Shadows } from "@/constants/theme";
+import { parseLocalDate } from "@/utils/date";
 import type { TeamStackParamList } from "@/navigation/TeamStackNavigator";
 import type { Athlete } from "@/types/team";
 
@@ -31,6 +32,18 @@ export default function TeamAthletesScreen({ navigation }: Props) {
     setRefreshing(true);
     await refetch();
     setRefreshing(false);
+  };
+
+  const calculateAge = (birthDate: string): number => {
+    const today = new Date();
+    const birthDateStr = birthDate.split("T")[0];
+    const birth = parseLocalDate(birthDateStr);
+    let age = today.getFullYear() - birth.getFullYear();
+    const monthDiff = today.getMonth() - birth.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+      age--;
+    }
+    return age;
   };
 
   const renderItem = ({ item }: { item: Athlete }) => (
@@ -70,9 +83,9 @@ export default function TeamAthletesScreen({ navigation }: Props) {
             </View>
           ) : null}
 
-          {item.approximateAge ? (
+          {item.birthDate ? (
             <ThemedText secondary style={styles.ageText}>
-              Age {item.approximateAge}
+              Age {calculateAge(item.birthDate)}
             </ThemedText>
           ) : null}
         </View>
