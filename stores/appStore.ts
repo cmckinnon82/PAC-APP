@@ -196,24 +196,31 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   loadPersistedState: async () => {
+    const safeJsonParse = <T>(str: string | null, fallback: T): T => {
+      if (!str) return fallback;
+      try {
+        return JSON.parse(str) as T;
+      } catch {
+        return fallback;
+      }
+    };
+
     try {
       const [dismissed, favoriteClasses, notificationSettings, pushToken, themePreference, timeFormat] = await Promise.all([
-        AsyncStorage.getItem(STORAGE_KEYS.dismissedAnnouncements),
-        AsyncStorage.getItem(STORAGE_KEYS.favorites),
-        AsyncStorage.getItem(STORAGE_KEYS.notificationSettings),
-        AsyncStorage.getItem(STORAGE_KEYS.pushToken),
-        AsyncStorage.getItem(STORAGE_KEYS.themePreference),
-        AsyncStorage.getItem(STORAGE_KEYS.timeFormat),
+        AsyncStorage.getItem(STORAGE_KEYS.dismissedAnnouncements).catch(() => null),
+        AsyncStorage.getItem(STORAGE_KEYS.favorites).catch(() => null),
+        AsyncStorage.getItem(STORAGE_KEYS.notificationSettings).catch(() => null),
+        AsyncStorage.getItem(STORAGE_KEYS.pushToken).catch(() => null),
+        AsyncStorage.getItem(STORAGE_KEYS.themePreference).catch(() => null),
+        AsyncStorage.getItem(STORAGE_KEYS.timeFormat).catch(() => null),
       ]);
       
       const defaultNotificationSettings = get().notificationSettings;
-      const parsedNotificationSettings = notificationSettings
-        ? JSON.parse(notificationSettings)
-        : {};
+      const parsedNotificationSettings = safeJsonParse<Record<string, boolean>>(notificationSettings, {});
       
       set({
-        dismissedAnnouncements: dismissed ? JSON.parse(dismissed) : [],
-        favoriteClasses: favoriteClasses ? JSON.parse(favoriteClasses) : [],
+        dismissedAnnouncements: safeJsonParse<string[]>(dismissed, []),
+        favoriteClasses: safeJsonParse<FavoriteClass[]>(favoriteClasses, []),
         notificationSettings: {
           ...defaultNotificationSettings,
           ...parsedNotificationSettings,
