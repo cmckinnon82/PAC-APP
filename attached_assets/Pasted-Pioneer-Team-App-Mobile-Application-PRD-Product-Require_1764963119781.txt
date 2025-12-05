@@ -1,0 +1,1285 @@
+Pioneer Team App - Mobile Application PRD
+Product Requirements Document
+Version: 2.2
+Last Updated: December 5, 2025
+Base URL: https://your-domain.replit.app
+
+Changelog
+Version 2.2 (December 5, 2025)
+Phone Number Standardization for Twilio
+
+E.164 Format - All phone numbers now normalized to E.164 format (+1XXXXXXXXXX for US) for Twilio compatibility
+Auto-normalization - Phone numbers automatically converted during registration and profile updates
+Bulk Migration - Admin endpoint to normalize existing phone numbers: POST /api/admin/team-app/members/normalize-phones
+Flexible Input - Accepts various formats: (413) 262-3995, 413-262-3995, 4132623995, +14132623995
+Version 2.1 (December 5, 2025)
+Security & COPPA Compliance Update
+
+Mandatory API Key Verification - All mobile endpoints now require X-API-Key header (fail-closed in production)
+Rate Limiting - Added protection against abuse:
+Authentication: 10 requests / 5 minutes
+Athletes: 30 requests / minute
+Scores: 20 requests / minute
+Chat: 50 requests / minute
+DOB Masking - Children's birth dates protected in list responses (only birthYear and approximateAge returned); full birthDate only on authorized detail requests
+Audit Logging - All access to children's profiles, photos, and sensitive data now logged with timestamp, member ID, IP, and context
+New Security Section - Added comprehensive "Security & Data Protection" documentation
+Version 2.0 (December 5, 2025)
+Initial comprehensive PRD with complete API documentation
+Authentication flows (JWT + API key)
+Competition scores with gymnastics apparatus tracking
+Level-based and session-based scheduling
+Real-time chat via WebSocket
+Push notifications (mobile and web)
+Table of Contents
+Changelog
+Overview
+Design Guidelines
+Authentication
+Security & Data Protection
+User Roles & Permissions
+API Endpoints
+Competition Scores
+Level & Session Scheduling
+Data Models
+Real-Time Chat (WebSocket)
+Push Notifications
+Feature Specifications
+Overview
+Product Vision
+Pioneer Team App is a mobile application for Pioneer Athletic Center's competitive team families. It provides a centralized platform for team communication, event management, competition score tracking, document sharing, and real-time chat.
+
+Target Users
+Parents - Primary account holders managing their family's team participation
+Athletes - Gymnasts, ninja athletes, and other competitive team members
+Staff - Coaches and administrators
+Core Features
+Family account registration with athlete profiles
+Access group memberships (team-based permissions)
+Announcements with images, attachments, and comments
+Event calendar with RSVP functionality
+Competition schedule with athlete RSVPs and score tracking
+Gymnastics meet score entry (Vault, Bars, Beam, Floor, All Around)
+Level-based and session-based competition scheduling
+Real-time group and direct messaging
+Document library
+Practice schedules
+Push notifications (mobile and web)
+Design Guidelines
+Color Palette
+Color	Hex	Usage
+Pioneer Blue	#0297db	Primary accent, buttons, links, headers
+White	#ffffff	Primary background
+Light Gray	#f5f7fa	Secondary background, cards
+Dark Gray	#1f2937	Primary text
+Medium Gray	#6b7280	Secondary/muted text
+Success Green	#10b981	Success states, attending badges
+Warning Amber	#f59e0b	Warnings, pending states, scores
+Error Red	#ef4444	Errors, destructive actions
+Typography
+Headings: Bold, clean sans-serif (Inter or system font)
+Body: Regular weight, readable on mobile
+Minimum touch target: 44x44 points
+Design Patterns
+Light theme with white backgrounds (matches main website)
+Cards with subtle gray borders and shadows
+Pioneer Blue accents for interactive elements
+Two-tier header style matching website
+Bottom navigation for primary sections
+Pull-to-refresh for lists
+Mobile-first responsive design
+Authentication
+Mobile API Key
+All mobile app requests require the X-API-Key header for app identification:
+
+X-API-Key: <MOBILE_API_KEY>
+
+JWT Token Authentication
+All authenticated requests require the Authorization header:
+
+Authorization: Bearer <jwt_token>
+
+Tokens expire after 7 days. Store securely using platform-specific secure storage (iOS Keychain, Android Keystore).
+
+Authentication Flow
+1. Register New Account
+POST /api/team-app/auth/register
+Content-Type: application/json
+X-API-Key: <MOBILE_API_KEY>
+{
+  "email": "parent@example.com",
+  "password": "securePassword123",
+  "firstName": "John",
+  "lastName": "Smith",
+  "phone": "555-123-4567",
+  "role": "parent"
+}
+
+Response (201):
+
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "member": {
+    "id": 1,
+    "email": "parent@example.com",
+    "firstName": "John",
+    "lastName": "Smith",
+    "phone": "555-123-4567",
+    "role": "parent",
+    "isActive": true,
+    "createdAt": "2025-12-05T00:00:00.000Z"
+  }
+}
+
+2. Login
+POST /api/team-app/auth/login
+Content-Type: application/json
+X-API-Key: <MOBILE_API_KEY>
+{
+  "email": "parent@example.com",
+  "password": "securePassword123"
+}
+
+Response (200):
+
+{
+  "token": "eyJhbGciOiJIUzI1NiIs...",
+  "member": {
+    "id": 1,
+    "email": "parent@example.com",
+    "firstName": "John",
+    "lastName": "Smith",
+    "role": "parent",
+    "isActive": true
+  }
+}
+
+3. Get Current User
+GET /api/team-app/me
+Authorization: Bearer <token>
+
+Response (200):
+
+{
+  "member": {
+    "id": 1,
+    "email": "parent@example.com",
+    "firstName": "John",
+    "lastName": "Smith",
+    "phone": "555-123-4567",
+    "role": "parent",
+    "isActive": true,
+    "createdAt": "2025-12-05T00:00:00.000Z"
+  },
+  "groups": [
+    {
+      "id": 1,
+      "name": "Girls Compulsory Team",
+      "groupType": "team"
+    }
+  ],
+  "notificationPreferences": {
+    "pushEnabled": true,
+    "emailEnabled": true,
+    "announcements": true,
+    "events": true,
+    "competitions": true,
+    "chat": true
+  }
+}
+
+4. Update Profile
+PATCH /api/team-app/me
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "firstName": "John",
+  "lastName": "Smith",
+  "phone": "555-987-6543"
+}
+
+Security & Data Protection
+COPPA Compliance (Children's Online Privacy Protection)
+This application handles children's personal information and implements specific protections:
+
+Data Minimization
+Only collect necessary information for athletic participation
+Limit access to children's data to authorized guardians and staff
+No public profiles for athletes under 13
+Birth Date Protection
+List Responses: Only return birthYear and approximateAge in athlete lists
+Detail Responses: Full birthDate returned only to authorized guardians on individual athlete detail requests
+Audit all access to children's DOB data
+Photo Protection
+Athlete photos only accessible to authorized guardians and staff
+Photos uploaded to secure CDN with access controls
+All photo upload/access logged
+Rate Limiting
+Rate limits protect against abuse and DoS attacks:
+
+Endpoint Category	Limit	Window
+Authentication (register, login)	10 requests	5 minutes
+Athletes (list, detail, photo)	30 requests	1 minute
+Scores (view, submit)	20 requests	1 minute
+Chat (send message)	50 requests	1 minute
+Response on limit exceeded (429):
+
+{
+  "error": "Too many requests. Please try again later."
+}
+
+Audit Logging
+All access to sensitive data is logged:
+
+REGISTRATION_ATTEMPT - New account registration
+ATHLETE_LIST_ACCESS - Guardian views their athletes
+ATHLETE_DETAIL_ACCESS - Guardian views individual athlete detail
+ATHLETE_ACCESS_DENIED - Unauthorized athlete access attempt
+ATHLETE_PHOTO_UPLOAD - Guardian uploads athlete photo
+SCORES_ACCESS - Competition scores viewed
+SCORE_SUBMISSION - New score submitted
+Logs include: timestamp, memberId, ip, path, and context data.
+
+Mobile API Key Security
+Mandatory in production: All requests must include valid X-API-Key header
+Fail-closed: Missing or invalid API key returns 401 Unauthorized
+Stored securely in app bundle (not user-accessible)
+Separate from user authentication (JWT)
+User Roles & Permissions
+Roles
+Role	Description
+parent	Primary account holder, can manage family athletes
+athlete	Athlete profile (usually linked to parent account)
+staff	Coach or staff member with elevated permissions
+admin	Full administrative access
+Access Groups
+Access groups control what content users can see. Examples:
+
+Girls Compulsory Team (Levels 1-5)
+Girls Optionals Team (Levels 6-10)
+Xcel Program
+Ninja Team
+Boys Team
+Staff
+All Parents
+Users must be members of an access group to see group-specific content.
+
+API Endpoints
+Athletes
+Get My Athletes (Family Athletes)
+GET /api/team-app/my-athletes
+Authorization: Bearer <token>
+
+Response (with DOB masking for child protection):
+
+[
+  {
+    "id": 5,
+    "firstName": "Sarah",
+    "lastName": "Smith",
+    "levelId": 4,
+    "levelName": "Level 4",
+    "birthYear": 2015,
+    "approximateAge": 10,
+    "photoUrl": "https://cloudinary.com/...",
+    "accessGroupIds": [1, 3],
+    "accessGroupNames": ["Girls Compulsory Team", "Competition Squad"]
+  }
+]
+
+Note: Full birthDate is only returned on individual athlete detail requests (GET /my-athletes/:id) to authorized guardians.
+
+Get Single Athlete (Full Detail with DOB)
+GET /api/team-app/my-athletes/:id
+Authorization: Bearer <token>
+
+Response (includes full birthDate for authorized guardians):
+
+{
+  "id": 5,
+  "firstName": "Sarah",
+  "lastName": "Smith",
+  "levelId": 4,
+  "levelName": "Level 4",
+  "birthDate": "2015-03-15",
+  "photoUrl": "https://cloudinary.com/...",
+  "accessGroupIds": [1, 3],
+  "guardianMemberId": 1
+}
+
+Security: Only the athlete's authorized guardian can access this endpoint. Access attempts by non-guardians are logged and rejected with 403.
+
+Update Athlete
+PATCH /api/team-app/my-athletes/:id
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "firstName": "Sarah",
+  "lastName": "Smith",
+  "birthDate": "2015-03-15"
+}
+
+Upload Athlete Photo
+POST /api/team-app/my-athletes/:id/upload-photo
+Authorization: Bearer <token>
+Content-Type: multipart/form-data
+photo: <binary>
+
+Access Groups
+List All Groups
+GET /api/team-app/groups
+
+Response:
+
+[
+  {
+    "id": 1,
+    "name": "Girls Compulsory Team",
+    "slug": "girls-compulsory-team",
+    "description": "USAG Levels 1-5 Competitive Team",
+    "groupType": "team",
+    "isActive": true
+  }
+]
+
+Get Group by Slug
+GET /api/team-app/groups/:slug
+
+Request to Join Group
+POST /api/team-app/groups/:groupId/join
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "message": "My daughter Sarah is on Level 4"
+}
+
+Announcements
+List Announcements
+GET /api/team-app/announcements
+Authorization: Bearer <token>
+
+Query Parameters:
+
+search=<term> - Search by title/content
+groupId=<id> - Filter by group
+Response:
+
+[
+  {
+    "id": 1,
+    "title": "Practice Schedule Update",
+    "content": "Due to the holiday, practice will be canceled on Friday.",
+    "priority": "high",
+    "isPinned": true,
+    "isUrgent": false,
+    "imageUrl": "https://cloudinary.com/...",
+    "publishAt": "2025-12-05T00:00:00.000Z",
+    "expiresAt": null,
+    "createdAt": "2025-12-05T00:00:00.000Z",
+    "author": {
+      "firstName": "Coach",
+      "lastName": "Sarah"
+    },
+    "groups": [
+      { "id": 1, "name": "Girls Compulsory Team" }
+    ],
+    "commentCount": 5,
+    "attachmentCount": 2
+  }
+]
+
+Get Single Announcement
+GET /api/team-app/announcements/:id
+Authorization: Bearer <token>
+
+Get Announcement Comments
+GET /api/team-app/announcements/:id/comments
+Authorization: Bearer <token>
+
+Response:
+
+[
+  {
+    "id": 1,
+    "content": "Thanks for the update!",
+    "memberId": 5,
+    "memberName": "John Smith",
+    "createdAt": "2025-12-05T10:30:00.000Z"
+  }
+]
+
+Add Comment
+POST /api/team-app/announcements/:id/comments
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "content": "Thank you for letting us know!"
+}
+
+Get Announcement Attachments
+GET /api/team-app/announcements/:id/attachments
+Authorization: Bearer <token>
+
+Documents
+List Documents
+GET /api/team-app/documents
+Authorization: Bearer <token>
+
+Response:
+
+[
+  {
+    "id": 1,
+    "title": "Team Handbook 2025",
+    "description": "Rules, policies, and important information",
+    "fileUrl": "https://cloudinary.com/...",
+    "fileType": "pdf",
+    "fileSize": 1024000,
+    "category": "handbook",
+    "isPublished": true,
+    "createdAt": "2025-12-05T00:00:00.000Z"
+  }
+]
+
+Get Single Document
+GET /api/team-app/documents/:id
+Authorization: Bearer <token>
+
+Events
+List Events
+GET /api/team-app/events
+Authorization: Bearer <token>
+
+Query Parameters:
+
+upcoming=true - Only future events
+past=true - Only past events
+Response:
+
+[
+  {
+    "id": 1,
+    "title": "Team Practice",
+    "description": "Regular weekly practice",
+    "eventType": "practice",
+    "startDate": "2025-12-10T17:00:00.000Z",
+    "endDate": "2025-12-10T20:00:00.000Z",
+    "location": "Pioneer Athletic Center",
+    "address": "123 Main St, Anytown, USA",
+    "isAllDay": false,
+    "rsvpEnabled": true,
+    "rsvpDeadline": "2025-12-09T17:00:00.000Z",
+    "distanceMiles": 15.5,
+    "durationMinutes": 25,
+    "currentRsvpCount": 15,
+    "userRsvp": {
+      "status": "yes",
+      "respondedAt": "2025-12-05T00:00:00.000Z"
+    },
+    "groups": [
+      { "id": 1, "name": "Girls Compulsory Team" }
+    ]
+  }
+]
+
+Get Single Event
+GET /api/team-app/events/:id
+Authorization: Bearer <token>
+
+RSVP to Event
+POST /api/team-app/events/:id/rsvp
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "athleteId": 5,
+  "status": "yes",
+  "notes": "Will arrive 10 minutes late"
+}
+
+RSVP Status Options: yes, no, maybe
+
+Competitions
+List Competitions
+GET /api/team-app/competitions
+Authorization: Bearer <token>
+
+Response:
+
+[
+  {
+    "id": 1,
+    "title": "State Championships",
+    "description": "USAG State Championships",
+    "eventType": "competition",
+    "startDate": "2025-03-15T08:00:00.000Z",
+    "endDate": "2025-03-16T18:00:00.000Z",
+    "location": "Convention Center",
+    "address": "456 Event Blvd, Big City, USA",
+    "scratchDate": "2025-03-01T23:59:00.000Z",
+    "distanceMiles": 45.2,
+    "durationMinutes": 55,
+    "rsvpEnabled": true,
+    "rsvpDeadline": "2025-02-15T23:59:00.000Z",
+    "schedulingType": "level",
+    "isPublished": true,
+    "groups": [
+      { "id": 1, "name": "Girls Compulsory Team" },
+      { "id": 2, "name": "Girls Optionals Team" }
+    ],
+    "levelSchedules": [
+      {
+        "levelId": 4,
+        "levelName": "Level 4",
+        "warmUpTime": "08:00",
+        "competeTime": "09:00",
+        "notes": "Report 30 min before warmup"
+      }
+    ],
+    "athleteRsvps": [
+      {
+        "athleteId": 5,
+        "athleteName": "Sarah Smith",
+        "status": "yes"
+      }
+    ]
+  }
+]
+
+Get Single Competition
+GET /api/team-app/competitions/:id
+Authorization: Bearer <token>
+
+RSVP Athlete to Competition
+POST /api/team-app/competitions/:id/rsvp
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "athleteId": 5,
+  "status": "yes",
+  "notes": "Competing Level 4"
+}
+
+Competition Scores
+The app supports full gymnastics meet score tracking with individual apparatus scores and automatic All Around calculation.
+
+Score Fields
+Field	Type	Description
+vault	decimal	Vault score (0.000 - 10.000)
+bars	decimal	Uneven Bars score
+beam	decimal	Balance Beam score
+floor	decimal	Floor Exercise score
+allAround	decimal	Auto-calculated sum of all 4 events
+Get Competition Scores
+GET /api/team-app/events/:id/scores
+Authorization: Bearer <token>
+
+Response:
+
+{
+  "scores": [
+    {
+      "id": 1,
+      "athleteId": 5,
+      "athleteName": "Sarah Smith",
+      "athleteLevel": "Level 4",
+      "vault": 9.150,
+      "bars": 8.850,
+      "beam": 9.025,
+      "floor": 9.275,
+      "allAround": 36.300,
+      "placement": 3,
+      "notes": "Great beam routine!",
+      "createdAt": "2025-03-15T14:30:00.000Z"
+    }
+  ],
+  "event": {
+    "id": 1,
+    "title": "State Championships",
+    "startDate": "2025-03-15T08:00:00.000Z"
+  }
+}
+
+Submit Score (Parent/Member)
+POST /api/team-app/events/:id/scores
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "athleteId": 5,
+  "vault": 9.150,
+  "bars": 8.850,
+  "beam": 9.025,
+  "floor": 9.275,
+  "placement": 3,
+  "notes": "Great beam routine!"
+}
+
+Note: allAround is automatically calculated as the sum of all 4 apparatus scores.
+
+Admin: Bulk Score Entry
+POST /api/admin/team-app/events/:id/scores/bulk
+Authorization: Bearer <admin_token>
+Content-Type: application/json
+{
+  "scores": [
+    {
+      "athleteId": 5,
+      "vault": 9.150,
+      "bars": 8.850,
+      "beam": 9.025,
+      "floor": 9.275
+    },
+    {
+      "athleteId": 6,
+      "vault": 9.300,
+      "bars": 9.100,
+      "beam": 8.950,
+      "floor": 9.400
+    }
+  ]
+}
+
+Admin: Delete Score
+DELETE /api/admin/team-app/events/:id/scores/:scoreId
+Authorization: Bearer <admin_token>
+
+Level & Session Scheduling
+Competitions support two scheduling modes:
+
+Level-Based Scheduling (80% of meets)
+Athletes are scheduled by their competition level. The schedule shows warmup/compete times per level.
+
+{
+  "schedulingType": "level",
+  "levelSchedules": [
+    {
+      "levelId": 3,
+      "levelName": "Level 3",
+      "warmUpTime": "08:00",
+      "competeTime": "09:00",
+      "notes": "Report 30 min before warmup"
+    },
+    {
+      "levelId": 4,
+      "levelName": "Level 4",
+      "warmUpTime": "10:00",
+      "competeTime": "11:00",
+      "notes": ""
+    }
+  ]
+}
+
+Session-Based Scheduling (20% of meets)
+Athletes are manually assigned to numbered sessions. Used for larger meets with multiple sessions per day.
+
+{
+  "schedulingType": "session",
+  "sessionSchedules": [
+    {
+      "id": 1,
+      "sessionNumber": 1,
+      "sessionName": "Session 1 - Morning",
+      "warmUpTime": "08:00",
+      "competeTime": "09:00",
+      "notes": "Levels 3-4",
+      "athletes": [
+        { "id": 5, "firstName": "Sarah", "lastName": "Smith", "levelName": "Level 4" }
+      ]
+    },
+    {
+      "id": 2,
+      "sessionNumber": 2,
+      "sessionName": "Session 2 - Afternoon",
+      "warmUpTime": "13:00",
+      "competeTime": "14:00",
+      "notes": "Levels 5-6",
+      "athletes": [
+        { "id": 8, "firstName": "Emma", "lastName": "Johnson", "levelName": "Level 5" }
+      ]
+    }
+  ]
+}
+
+Competition Fields
+Field	Type	Description
+schedulingType	string	"level" or "session"
+scratchDate	datetime	Deadline to withdraw from competition
+distanceMiles	decimal	Distance from facility to venue
+durationMinutes	integer	Estimated travel time
+rsvpEnabled	boolean	Whether RSVP is required
+rsvpDeadline	datetime	RSVP cutoff date
+Chat
+List Chat Rooms
+GET /api/team-app/chat/rooms
+Authorization: Bearer <token>
+
+Response:
+
+[
+  {
+    "id": 1,
+    "name": "Girls Compulsory Team Chat",
+    "roomType": "group",
+    "description": "General team discussion",
+    "imageUrl": null,
+    "isActive": true,
+    "unreadCount": 3,
+    "isMuted": false,
+    "lastMessage": {
+      "content": "See everyone at practice!",
+      "senderName": "Coach Sarah",
+      "createdAt": "2025-12-05T15:30:00.000Z"
+    }
+  },
+  {
+    "id": 2,
+    "name": null,
+    "roomType": "dm",
+    "otherMember": {
+      "id": 3,
+      "firstName": "Coach",
+      "lastName": "Sarah"
+    },
+    "unreadCount": 0,
+    "isMuted": false
+  }
+]
+
+Get Chat Room Details
+GET /api/team-app/chat/rooms/:id
+Authorization: Bearer <token>
+
+Get Messages
+GET /api/team-app/chat/rooms/:id/messages
+Authorization: Bearer <token>
+
+Query Parameters:
+
+limit=50 - Number of messages
+before=<messageId> - Pagination cursor
+Response:
+
+{
+  "messages": [
+    {
+      "id": 1,
+      "content": "Hello team!",
+      "messageType": "text",
+      "senderId": 3,
+      "senderName": "Coach Sarah",
+      "createdAt": "2025-12-05T15:30:00.000Z",
+      "editedAt": null,
+      "isDeleted": false,
+      "attachments": [],
+      "reactions": [
+        { "emoji": "👍", "count": 3 }
+      ]
+    }
+  ],
+  "hasMore": true
+}
+
+Send Message
+POST /api/team-app/chat/rooms/:id/messages
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "content": "Great practice today everyone!",
+  "messageType": "text"
+}
+
+Edit Message (Own Messages Only)
+PATCH /api/team-app/chat/messages/:id
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "content": "Updated message content"
+}
+
+Delete Message (Own Messages Only)
+DELETE /api/team-app/chat/messages/:id
+Authorization: Bearer <token>
+
+Add Reaction
+POST /api/team-app/chat/messages/:id/reactions
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "emoji": "👍"
+}
+
+Remove Reaction
+DELETE /api/team-app/chat/messages/:id/reactions/:emoji
+Authorization: Bearer <token>
+
+Mark Room as Read
+POST /api/team-app/chat/rooms/:id/read
+Authorization: Bearer <token>
+
+Start Direct Message
+POST /api/team-app/chat/direct
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "memberId": 3
+}
+
+Response:
+
+{
+  "roomId": 15,
+  "isNew": true
+}
+
+Mute/Unmute Room
+PATCH /api/team-app/chat/rooms/:id/mute
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "isMuted": true
+}
+
+Upload Attachment
+POST /api/team-app/chat/rooms/:id/attachments
+Authorization: Bearer <token>
+Content-Type: multipart/form-data
+file: <binary>
+
+Real-Time Chat (WebSocket)
+Connection
+wss://your-domain.replit.app/ws/chat?token=<jwt_token>
+
+Message Format
+All WebSocket messages are JSON with a type field.
+
+Client → Server Messages
+Join Room
+{
+  "type": "join",
+  "roomId": 1
+}
+
+Leave Room
+{
+  "type": "leave",
+  "roomId": 1
+}
+
+Send Message
+{
+  "type": "message",
+  "roomId": 1,
+  "content": "Hello everyone!",
+  "messageType": "text"
+}
+
+Typing Indicator
+{
+  "type": "typing",
+  "roomId": 1,
+  "isTyping": true
+}
+
+Server → Client Messages
+New Message
+{
+  "type": "message",
+  "roomId": 1,
+  "message": {
+    "id": 123,
+    "content": "Hello everyone!",
+    "senderId": 5,
+    "senderName": "John Smith",
+    "createdAt": "2025-12-05T15:30:00.000Z",
+    "messageType": "text"
+  }
+}
+
+Message Edited
+{
+  "type": "message_edited",
+  "roomId": 1,
+  "messageId": 123,
+  "content": "Updated content",
+  "editedAt": "2025-12-05T15:35:00.000Z"
+}
+
+Message Deleted
+{
+  "type": "message_deleted",
+  "roomId": 1,
+  "messageId": 123
+}
+
+Typing Indicator
+{
+  "type": "typing",
+  "roomId": 1,
+  "memberId": 5,
+  "memberName": "John Smith",
+  "isTyping": true
+}
+
+Push Notifications
+Register Push Token (Expo)
+POST /api/team-app/push-tokens
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "token": "ExponentPushToken[xxxxx]",
+  "platform": "ios",
+  "deviceId": "unique-device-id"
+}
+
+Get Push Tokens
+GET /api/team-app/push-tokens
+Authorization: Bearer <token>
+
+Remove Push Token
+DELETE /api/team-app/push-tokens/:token
+Authorization: Bearer <token>
+
+Update Notification Preferences
+PATCH /api/team-app/notifications/preferences
+Authorization: Bearer <token>
+Content-Type: application/json
+{
+  "pushEnabled": true,
+  "emailEnabled": true,
+  "announcements": true,
+  "events": true,
+  "competitions": true,
+  "chat": true
+}
+
+Notification Payload Structure
+{
+  "title": "New Announcement",
+  "body": "Practice Schedule Update - Due to the holiday...",
+  "data": {
+    "type": "announcement",
+    "id": 1,
+    "deepLink": "pioneer-team://announcements/1"
+  }
+}
+
+Notification Types
+Type	Trigger
+announcement	New announcement published
+event	New event created (when notification enabled)
+competition	New competition created (when notification enabled)
+chat_message	New message in chat room (respects mute settings)
+score_posted	Competition scores posted
+Data Models
+Member
+interface Member {
+  id: number;
+  email: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  role: 'parent' | 'athlete' | 'staff' | 'admin';
+  profileImageUrl?: string;
+  isActive: boolean;
+  createdAt: string;
+  lastLoginAt?: string;
+}
+
+Athlete
+interface Athlete {
+  id: number;
+  memberId: number;
+  firstName: string;
+  lastName: string;
+  birthDate?: string;
+  levelId?: number;
+  levelName?: string;
+  photoUrl?: string;
+  accessGroupIds: number[];
+  accessGroupNames: string[];
+  isActive: boolean;
+}
+
+Access Group
+interface AccessGroup {
+  id: number;
+  name: string;
+  slug: string;
+  description?: string;
+  groupType: 'team' | 'recreational' | 'staff' | 'parent_group' | 'other';
+  isActive: boolean;
+  createdAt: string;
+}
+
+Announcement
+interface Announcement {
+  id: number;
+  title: string;
+  content: string;
+  priority: 'low' | 'normal' | 'high' | 'urgent';
+  isPinned: boolean;
+  isUrgent: boolean;
+  imageUrl?: string;
+  publishAt?: string;
+  expiresAt?: string;
+  createdAt: string;
+  author?: {
+    firstName: string;
+    lastName: string;
+  };
+  groups: AccessGroup[];
+  commentCount: number;
+  attachmentCount: number;
+}
+
+Event
+interface Event {
+  id: number;
+  title: string;
+  description?: string;
+  eventType: 'practice' | 'meeting' | 'social' | 'fundraiser' | 'competition' | 'other';
+  startDate: string;
+  endDate: string;
+  location?: string;
+  address?: string;
+  isAllDay: boolean;
+  rsvpEnabled: boolean;
+  rsvpDeadline?: string;
+  scratchDate?: string;
+  distanceMiles?: number;
+  durationMinutes?: number;
+  schedulingType?: 'level' | 'session';
+  currentRsvpCount: number;
+  isPublished: boolean;
+  groups: AccessGroup[];
+  levelSchedules?: LevelSchedule[];
+  sessionSchedules?: SessionSchedule[];
+  athleteRsvps?: AthleteRsvp[];
+}
+interface LevelSchedule {
+  levelId: number;
+  levelName: string;
+  warmUpTime: string;
+  competeTime: string;
+  notes?: string;
+}
+interface SessionSchedule {
+  id: number;
+  sessionNumber: number;
+  sessionName?: string;
+  warmUpTime: string;
+  competeTime: string;
+  notes?: string;
+  athletes: Athlete[];
+  athleteIds: number[];
+}
+interface AthleteRsvp {
+  athleteId: number;
+  athleteName: string;
+  athleteLevel?: string;
+  status: 'yes' | 'no' | 'maybe';
+  notes?: string;
+  respondedAt: string;
+}
+
+Competition Score
+interface CompetitionScore {
+  id: number;
+  eventId: number;
+  athleteId: number;
+  athleteName: string;
+  athleteLevel?: string;
+  vault?: number;
+  bars?: number;
+  beam?: number;
+  floor?: number;
+  allAround?: number;
+  placement?: number;
+  notes?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+Chat Room
+interface ChatRoom {
+  id: number;
+  name?: string;
+  roomType: 'group' | 'dm';
+  description?: string;
+  imageUrl?: string;
+  isActive: boolean;
+  unreadCount: number;
+  isMuted: boolean;
+  lastMessage?: {
+    content: string;
+    senderName: string;
+    createdAt: string;
+  };
+  otherMember?: Member; // For DMs
+}
+
+Chat Message
+interface ChatMessage {
+  id: number;
+  chatRoomId: number;
+  senderId: number;
+  senderName: string;
+  content: string;
+  messageType: 'text' | 'image';
+  isDeleted: boolean;
+  createdAt: string;
+  editedAt?: string;
+  attachments: Attachment[];
+  reactions: Reaction[];
+}
+interface Attachment {
+  id: number;
+  url: string;
+  fileType: string;
+  fileName: string;
+}
+interface Reaction {
+  emoji: string;
+  count: number;
+  userReacted: boolean;
+}
+
+Document
+interface Document {
+  id: number;
+  title: string;
+  description?: string;
+  fileUrl: string;
+  fileType: string;
+  fileSize: number;
+  category?: string;
+  isPublished: boolean;
+  createdAt: string;
+  groups: AccessGroup[];
+}
+
+Feature Specifications
+1. Onboarding Flow
+Splash screen with Pioneer logo
+Login / Register options
+Registration form:
+Email, password, name, phone
+Role selection (Parent by default)
+After registration:
+Prompt to add athlete profiles
+Request to join relevant access groups
+Pending approval state until group requests approved
+2. Home Dashboard
+Welcome message with user name
+Pinned/urgent announcements at top
+Upcoming events (next 7 days)
+Upcoming competitions with RSVP status
+Unread message indicators
+Quick access to chat
+3. Announcements Tab
+List view with priority indicators
+Pinned items at top
+Image previews for announcements with images
+Filter by group
+Search functionality
+Pull-to-refresh
+Expandable content
+Comment section on detail view
+Attachment downloads
+4. Events Tab
+Calendar view option
+List view with date sections
+RSVP buttons inline
+Filter: Upcoming / Past / All
+Event detail screen with:
+Full description
+Location with map link
+Travel distance/duration display
+RSVP form per athlete
+Attendee count
+5. Competitions Tab
+Similar to events but athlete-specific
+Show which athletes are registered
+Display scratch date
+Travel info (distance, duration)
+Level or session schedule display
+Registration deadline warnings
+Score Entry:
+Access scores from competition detail
+Enter Vault, Bars, Beam, Floor scores
+All Around auto-calculated
+Optional placement and notes
+View all team scores
+6. Chat Tab
+Room list with unread badges
+Separate sections: Groups / Direct Messages
+Search members for new DM
+Chat screen:
+Message bubbles (own vs others)
+Typing indicators
+Image attachments
+Message reactions (emoji)
+Pull-up for older messages
+Edit/delete own messages
+7. Documents Tab
+Categorized document list
+Download functionality
+In-app PDF viewer
+Search documents
+8. Profile Tab
+View/edit profile info
+Manage athlete profiles
+Upload athlete photos
+Notification preferences
+Group memberships
+Logout
+9. Offline Support
+Cache announcements, events, documents locally
+Queue messages for sending when offline
+Sync on reconnection
+Show offline indicator
+10. Error Handling
+Graceful error messages
+Retry mechanisms for failed requests
+Session expiry handling (redirect to login)
+Security Considerations
+API Key: Include X-API-Key header with MOBILE_API_KEY for app identification
+Token Storage: Use secure storage (iOS Keychain, Android Keystore)
+Token Refresh: Handle 401 responses by prompting re-login
+Data Sanitization: Sanitize all user input before display
+HTTPS: All API calls over HTTPS only
+Password Requirements: Minimum 8 characters
+Rate Limiting: API has rate limiting - implement exponential backoff
+File Upload Limits: Max 10MB per file
+Environment Configuration
+Required Secrets
+Key	Description
+MOBILE_API_KEY	API key for mobile app authentication
+JWT_SECRET	Secret for JWT token signing
+API Headers
+X-API-Key: <MOBILE_API_KEY>
+Authorization: Bearer <jwt_token>
+Content-Type: application/json
+
+Testing Accounts
+For development and testing:
+
+Admin Dashboard: /admin with configured admin credentials
+Create test accounts via /api/team-app/auth/register
+API Error Responses
+Standard Error Format
+{
+  "error": "Error message",
+  "code": "ERROR_CODE",
+  "details": {}
+}
+
+HTTP Status Codes
+Code	Description
+200	Success
+201	Created
+400	Bad Request - Invalid input
+401	Unauthorized - Invalid/expired token
+403	Forbidden - Insufficient permissions
+404	Not Found
+429	Too Many Requests - Rate limited
+500	Internal Server Error
