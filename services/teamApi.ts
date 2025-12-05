@@ -89,6 +89,9 @@ class TeamApiClient {
       headers["Authorization"] = `Bearer ${this.token}`;
     }
 
+    console.log(`[TeamAPI] ${fetchOptions?.method || "GET"} ${url}`);
+    console.log(`[TeamAPI] API Key present: ${!!this.apiKey}`);
+
     try {
       const response = await fetch(url, {
         ...fetchOptions,
@@ -97,6 +100,8 @@ class TeamApiClient {
           ...fetchOptions?.headers,
         },
       });
+
+      console.log(`[TeamAPI] Response status: ${response.status}`);
 
       if (response.status === 401) {
         await this.setToken(null);
@@ -112,8 +117,10 @@ class TeamApiClient {
         try {
           errorData = await response.json();
         } catch {}
+        const errorMessage = errorData?.error || `Request failed: ${response.status}`;
+        console.log(`[TeamAPI] Error: ${errorMessage}`);
         throw new TeamApiRequestError(
-          errorData?.error || `Request failed: ${response.status}`,
+          errorMessage,
           response.status,
           errorData?.code
         );
@@ -125,11 +132,13 @@ class TeamApiClient {
       }
       return {} as T;
     } catch (error) {
+      console.log(`[TeamAPI] Fetch error:`, error);
       if (error instanceof TeamApiError) {
         throw error;
       }
-      if (error instanceof TypeError && error.message.includes("Network")) {
-        throw new TeamApiNetworkError("Network error. Please check your connection.");
+      if (error instanceof TypeError) {
+        console.log(`[TeamAPI] TypeError message: ${error.message}`);
+        throw new TeamApiNetworkError(`Unable to connect to server. ${error.message}`);
       }
       throw error;
     }
