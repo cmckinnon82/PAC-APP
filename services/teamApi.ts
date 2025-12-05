@@ -1,4 +1,6 @@
 import * as SecureStore from "expo-secure-store";
+import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import type {
   AuthResponse,
   MeResponse,
@@ -41,11 +43,15 @@ class TeamApiClient {
       return this.token;
     }
     try {
-      this.token = await SecureStore.getItemAsync(TOKEN_STORAGE_KEY);
+      if (Platform.OS === "web") {
+        this.token = await AsyncStorage.getItem(TOKEN_STORAGE_KEY);
+      } else {
+        this.token = await SecureStore.getItemAsync(TOKEN_STORAGE_KEY);
+      }
       this.tokenLoaded = true;
       return this.token;
     } catch (error) {
-      console.warn("Failed to load token from secure store:", error);
+      console.warn("Failed to load token from storage:", error);
       this.tokenLoaded = true;
       return null;
     }
@@ -55,13 +61,21 @@ class TeamApiClient {
     this.token = token;
     this.tokenLoaded = true;
     try {
-      if (token) {
-        await SecureStore.setItemAsync(TOKEN_STORAGE_KEY, token);
+      if (Platform.OS === "web") {
+        if (token) {
+          await AsyncStorage.setItem(TOKEN_STORAGE_KEY, token);
+        } else {
+          await AsyncStorage.removeItem(TOKEN_STORAGE_KEY);
+        }
       } else {
-        await SecureStore.deleteItemAsync(TOKEN_STORAGE_KEY);
+        if (token) {
+          await SecureStore.setItemAsync(TOKEN_STORAGE_KEY, token);
+        } else {
+          await SecureStore.deleteItemAsync(TOKEN_STORAGE_KEY);
+        }
       }
     } catch (error) {
-      console.warn("Failed to store token in secure store:", error);
+      console.warn("Failed to store token:", error);
     }
   }
 
