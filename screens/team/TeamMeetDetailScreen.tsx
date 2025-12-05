@@ -69,9 +69,13 @@ export default function TeamMeetDetailScreen() {
     }
   };
 
-  const formatTime = (time: string) => {
-    const [hours, minutes] = time.split(":");
+  const formatTime = (time: string | undefined | null): string => {
+    if (!time) return "--";
+    const parts = time.split(":");
+    if (parts.length < 2) return time;
+    const [hours, minutes] = parts;
     const h = parseInt(hours);
+    if (isNaN(h)) return time;
     const ampm = h >= 12 ? "pm" : "am";
     const h12 = h % 12 || 12;
     return `${h12}:${minutes}${ampm}`;
