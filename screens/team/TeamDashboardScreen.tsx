@@ -1,15 +1,16 @@
 import React from "react";
-import { View, StyleSheet, Pressable, ScrollView, RefreshControl } from "react-native";
+import { View, StyleSheet, Pressable, RefreshControl } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useQuery } from "@tanstack/react-query";
 
 import { ScreenScrollView } from "@/components/ScreenScrollView";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { useTheme } from "@/hooks/useTheme";
 import { useTeamAuthStore } from "@/stores/teamAuthStore";
-import { teamApiClient } from "@/services/teamApi";
+import { useTeamAnnouncements, useTeamEvents } from "@/hooks/useTeamApi";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { getMonthAbbrev, getDayOfMonth } from "@/utils/date";
 import { Spacing, BorderRadius, Shadows } from "@/constants/theme";
 import type { TeamStackParamList } from "@/navigation/TeamNavigator";
 import type { TeamAnnouncement, TeamEvent } from "@/types/teamApi";
@@ -52,22 +53,15 @@ function QuickAction({ icon, label, onPress, theme, isDark }: QuickActionProps) 
 export default function TeamDashboardScreen({ navigation }: Props) {
   const { theme, isDark } = useTheme();
   const { member, athletes, logout, refreshProfile } = useTeamAuthStore();
+  const { isOnline } = useNetworkStatus();
 
-  const { data: announcements, isLoading: announcementsLoading, refetch: refetchAnnouncements } = useQuery({
-    queryKey: ["team-announcements"],
-    queryFn: () => teamApiClient.getAnnouncements(),
-    staleTime: 1000 * 60 * 5,
-  });
-
-  const { data: events, isLoading: eventsLoading, refetch: refetchEvents } = useQuery({
-    queryKey: ["team-events", { upcoming: true }],
-    queryFn: () => teamApiClient.getEvents({ upcoming: true }),
-    staleTime: 1000 * 60 * 5,
-  });
+  const { data: announcements, refetch: refetchAnnouncements } = useTeamAnnouncements();
+  const { data: events, refetch: refetchEvents } = useTeamEvents({ upcoming: true });
 
   const [refreshing, setRefreshing] = React.useState(false);
 
   const onRefresh = async () => {
+    if (!isOnline) return;
     setRefreshing(true);
     await Promise.all([
       refreshProfile(),
@@ -101,7 +95,7 @@ export default function TeamDashboardScreen({ navigation }: Props) {
     >
       <View style={styles.container}>
         <View style={styles.welcomeSection}>
-          <ThemedText type="title" style={styles.welcomeTitle}>
+          <ThemedText type="h2" style={styles.welcomeTitle}>
             Welcome, {member?.firstName || "Team Member"}
           </ThemedText>
           <ThemedText secondary style={styles.welcomeSubtitle}>
@@ -138,7 +132,7 @@ export default function TeamDashboardScreen({ navigation }: Props) {
         {pinnedAnnouncements.length > 0 ? (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <ThemedText type="subtitle" style={styles.sectionTitle}>
+              <ThemedText type="h3" style={styles.sectionTitle}>
                 Latest Updates
               </ThemedText>
               <Pressable onPress={() => navigation.navigate("TeamAnnouncements")}>
@@ -162,7 +156,7 @@ export default function TeamDashboardScreen({ navigation }: Props) {
                       </View>
                     ) : announcement.isPinned ? (
                       <View style={[styles.pinnedBadge, { backgroundColor: `${theme.primary}15` }]}>
-                        <Feather name="pin" size={12} color={theme.primary} />
+                        <Feather name="bookmark" size={12} color={theme.primary} />
                         <ThemedText style={[styles.pinnedText, { color: theme.primary }]}>
                           Pinned
                         </ThemedText>
@@ -189,7 +183,7 @@ export default function TeamDashboardScreen({ navigation }: Props) {
         {upcomingEvents.length > 0 ? (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <ThemedText type="subtitle" style={styles.sectionTitle}>
+              <ThemedText type="h3" style={styles.sectionTitle}>
                 Upcoming Events
               </ThemedText>
               <Pressable onPress={() => navigation.navigate("TeamEvents")}>
@@ -207,10 +201,10 @@ export default function TeamDashboardScreen({ navigation }: Props) {
                   <View style={styles.eventRow}>
                     <View style={[styles.eventDateBox, { backgroundColor: `${theme.primary}15` }]}>
                       <ThemedText style={[styles.eventMonth, { color: theme.primary }]}>
-                        {new Date(event.startDate).toLocaleDateString("en-US", { month: "short" }).toUpperCase()}
+                        {getMonthAbbrev(event.startDate)}
                       </ThemedText>
                       <ThemedText style={[styles.eventDay, { color: theme.primary }]}>
-                        {new Date(event.startDate).getDate()}
+                        {getDayOfMonth(event.startDate)}
                       </ThemedText>
                     </View>
                     <View style={styles.eventDetails}>

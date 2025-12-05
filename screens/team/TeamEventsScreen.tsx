@@ -2,13 +2,15 @@ import React from "react";
 import { View, StyleSheet, Pressable, RefreshControl, FlatList } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useQuery } from "@tanstack/react-query";
 
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { useTheme } from "@/hooks/useTheme";
-import { teamApiClient } from "@/services/teamApi";
+import { useTeamEvents } from "@/hooks/useTeamApi";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
+import { getMonthAbbrev, getDayOfMonth } from "@/utils/date";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { TeamStackParamList } from "@/navigation/TeamNavigator";
 import type { TeamEvent } from "@/types/teamApi";
@@ -20,16 +22,11 @@ type Props = {
 export default function TeamEventsScreen({ navigation }: Props) {
   const { theme, isDark } = useTheme();
   const { paddingTop, paddingBottom } = useScreenInsets();
+  const { isOnline } = useNetworkStatus();
 
-  const { data: events, isLoading, refetch, isRefetching } = useQuery({
-    queryKey: ["team-events", { upcoming: true }],
-    queryFn: () => teamApiClient.getEvents({ upcoming: true }),
-    staleTime: 1000 * 60 * 5,
-  });
+  const { data: events, isLoading, refetch, isRefetching } = useTeamEvents({ upcoming: true });
 
   const renderEvent = ({ item }: { item: TeamEvent }) => {
-    const startDate = new Date(item.startDate);
-
     return (
       <Pressable
         onPress={() => navigation.navigate("TeamEventDetail", { eventId: item.id })}
@@ -39,10 +36,10 @@ export default function TeamEventsScreen({ navigation }: Props) {
           <View style={styles.eventRow}>
             <View style={[styles.eventDateBox, { backgroundColor: `${theme.primary}15` }]}>
               <ThemedText style={[styles.eventMonth, { color: theme.primary }]}>
-                {startDate.toLocaleDateString("en-US", { month: "short" }).toUpperCase()}
+                {getMonthAbbrev(item.startDate)}
               </ThemedText>
               <ThemedText style={[styles.eventDay, { color: theme.primary }]}>
-                {startDate.getDate()}
+                {getDayOfMonth(item.startDate)}
               </ThemedText>
             </View>
 
@@ -107,11 +104,12 @@ export default function TeamEventsScreen({ navigation }: Props) {
       style={{ backgroundColor: theme.backgroundRoot }}
       refreshControl={
         <RefreshControl
-          refreshing={isRefetching}
-          onRefresh={refetch}
+          refreshing={isRefetching && isOnline}
+          onRefresh={() => isOnline && refetch()}
           tintColor={theme.primary}
         />
       }
+      ListHeaderComponent={!isOnline ? <OfflineBanner /> : null}
       ListEmptyComponent={!isLoading ? renderEmptyState : null}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
     />
@@ -192,7 +190,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: Spacing.xxl * 2,
+    paddingVertical: Spacing["2xl"] * 2,
   },
   emptyTitle: {
     fontSize: 18,

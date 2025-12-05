@@ -174,13 +174,13 @@ export function useTeamCompetition(id: number) {
   });
 }
 
-export function useTeamCompetitionScores(competitionId: number) {
+export function useTeamEventScores(eventId: number) {
   const isAuthenticated = useTeamAuthStore((state) => state.isAuthenticated);
 
   return useQuery({
-    queryKey: ["teamCompetitionScores", competitionId],
-    queryFn: () => teamApiClient.getCompetitionScores(competitionId),
-    enabled: isAuthenticated && !!competitionId,
+    queryKey: ["teamEventScores", eventId],
+    queryFn: () => teamApiClient.getEventScores(eventId),
+    enabled: isAuthenticated && !!eventId,
     staleTime: STALE_TIME,
   });
 }

@@ -2,13 +2,15 @@ import React from "react";
 import { View, StyleSheet, Pressable, RefreshControl, FlatList } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useQuery } from "@tanstack/react-query";
 
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
+import { OfflineBanner } from "@/components/OfflineBanner";
 import { useTheme } from "@/hooks/useTheme";
-import { teamApiClient } from "@/services/teamApi";
+import { useTeamAnnouncements } from "@/hooks/useTeamApi";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
+import { formatDate } from "@/utils/date";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { TeamStackParamList } from "@/navigation/TeamNavigator";
 import type { TeamAnnouncement } from "@/types/teamApi";
@@ -20,12 +22,9 @@ type Props = {
 export default function TeamAnnouncementsScreen({ navigation }: Props) {
   const { theme, isDark } = useTheme();
   const { paddingTop, paddingBottom } = useScreenInsets();
+  const { isOnline } = useNetworkStatus();
 
-  const { data: announcements, isLoading, refetch, isRefetching } = useQuery({
-    queryKey: ["team-announcements"],
-    queryFn: () => teamApiClient.getAnnouncements(),
-    staleTime: 1000 * 60 * 5,
-  });
+  const { data: announcements, isLoading, refetch, isRefetching } = useTeamAnnouncements();
 
   const sortedAnnouncements = React.useMemo(() => {
     if (!announcements) return [];
@@ -54,17 +53,14 @@ export default function TeamAnnouncementsScreen({ navigation }: Props) {
             </View>
           ) : item.isPinned ? (
             <View style={[styles.pinnedBadge, { backgroundColor: `${theme.primary}15` }]}>
-              <Feather name="pin" size={12} color={theme.primary} />
+              <Feather name="bookmark" size={12} color={theme.primary} />
               <ThemedText style={[styles.badgeText, { color: theme.primary }]}>
                 Pinned
               </ThemedText>
             </View>
           ) : null}
           <ThemedText secondary style={styles.dateText}>
-            {new Date(item.createdAt).toLocaleDateString("en-US", {
-              month: "short",
-              day: "numeric",
-            })}
+            {formatDate(item.createdAt, "short")}
           </ThemedText>
         </View>
 
@@ -127,11 +123,12 @@ export default function TeamAnnouncementsScreen({ navigation }: Props) {
       style={{ backgroundColor: theme.backgroundRoot }}
       refreshControl={
         <RefreshControl
-          refreshing={isRefetching}
-          onRefresh={refetch}
+          refreshing={isRefetching && isOnline}
+          onRefresh={() => isOnline && refetch()}
           tintColor={theme.primary}
         />
       }
+      ListHeaderComponent={!isOnline ? <OfflineBanner /> : null}
       ListEmptyComponent={!isLoading ? renderEmptyState : null}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
     />
@@ -212,7 +209,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: Spacing.xxl * 2,
+    paddingVertical: Spacing["2xl"] * 2,
   },
   emptyTitle: {
     fontSize: 18,
