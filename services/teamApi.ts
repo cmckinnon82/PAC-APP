@@ -22,7 +22,7 @@ import type {
   NotificationPreferences,
 } from "@/types/teamApi";
 
-const TEAM_API_BASE_URL = "https://www.pioneerathleticcenter.com/api/team-app";
+const TEAM_API_BASE_URL = "https://pioneerathleticcenter.com/api/team-app";
 const TOKEN_STORAGE_KEY = "team_auth_token";
 
 class TeamApiClient {
