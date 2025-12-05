@@ -66,7 +66,7 @@ export default function TeamLoginScreen({ navigation }: Props) {
           <View style={[styles.iconContainer, { backgroundColor: theme.primary }]}>
             <Feather name="users" size={32} color="#FFFFFF" />
           </View>
-          <ThemedText type="title" style={styles.title}>
+          <ThemedText type="h1" style={styles.title}>
             Team Portal
           </ThemedText>
           <ThemedText secondary style={styles.subtitle}>
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: "center",
-    marginBottom: Spacing.xxl,
+    marginBottom: Spacing["2xl"],
   },
   iconContainer: {
     width: 72,
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   },
   registerButton: {},
   footer: {
-    marginTop: Spacing.xxl,
+    marginTop: Spacing["2xl"],
     alignItems: "center",
   },
   footerText: {

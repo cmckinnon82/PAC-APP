@@ -86,7 +86,18 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
 
   const handleLogout = async () => {
     navigation.closeDrawer();
-    await logout();
+    try {
+      await logout();
+      const stackNav = navigation.getParent()?.getParent();
+      if (stackNav) {
+        stackNav.reset({
+          index: 0,
+          routes: [{ name: "Main" }],
+        });
+      }
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
   };
 
   return (
