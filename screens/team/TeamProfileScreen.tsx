@@ -1,15 +1,19 @@
-import React from "react";
-import { View, StyleSheet, Pressable, Alert } from "react-native";
+import React, { useState, useEffect } from "react";
+import { View, StyleSheet, Pressable, Alert, Switch, ActivityIndicator } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { ScreenScrollView } from "@/components/ScreenScrollView";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { useTheme } from "@/hooks/useTheme";
 import { useTeamAuthStore } from "@/stores/teamAuthStore";
+import { useTeamProfile } from "@/hooks/useTeamApi";
+import { teamApiClient } from "@/services/teamApi";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { TeamStackParamList } from "@/navigation/TeamNavigator";
+import type { NotificationPreferences } from "@/types/teamApi";
 
 type Props = {
   navigation: NativeStackNavigationProp<TeamStackParamList, "TeamProfile">;
@@ -18,6 +22,40 @@ type Props = {
 export default function TeamProfileScreen({ navigation }: Props) {
   const { theme, isDark } = useTheme();
   const { member, athletes, groups, logout } = useTeamAuthStore();
+  const queryClient = useQueryClient();
+  
+  const { data: profileData, isLoading: profileLoading } = useTeamProfile();
+  
+  const [notifications, setNotifications] = useState<NotificationPreferences>({
+    pushEnabled: true,
+    emailEnabled: true,
+    announcements: true,
+    events: true,
+    competitions: true,
+    chat: true,
+  });
+  
+  useEffect(() => {
+    if (profileData?.notificationPreferences) {
+      setNotifications(profileData.notificationPreferences);
+    }
+  }, [profileData?.notificationPreferences]);
+  
+  const updateNotificationsMutation = useMutation({
+    mutationFn: (prefs: Partial<NotificationPreferences>) => 
+      teamApiClient.updateNotificationPreferences(prefs),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teamProfile"] });
+    },
+    onError: () => {
+      Alert.alert("Error", "Failed to update notification preferences.");
+    },
+  });
+  
+  const handleNotificationToggle = (key: keyof NotificationPreferences, value: boolean) => {
+    setNotifications((prev) => ({ ...prev, [key]: value }));
+    updateNotificationsMutation.mutate({ [key]: value });
+  };
 
   const handleLogout = async () => {
     Alert.alert(
@@ -46,7 +84,7 @@ export default function TeamProfileScreen({ navigation }: Props) {
               {member?.lastName?.[0]?.toUpperCase() || ""}
             </ThemedText>
           </View>
-          <ThemedText type="subtitle" style={styles.name}>
+          <ThemedText type="h3" style={styles.name}>
             {member?.firstName} {member?.lastName}
           </ThemedText>
           <ThemedText secondary style={styles.email}>
@@ -61,7 +99,7 @@ export default function TeamProfileScreen({ navigation }: Props) {
 
         {athletes.length > 0 ? (
           <View style={styles.section}>
-            <ThemedText type="subtitle" style={styles.sectionTitle}>
+            <ThemedText type="h4" style={styles.sectionTitle}>
               My Athletes
             </ThemedText>
             {athletes.map((athlete) => (
@@ -95,7 +133,7 @@ export default function TeamProfileScreen({ navigation }: Props) {
 
         {groups.length > 0 ? (
           <View style={styles.section}>
-            <ThemedText type="subtitle" style={styles.sectionTitle}>
+            <ThemedText type="h4" style={styles.sectionTitle}>
               My Groups
             </ThemedText>
             {groups.map((group) => (
@@ -110,6 +148,97 @@ export default function TeamProfileScreen({ navigation }: Props) {
             ))}
           </View>
         ) : null}
+
+        <View style={styles.section}>
+          <ThemedText type="h4" style={styles.sectionTitle}>
+            Notification Preferences
+          </ThemedText>
+          <Card style={styles.notificationCard}>
+            <View style={styles.notificationRow}>
+              <View style={styles.notificationInfo}>
+                <Feather name="bell" size={18} color={theme.primary} />
+                <ThemedText style={styles.notificationLabel}>Announcements</ThemedText>
+              </View>
+              <Switch
+                value={notifications.announcements}
+                onValueChange={(v) => handleNotificationToggle("announcements", v)}
+                trackColor={{ false: theme.border, true: `${theme.primary}80` }}
+                thumbColor={notifications.announcements ? theme.primary : "#f4f3f4"}
+              />
+            </View>
+            
+            <View style={[styles.notificationRow, styles.notificationDivider]}>
+              <View style={styles.notificationInfo}>
+                <Feather name="calendar" size={18} color={theme.primary} />
+                <ThemedText style={styles.notificationLabel}>Events</ThemedText>
+              </View>
+              <Switch
+                value={notifications.events}
+                onValueChange={(v) => handleNotificationToggle("events", v)}
+                trackColor={{ false: theme.border, true: `${theme.primary}80` }}
+                thumbColor={notifications.events ? theme.primary : "#f4f3f4"}
+              />
+            </View>
+            
+            <View style={[styles.notificationRow, styles.notificationDivider]}>
+              <View style={styles.notificationInfo}>
+                <Feather name="award" size={18} color={theme.primary} />
+                <ThemedText style={styles.notificationLabel}>Competitions</ThemedText>
+              </View>
+              <Switch
+                value={notifications.competitions}
+                onValueChange={(v) => handleNotificationToggle("competitions", v)}
+                trackColor={{ false: theme.border, true: `${theme.primary}80` }}
+                thumbColor={notifications.competitions ? theme.primary : "#f4f3f4"}
+              />
+            </View>
+            
+            <View style={[styles.notificationRow, styles.notificationDivider]}>
+              <View style={styles.notificationInfo}>
+                <Feather name="message-circle" size={18} color={theme.primary} />
+                <ThemedText style={styles.notificationLabel}>Chat Messages</ThemedText>
+              </View>
+              <Switch
+                value={notifications.chat}
+                onValueChange={(v) => handleNotificationToggle("chat", v)}
+                trackColor={{ false: theme.border, true: `${theme.primary}80` }}
+                thumbColor={notifications.chat ? theme.primary : "#f4f3f4"}
+              />
+            </View>
+            
+            <View style={[styles.notificationRow, styles.notificationDivider]}>
+              <View style={styles.notificationInfo}>
+                <Feather name="smartphone" size={18} color={theme.primary} />
+                <ThemedText style={styles.notificationLabel}>Push Notifications</ThemedText>
+              </View>
+              <Switch
+                value={notifications.pushEnabled}
+                onValueChange={(v) => handleNotificationToggle("pushEnabled", v)}
+                trackColor={{ false: theme.border, true: `${theme.primary}80` }}
+                thumbColor={notifications.pushEnabled ? theme.primary : "#f4f3f4"}
+              />
+            </View>
+            
+            <View style={[styles.notificationRow, styles.notificationDivider]}>
+              <View style={styles.notificationInfo}>
+                <Feather name="mail" size={18} color={theme.primary} />
+                <ThemedText style={styles.notificationLabel}>Email Notifications</ThemedText>
+              </View>
+              <Switch
+                value={notifications.emailEnabled}
+                onValueChange={(v) => handleNotificationToggle("emailEnabled", v)}
+                trackColor={{ false: theme.border, true: `${theme.primary}80` }}
+                thumbColor={notifications.emailEnabled ? theme.primary : "#f4f3f4"}
+              />
+            </View>
+          </Card>
+          {updateNotificationsMutation.isPending ? (
+            <View style={styles.savingIndicator}>
+              <ActivityIndicator size="small" color={theme.primary} />
+              <ThemedText secondary style={styles.savingText}>Saving...</ThemedText>
+            </View>
+          ) : null}
+        </View>
 
         <Pressable
           onPress={handleLogout}
@@ -218,6 +347,41 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: "500",
+  },
+  notificationCard: {
+    padding: Spacing.md,
+  },
+  notificationRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: Spacing.sm,
+  },
+  notificationDivider: {
+    borderTopWidth: 1,
+    borderTopColor: "rgba(0,0,0,0.05)",
+    marginTop: Spacing.sm,
+    paddingTop: Spacing.md,
+  },
+  notificationInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+    flex: 1,
+  },
+  notificationLabel: {
+    fontSize: 15,
+    fontWeight: "500",
+  },
+  savingIndicator: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: Spacing.sm,
+    marginTop: Spacing.sm,
+  },
+  savingText: {
+    fontSize: 13,
   },
   logoutButton: {
     flexDirection: "row",

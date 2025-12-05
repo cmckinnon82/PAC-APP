@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   StyleSheet,
-  ScrollView,
   TextInput,
   Pressable,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -14,30 +14,26 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
-import { useTeamAuthStore } from "@/stores/teamAuthStore";
+import { useTeamEventScores, useSubmitScore, useTeamAthletes } from "@/hooks/useTeamApi";
+import type { TeamAthlete } from "@/types/teamApi";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
+import { ScreenKeyboardAwareScrollView } from "@/components/ScreenKeyboardAwareScrollView";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { TeamStackParamList } from "@/navigation/TeamNavigator";
 
 type RouteParams = RouteProp<TeamStackParamList, "TeamMeetScores">;
 
-interface AthleteScore {
+interface AthleteScoreEntry {
   athleteId: number;
   athleteName: string;
   levelName: string;
-  vault?: string;
-  bars?: string;
-  beam?: string;
-  floor?: string;
-  allAround?: string;
-  placement?: string;
+  vault: string;
+  bars: string;
+  beam: string;
+  floor: string;
+  placement: string;
 }
-
-const MOCK_ATHLETES: AthleteScore[] = [
-  { athleteId: 1, athleteName: "Lilliana LaBarre", levelName: "Level 8" },
-  { athleteId: 2, athleteName: "Gia McKinnon", levelName: "Level 8" },
-];
 
 export default function TeamMeetScoresScreen() {
   const { theme, isDark } = useTheme();
@@ -45,14 +41,38 @@ export default function TeamMeetScoresScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<TeamStackParamList>>();
   const route = useRoute<RouteParams>();
 
-  const [scores, setScores] = useState<Record<number, AthleteScore>>(
-    MOCK_ATHLETES.reduce((acc, athlete) => {
-      acc[athlete.athleteId] = { ...athlete };
-      return acc;
-    }, {} as Record<number, AthleteScore>)
-  );
+  const { eventId } = route.params;
+  
+  const { data: scoresData, isLoading: scoresLoading } = useTeamEventScores(eventId);
+  const { data: athletes, isLoading: athletesLoading } = useTeamAthletes();
+  const submitScore = useSubmitScore(eventId);
 
-  const updateScore = (athleteId: number, field: keyof AthleteScore, value: string) => {
+  const [scores, setScores] = useState<Record<number, AthleteScoreEntry>>({});
+  const [savingAthleteId, setSavingAthleteId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (athletes && scoresData) {
+      const newScores: Record<number, AthleteScoreEntry> = {};
+      athletes.forEach((athlete: TeamAthlete) => {
+        const existingScore = scoresData.scores.find(
+          (s) => s.athleteId === athlete.id
+        );
+        newScores[athlete.id] = {
+          athleteId: athlete.id,
+          athleteName: `${athlete.firstName} ${athlete.lastName}`,
+          levelName: athlete.levelName || "",
+          vault: existingScore?.vault?.toString() || "",
+          bars: existingScore?.bars?.toString() || "",
+          beam: existingScore?.beam?.toString() || "",
+          floor: existingScore?.floor?.toString() || "",
+          placement: existingScore?.placement?.toString() || "",
+        };
+      });
+      setScores(newScores);
+    }
+  }, [athletes, scoresData]);
+
+  const updateScore = (athleteId: number, field: keyof AthleteScoreEntry, value: string) => {
     setScores(prev => ({
       ...prev,
       [athleteId]: {
@@ -62,7 +82,7 @@ export default function TeamMeetScoresScreen() {
     }));
   };
 
-  const calculateAllAround = (athlete: AthleteScore) => {
+  const calculateAllAround = (athlete: AthleteScoreEntry) => {
     const vault = parseFloat(athlete.vault || "0") || 0;
     const bars = parseFloat(athlete.bars || "0") || 0;
     const beam = parseFloat(athlete.beam || "0") || 0;
@@ -74,10 +94,53 @@ export default function TeamMeetScoresScreen() {
     return "";
   };
 
-  const handleSave = () => {
-    Alert.alert("Scores Saved", "Your scores have been submitted successfully.");
-    navigation.goBack();
+  const handleSaveAthlete = async (athlete: AthleteScoreEntry) => {
+    setSavingAthleteId(athlete.athleteId);
+    try {
+      await submitScore.mutateAsync({
+        athleteId: athlete.athleteId,
+        vault: athlete.vault ? parseFloat(athlete.vault) : undefined,
+        bars: athlete.bars ? parseFloat(athlete.bars) : undefined,
+        beam: athlete.beam ? parseFloat(athlete.beam) : undefined,
+        floor: athlete.floor ? parseFloat(athlete.floor) : undefined,
+        placement: athlete.placement ? parseInt(athlete.placement, 10) : undefined,
+      });
+      Alert.alert("Success", `Scores saved for ${athlete.athleteName}`);
+    } catch (error) {
+      Alert.alert("Error", "Failed to save scores. Please try again.");
+    } finally {
+      setSavingAthleteId(null);
+    }
   };
+
+  const handleSaveAll = async () => {
+    const athleteList = Object.values(scores);
+    for (const athlete of athleteList) {
+      await handleSaveAthlete(athlete);
+    }
+  };
+
+  const isLoading = scoresLoading || athletesLoading;
+
+  if (isLoading) {
+    return (
+      <View style={[styles.container, { backgroundColor: theme.primary }]}>
+        <View style={[styles.header, { paddingTop: paddingTop + Spacing.sm }]}>
+          <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
+            <Feather name="arrow-left" size={24} color="#FFFFFF" />
+            <ThemedText style={styles.backText} lightColor="#FFFFFF" darkColor="#FFFFFF">
+              Back
+            </ThemedText>
+          </Pressable>
+        </View>
+        <View style={[styles.content, styles.loadingContent, { backgroundColor: theme.backgroundRoot }]}>
+          <ActivityIndicator size="large" color={theme.primary} />
+        </View>
+      </View>
+    );
+  }
+
+  const athleteList = Object.values(scores);
 
   return (
     <View style={[styles.container, { backgroundColor: theme.primary }]}>
@@ -90,16 +153,27 @@ export default function TeamMeetScoresScreen() {
         </Pressable>
       </View>
 
-      <ScrollView
-        style={[styles.content, { backgroundColor: theme.backgroundRoot }]}
+      <ScreenKeyboardAwareScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom }]}
+        style={[styles.content, { backgroundColor: theme.backgroundRoot }]}
       >
-        <ThemedText type="h2" style={styles.title}>Enter Meet Scores</ThemedText>
+        <ThemedText type="h2" style={styles.title}>
+          {scoresData?.event?.title || "Enter Meet Scores"}
+        </ThemedText>
         <ThemedText secondary style={styles.subtitle}>
           Enter scores for each apparatus (max 10.000)
         </ThemedText>
 
-        {Object.values(scores).map((athlete) => (
+        {athleteList.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Feather name="users" size={48} color={theme.textSecondary} />
+            <ThemedText secondary style={styles.emptyText}>
+              No athletes found to enter scores for.
+            </ThemedText>
+          </View>
+        ) : null}
+
+        {athleteList.map((athlete) => (
           <Card key={athlete.athleteId} style={styles.athleteCard}>
             <View style={styles.athleteHeader}>
               <View style={[styles.athleteAvatar, { backgroundColor: theme.primary }]}>
@@ -107,10 +181,21 @@ export default function TeamMeetScoresScreen() {
                   {athlete.athleteName.charAt(0)}
                 </ThemedText>
               </View>
-              <View>
+              <View style={styles.athleteHeaderInfo}>
                 <ThemedText style={styles.athleteName}>{athlete.athleteName}</ThemedText>
                 <ThemedText secondary style={styles.levelText}>{athlete.levelName}</ThemedText>
               </View>
+              <Pressable
+                onPress={() => handleSaveAthlete(athlete)}
+                disabled={savingAthleteId === athlete.athleteId}
+                style={[styles.saveAthleteButton, { backgroundColor: `${theme.primary}15` }]}
+              >
+                {savingAthleteId === athlete.athleteId ? (
+                  <ActivityIndicator size="small" color={theme.primary} />
+                ) : (
+                  <Feather name="save" size={18} color={theme.primary} />
+                )}
+              </Pressable>
             </View>
 
             <View style={styles.scoresGrid}>
@@ -189,14 +274,21 @@ export default function TeamMeetScoresScreen() {
           </Card>
         ))}
 
-        <Pressable
-          onPress={handleSave}
-          style={[styles.saveButton, { backgroundColor: theme.primary }]}
-        >
-          <Feather name="check" size={20} color="#FFFFFF" />
-          <ThemedText style={styles.saveButtonText}>Save Scores</ThemedText>
-        </Pressable>
-      </ScrollView>
+        {athleteList.length > 0 ? (
+          <Pressable
+            onPress={handleSaveAll}
+            style={[styles.saveButton, { backgroundColor: theme.primary }]}
+            disabled={savingAthleteId !== null}
+          >
+            {savingAthleteId !== null ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Feather name="check" size={20} color="#FFFFFF" />
+            )}
+            <ThemedText style={styles.saveButtonText}>Save All Scores</ThemedText>
+          </Pressable>
+        ) : null}
+      </ScreenKeyboardAwareScrollView>
     </View>
   );
 }
@@ -222,8 +314,22 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: BorderRadius.xl,
     borderTopRightRadius: BorderRadius.xl,
   },
+  loadingContent: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
   scrollContent: {
     padding: Spacing.lg,
+  },
+  emptyState: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing["2xl"] * 2,
+  },
+  emptyText: {
+    fontSize: 14,
+    textAlign: "center",
+    marginTop: Spacing.md,
   },
   title: {
     marginBottom: Spacing.xs,
@@ -256,12 +362,22 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "600",
   },
+  athleteHeaderInfo: {
+    flex: 1,
+  },
   athleteName: {
     fontSize: 16,
     fontWeight: "600",
   },
   levelText: {
     fontSize: 13,
+  },
+  saveAthleteButton: {
+    width: 40,
+    height: 40,
+    borderRadius: BorderRadius.full,
+    alignItems: "center",
+    justifyContent: "center",
   },
   scoresGrid: {
     gap: Spacing.md,

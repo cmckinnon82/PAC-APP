@@ -85,7 +85,7 @@ export default function TeamAnnouncementDetailScreen({ navigation, route }: Prop
             </View>
           ) : announcement.isPinned ? (
             <View style={[styles.pinnedBadge, { backgroundColor: `${theme.primary}15` }]}>
-              <Feather name="pin" size={14} color={theme.primary} />
+              <Feather name="bookmark" size={14} color={theme.primary} />
               <ThemedText style={[styles.badgeText, { color: theme.primary }]}>
                 Pinned
               </ThemedText>
@@ -93,7 +93,7 @@ export default function TeamAnnouncementDetailScreen({ navigation, route }: Prop
           ) : null}
         </View>
 
-        <ThemedText type="title" style={styles.title}>
+        <ThemedText type="h2" style={styles.title}>
           {announcement.title}
         </ThemedText>
 
@@ -132,7 +132,7 @@ export default function TeamAnnouncementDetailScreen({ navigation, route }: Prop
 
         {attachments && attachments.length > 0 ? (
           <View style={styles.attachmentsSection}>
-            <ThemedText type="subtitle" style={styles.sectionTitle}>
+            <ThemedText type="h4" style={styles.sectionTitle}>
               Attachments
             </ThemedText>
             {attachments.map((attachment) => (
@@ -153,7 +153,7 @@ export default function TeamAnnouncementDetailScreen({ navigation, route }: Prop
         ) : null}
 
         <View style={styles.commentsSection}>
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
+          <ThemedText type="h4" style={styles.sectionTitle}>
             Comments ({comments?.length || 0})
           </ThemedText>
 

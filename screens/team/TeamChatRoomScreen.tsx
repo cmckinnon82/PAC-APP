@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   StyleSheet,
@@ -7,6 +7,8 @@ import {
   Pressable,
   KeyboardAvoidingView,
   Platform,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -15,60 +17,15 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/hooks/useTheme";
+import { useTeamChatRoom, useTeamChatMessages, useSendChatMessage, useMarkRoomAsRead } from "@/hooks/useTeamApi";
+import { useTeamAuthStore } from "@/stores/teamAuthStore";
+import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { ThemedText } from "@/components/ThemedText";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { TeamStackParamList } from "@/navigation/TeamNavigator";
 import type { TeamChatMessage } from "@/types/teamApi";
 
 type RouteParams = RouteProp<TeamStackParamList, "TeamChatRoom">;
-
-const MOCK_MESSAGES: TeamChatMessage[] = [
-  {
-    id: 1,
-    chatRoomId: 1,
-    senderId: 1,
-    senderName: "Me",
-    content: "hi",
-    messageType: "text",
-    isDeleted: false,
-    createdAt: "2025-12-04T16:57:00Z",
-    attachments: [],
-    reactions: [
-      { emoji: "thumbs-up", count: 1, userReacted: false },
-      { emoji: "heart", count: 1, userReacted: false },
-      { emoji: "star-struck", count: 1, userReacted: false },
-      { emoji: "hushed", count: 1, userReacted: false },
-    ],
-  },
-  {
-    id: 2,
-    chatRoomId: 1,
-    senderId: 1,
-    senderName: "Me",
-    content: "well that was underwhelming",
-    messageType: "text",
-    isDeleted: false,
-    createdAt: "2025-12-04T17:15:00Z",
-    attachments: [],
-    reactions: [
-      { emoji: "star-struck", count: 1, userReacted: true },
-    ],
-  },
-  {
-    id: 3,
-    chatRoomId: 1,
-    senderId: 1,
-    senderName: "Me",
-    content: "Wow!",
-    messageType: "text",
-    isDeleted: false,
-    createdAt: "2025-12-04T23:39:00Z",
-    attachments: [],
-    reactions: [
-      { emoji: "fire", count: 1, userReacted: false },
-    ],
-  },
-];
 
 const EMOJI_MAP: Record<string, string> = {
   "thumbs-up": "thumbs-up",
@@ -83,10 +40,19 @@ export default function TeamChatRoomScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<TeamStackParamList>>();
   const route = useRoute<RouteParams>();
   const insets = useSafeAreaInsets();
+  const { member } = useTeamAuthStore();
+  const { isOnline } = useNetworkStatus();
 
+  const { roomId } = route.params;
   const [message, setMessage] = useState("");
-  const messages = MOCK_MESSAGES;
-  const roomName = "Main Chat";
+
+  const { data: room, isLoading: roomLoading } = useTeamChatRoom(roomId);
+  const { data: messagesData, isLoading: messagesLoading, refetch } = useTeamChatMessages(roomId, { limit: 50 });
+  const sendMessageMutation = useSendChatMessage(roomId);
+  const markAsReadMutation = useMarkRoomAsRead(roomId);
+
+  const messages = messagesData?.messages || [];
+  const roomName = room?.name || "Chat";
 
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
@@ -107,14 +73,34 @@ export default function TeamChatRoomScreen() {
     return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
 
-  const handleSend = () => {
-    if (message.trim()) {
-      setMessage("");
+  useEffect(() => {
+    if (room?.unreadCount && room.unreadCount > 0) {
+      markAsReadMutation.mutate();
     }
+  }, [room?.unreadCount]);
+
+  const handleSend = () => {
+    const trimmedMessage = message.trim();
+    if (!trimmedMessage) return;
+
+    if (!isOnline) {
+      Alert.alert("Offline", "You need to be online to send messages.");
+      return;
+    }
+
+    sendMessageMutation.mutate(trimmedMessage, {
+      onSuccess: () => {
+        setMessage("");
+        refetch();
+      },
+      onError: (error) => {
+        Alert.alert("Send Failed", error instanceof Error ? error.message : "Please try again.");
+      },
+    });
   };
 
   const renderMessage = ({ item, index }: { item: TeamChatMessage; index: number }) => {
-    const isMe = item.senderName === "Me";
+    const isMe = member?.id ? item.senderId === member.id : false;
     const showDateHeader = index === messages.length - 1 ||
       formatDate(item.createdAt) !== formatDate(messages[index + 1]?.createdAt);
 
@@ -129,8 +115,8 @@ export default function TeamChatRoomScreen() {
         ) : null}
         
         <View style={[styles.messageContainer, isMe && styles.messageContainerMe]}>
-          {isMe ? (
-            <ThemedText secondary style={styles.senderName}>Me</ThemedText>
+          {!isMe ? (
+            <ThemedText secondary style={styles.senderName}>{item.senderName}</ThemedText>
           ) : null}
           
           <View style={[
@@ -190,22 +176,43 @@ export default function TeamChatRoomScreen() {
         </View>
         <View style={styles.roomInfo}>
           <ThemedText style={styles.roomName}>{roomName}</ThemedText>
-          <ThemedText secondary style={styles.roomStatus}>Connecting...</ThemedText>
+          <ThemedText secondary style={styles.roomStatus}>
+            {room?.description || (isOnline ? "Online" : "Offline")}
+          </ThemedText>
         </View>
       </View>
 
-      <FlatList
-        data={messages}
-        renderItem={renderMessage}
-        keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.messagesList}
-        inverted
-        ListHeaderComponent={
-          <Pressable style={[styles.loadMoreButton, { backgroundColor: theme.primary }]}>
-            <ThemedText style={styles.loadMoreText}>Load older messages</ThemedText>
-          </Pressable>
-        }
-      />
+      {messagesLoading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={theme.primary} />
+        </View>
+      ) : (
+        <FlatList
+          data={messages}
+          renderItem={renderMessage}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={styles.messagesList}
+          inverted
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Feather name="message-circle" size={48} color={theme.textSecondary} />
+              <ThemedText secondary style={styles.emptyText}>
+                No messages yet. Start the conversation!
+              </ThemedText>
+            </View>
+          }
+          ListFooterComponent={
+            messagesData?.hasMore ? (
+              <Pressable 
+                style={[styles.loadMoreButton, { backgroundColor: theme.primary }]}
+                onPress={() => {}}
+              >
+                <ThemedText style={styles.loadMoreText}>Load older messages</ThemedText>
+              </Pressable>
+            ) : null
+          }
+        />
+      )}
 
       <View style={[
         styles.inputContainer,
@@ -239,6 +246,22 @@ export default function TeamChatRoomScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  loadingContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing["2xl"] * 2,
+  },
+  emptyText: {
+    fontSize: 14,
+    textAlign: "center",
+    marginTop: Spacing.md,
   },
   header: {
     flexDirection: "row",

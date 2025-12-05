@@ -5,6 +5,7 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  ActivityIndicator,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, DrawerActions } from "@react-navigation/native";
@@ -13,32 +14,12 @@ import type { DrawerNavigationProp } from "@react-navigation/drawer";
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { useTeamChatRooms } from "@/hooks/useTeamApi";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { TeamChatRoom } from "@/types/teamApi";
-
-const MOCK_CHAT_ROOMS: TeamChatRoom[] = [
-  {
-    id: 1,
-    name: "Main Chat",
-    roomType: "group",
-    description: "Everything Program Related",
-    isActive: true,
-    unreadCount: 1,
-    isMuted: false,
-  },
-  {
-    id: 2,
-    name: "Tardy Notices",
-    roomType: "group",
-    description: "Report Your Gymnast being late t...",
-    isActive: true,
-    unreadCount: 0,
-    isMuted: false,
-  },
-];
 
 export default function TeamChatListScreen() {
   const { theme, isDark } = useTheme();
@@ -46,9 +27,7 @@ export default function TeamChatListScreen() {
   const navigation = useNavigation<DrawerNavigationProp<any>>();
   const { isOnline } = useNetworkStatus();
 
-  const chatRooms = MOCK_CHAT_ROOMS;
-  const isLoading = false;
-  const isRefetching = false;
+  const { data: chatRooms, isLoading, refetch, isRefetching } = useTeamChatRooms();
 
   const openDrawer = () => {
     const parent = navigation.getParent();
@@ -63,6 +42,23 @@ export default function TeamChatListScreen() {
     navigation.navigate("TeamChatRoom" as any, { roomId });
   };
 
+  const formatLastMessageTime = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    
+    if (days === 0) {
+      return date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    } else if (days === 1) {
+      return "Yesterday";
+    } else if (days < 7) {
+      return date.toLocaleDateString("en-US", { weekday: "short" });
+    } else {
+      return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    }
+  };
+
   const renderChatRoom = ({ item }: { item: TeamChatRoom }) => (
     <Pressable
       onPress={() => navigateToChatRoom(item.id)}
@@ -71,24 +67,38 @@ export default function TeamChatListScreen() {
       <Card style={styles.chatCard}>
         <View style={styles.chatRow}>
           <View style={[styles.chatIcon, { backgroundColor: `${theme.primary}15` }]}>
-            <Feather name="users" size={24} color={theme.primary} />
+            <Feather 
+              name={item.roomType === "dm" ? "user" : "users"} 
+              size={24} 
+              color={theme.primary} 
+            />
           </View>
           <View style={styles.chatInfo}>
             <View style={styles.chatHeader}>
-              <ThemedText style={styles.chatName}>{item.name}</ThemedText>
+              <ThemedText style={[styles.chatName, item.unreadCount > 0 && styles.chatNameUnread]}>
+                {item.name || "Direct Message"}
+              </ThemedText>
+              {item.lastMessage?.createdAt ? (
+                <ThemedText secondary style={styles.chatTime}>
+                  {formatLastMessageTime(item.lastMessage.createdAt)}
+                </ThemedText>
+              ) : null}
+            </View>
+            <View style={styles.chatPreviewRow}>
+              <ThemedText 
+                secondary 
+                style={[styles.chatDescription, item.unreadCount > 0 && styles.chatDescriptionUnread]} 
+                numberOfLines={1}
+              >
+                {item.lastMessage?.content || item.description || "No messages yet"}
+              </ThemedText>
               {item.unreadCount > 0 ? (
                 <View style={[styles.unreadBadge, { backgroundColor: theme.primary }]}>
                   <ThemedText style={styles.unreadText}>{item.unreadCount}</ThemedText>
                 </View>
               ) : null}
             </View>
-            {item.description ? (
-              <ThemedText secondary style={styles.chatDescription} numberOfLines={1}>
-                {item.description}
-              </ThemedText>
-            ) : null}
           </View>
-          <Feather name="chevron-right" size={20} color={theme.textSecondary} />
         </View>
       </Card>
     </Pressable>
@@ -142,7 +152,7 @@ export default function TeamChatListScreen() {
         refreshControl={
           <RefreshControl
             refreshing={isRefetching && isOnline}
-            onRefresh={() => {}}
+            onRefresh={() => isOnline && refetch()}
             tintColor={theme.primary}
           />
         }
@@ -217,10 +227,27 @@ const styles = StyleSheet.create({
   chatHeader: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
   },
   chatName: {
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: "500",
+    flex: 1,
+  },
+  chatNameUnread: {
+    fontWeight: "700",
+  },
+  chatTime: {
+    fontSize: 12,
+    marginLeft: Spacing.sm,
+  },
+  chatPreviewRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 2,
+  },
+  chatDescriptionUnread: {
+    fontWeight: "500",
   },
   unreadBadge: {
     marginLeft: Spacing.sm,
@@ -237,7 +264,7 @@ const styles = StyleSheet.create({
   },
   chatDescription: {
     fontSize: 14,
-    marginTop: 2,
+    flex: 1,
   },
   separator: {
     height: Spacing.sm,

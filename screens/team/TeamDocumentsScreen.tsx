@@ -5,58 +5,25 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  ActivityIndicator,
+  Linking,
+  Platform,
+  Alert,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import * as WebBrowser from "expo-web-browser";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
+import { useTeamDocuments } from "@/hooks/useTeamApi";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { TeamDocument } from "@/types/teamApi";
-
-const MOCK_DOCUMENTS: TeamDocument[] = [
-  {
-    id: 1,
-    title: "Team Handbook 2024-2025",
-    description: "Complete guide to team policies and procedures",
-    fileUrl: "https://example.com/handbook.pdf",
-    fileType: "pdf",
-    fileSize: 2500000,
-    category: "Policies",
-    isPublished: true,
-    createdAt: "2024-08-01",
-    groups: [],
-  },
-  {
-    id: 2,
-    title: "Competition Schedule",
-    description: "Full season competition calendar",
-    fileUrl: "https://example.com/schedule.pdf",
-    fileType: "pdf",
-    fileSize: 150000,
-    category: "Schedule",
-    isPublished: true,
-    createdAt: "2024-09-15",
-    groups: [],
-  },
-  {
-    id: 3,
-    title: "Travel Information",
-    description: "Hotel and travel details for away meets",
-    fileUrl: "https://example.com/travel.pdf",
-    fileType: "pdf",
-    fileSize: 500000,
-    category: "Travel",
-    isPublished: true,
-    createdAt: "2024-10-01",
-    groups: [],
-  },
-];
 
 export default function TeamDocumentsScreen() {
   const { theme, isDark } = useTheme();
@@ -64,9 +31,7 @@ export default function TeamDocumentsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
   const { isOnline } = useNetworkStatus();
 
-  const documents = MOCK_DOCUMENTS;
-  const isLoading = false;
-  const isRefetching = false;
+  const { data: documents, isLoading, refetch, isRefetching } = useTeamDocuments();
 
   const goBack = () => {
     navigation.goBack();
@@ -97,8 +62,33 @@ export default function TeamDocumentsScreen() {
     }
   };
 
+  const handleOpenDocument = async (doc: TeamDocument) => {
+    if (!doc.fileUrl) {
+      Alert.alert("Error", "Document URL is not available");
+      return;
+    }
+    
+    try {
+      if (Platform.OS === "web") {
+        await WebBrowser.openBrowserAsync(doc.fileUrl);
+      } else {
+        const canOpen = await Linking.canOpenURL(doc.fileUrl);
+        if (canOpen) {
+          await Linking.openURL(doc.fileUrl);
+        } else {
+          await WebBrowser.openBrowserAsync(doc.fileUrl);
+        }
+      }
+    } catch (error) {
+      Alert.alert("Error", "Unable to open document");
+    }
+  };
+
   const renderDocument = ({ item }: { item: TeamDocument }) => (
-    <Pressable style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
+    <Pressable 
+      style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+      onPress={() => handleOpenDocument(item)}
+    >
       <Card style={styles.documentCard}>
         <View style={styles.documentRow}>
           <View style={[styles.fileIcon, { backgroundColor: `${theme.primary}15` }]}>
@@ -153,6 +143,12 @@ export default function TeamDocumentsScreen() {
     </View>
   );
 
+  const renderLoading = () => (
+    <View style={styles.loadingState}>
+      <ActivityIndicator size="large" color={theme.primary} />
+    </View>
+  );
+
   return (
     <View style={[styles.container, { backgroundColor: theme.primary }]}>
       <View style={[styles.header, { paddingTop: paddingTop + Spacing.sm }]}>
@@ -182,12 +178,12 @@ export default function TeamDocumentsScreen() {
         refreshControl={
           <RefreshControl
             refreshing={isRefetching && isOnline}
-            onRefresh={() => {}}
+            onRefresh={isOnline ? refetch : undefined}
             tintColor={theme.primary}
           />
         }
         ListHeaderComponent={renderHeader}
-        ListEmptyComponent={!isLoading ? renderEmpty : null}
+        ListEmptyComponent={isLoading ? renderLoading : renderEmpty}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
       />
     </View>
@@ -276,6 +272,12 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: Spacing.sm,
+  },
+  loadingState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing["2xl"] * 2,
   },
   emptyState: {
     flex: 1,

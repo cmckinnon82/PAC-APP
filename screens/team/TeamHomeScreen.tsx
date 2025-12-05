@@ -1,10 +1,12 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   StyleSheet,
   ScrollView,
   RefreshControl,
   Pressable,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, DrawerActions } from "@react-navigation/native";
@@ -14,13 +16,15 @@ import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
 import { useTeamAuthStore } from "@/stores/teamAuthStore";
 import { useTeamEvents, useTeamAnnouncements } from "@/hooks/useTeamApi";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { teamApiClient } from "@/services/teamApi";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { formatDate, getDayOfMonth, getMonthAbbrev, parseLocalDate, getTodayMidnight } from "@/utils/date";
-import type { TeamEvent, TeamAthlete, AthleteRsvp } from "@/types/teamApi";
+import type { TeamEvent, TeamAthlete, AthleteRsvp, RsvpStatus } from "@/types/teamApi";
 
 export default function TeamHomeScreen() {
   const { theme, isDark } = useTheme();
@@ -28,9 +32,43 @@ export default function TeamHomeScreen() {
   const navigation = useNavigation<DrawerNavigationProp<any>>();
   const { member, athletes } = useTeamAuthStore();
   const { isOnline } = useNetworkStatus();
+  const queryClient = useQueryClient();
+
+  const [pendingRsvps, setPendingRsvps] = useState<Record<string, boolean>>({});
 
   const { data: events, isLoading: eventsLoading, refetch: refetchEvents, isRefetching: eventsRefetching } = useTeamEvents({ upcoming: true });
   const { data: announcements, refetch: refetchAnnouncements, isRefetching: announcementsRefetching } = useTeamAnnouncements();
+
+  const rsvpMutation = useMutation({
+    mutationFn: ({ eventId, athleteId, status }: { eventId: number; athleteId: number; status: RsvpStatus }) =>
+      teamApiClient.rsvpToEvent(eventId, { athleteId, status }),
+    onMutate: ({ eventId, athleteId }) => {
+      setPendingRsvps(prev => ({ ...prev, [`${eventId}-${athleteId}`]: true }));
+    },
+    onSettled: (_, __, { eventId, athleteId }) => {
+      setPendingRsvps(prev => ({ ...prev, [`${eventId}-${athleteId}`]: false }));
+    },
+    onSuccess: (_, { eventId }) => {
+      queryClient.invalidateQueries({ queryKey: ["teamEvent", eventId] });
+      queryClient.invalidateQueries({ queryKey: ["teamEvents"] });
+      queryClient.invalidateQueries({ queryKey: ["teamUpcomingEvents"] });
+    },
+    onError: (error) => {
+      Alert.alert("RSVP Failed", error instanceof Error ? error.message : "Please try again.");
+    },
+  });
+
+  const handleRsvp = (eventId: number, athleteId: number, status: RsvpStatus) => {
+    if (!isOnline) {
+      Alert.alert("Offline", "You need to be online to submit your RSVP.");
+      return;
+    }
+    rsvpMutation.mutate({ eventId, athleteId, status });
+  };
+
+  const isRsvpPending = (eventId: number, athleteId: number) => {
+    return pendingRsvps[`${eventId}-${athleteId}`] || false;
+  };
 
   const isRefetching = eventsRefetching || announcementsRefetching;
 
@@ -197,6 +235,7 @@ export default function TeamHomeScreen() {
 
                 {athletes.map((athlete) => {
                   const rsvp = event.athleteRsvps?.find(r => r.athleteId === athlete.id);
+                  const isPending = isRsvpPending(event.id, athlete.id);
                   return (
                     <View key={athlete.id} style={styles.athleteRsvpRow}>
                       <View style={styles.athleteInfo}>
@@ -212,32 +251,40 @@ export default function TeamHomeScreen() {
                           </View>
                         ) : null}
                       </View>
-                      <View style={styles.rsvpButtons}>
-                        <Pressable
-                          style={[
-                            styles.rsvpButton,
-                            rsvp?.status === "yes" && styles.rsvpButtonYesActive,
-                            rsvp?.status !== "yes" && styles.rsvpButtonInactive,
-                          ]}
-                        >
-                          <Feather name="check" size={14} color={rsvp?.status === "yes" ? "#FFFFFF" : theme.textSecondary} />
-                          <ThemedText style={[styles.rsvpButtonText, rsvp?.status === "yes" && styles.rsvpButtonTextActive]}>
-                            Yes
-                          </ThemedText>
-                        </Pressable>
-                        <Pressable
-                          style={[
-                            styles.rsvpButton,
-                            rsvp?.status === "no" && styles.rsvpButtonNoActive,
-                            rsvp?.status !== "no" && styles.rsvpButtonInactive,
-                          ]}
-                        >
-                          <Feather name="x" size={14} color={rsvp?.status === "no" ? "#FFFFFF" : theme.textSecondary} />
-                          <ThemedText style={[styles.rsvpButtonText, rsvp?.status === "no" && styles.rsvpButtonTextActive]}>
-                            No
-                          </ThemedText>
-                        </Pressable>
-                      </View>
+                      {isPending ? (
+                        <ActivityIndicator size="small" color={theme.primary} />
+                      ) : (
+                        <View style={styles.rsvpButtons}>
+                          <Pressable
+                            onPress={() => handleRsvp(event.id, athlete.id, "yes")}
+                            disabled={rsvp?.status === "yes"}
+                            style={[
+                              styles.rsvpButton,
+                              rsvp?.status === "yes" && styles.rsvpButtonYesActive,
+                              rsvp?.status !== "yes" && styles.rsvpButtonInactive,
+                            ]}
+                          >
+                            <Feather name="check" size={14} color={rsvp?.status === "yes" ? "#FFFFFF" : theme.textSecondary} />
+                            <ThemedText style={[styles.rsvpButtonText, rsvp?.status === "yes" && styles.rsvpButtonTextActive]}>
+                              Yes
+                            </ThemedText>
+                          </Pressable>
+                          <Pressable
+                            onPress={() => handleRsvp(event.id, athlete.id, "no")}
+                            disabled={rsvp?.status === "no"}
+                            style={[
+                              styles.rsvpButton,
+                              rsvp?.status === "no" && styles.rsvpButtonNoActive,
+                              rsvp?.status !== "no" && styles.rsvpButtonInactive,
+                            ]}
+                          >
+                            <Feather name="x" size={14} color={rsvp?.status === "no" ? "#FFFFFF" : theme.textSecondary} />
+                            <ThemedText style={[styles.rsvpButtonText, rsvp?.status === "no" && styles.rsvpButtonTextActive]}>
+                              No
+                            </ThemedText>
+                          </Pressable>
+                        </View>
+                      )}
                     </View>
                   );
                 })}

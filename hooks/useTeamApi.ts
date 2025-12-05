@@ -187,3 +187,72 @@ export function useTeamEventScores(eventId: number) {
     staleTime: STALE_TIME,
   });
 }
+
+export function useSubmitScore(eventId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: import("@/types/teamApi").SubmitScoreRequest) =>
+      teamApiClient.submitScore(eventId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teamEventScores", eventId] });
+    },
+  });
+}
+
+export function useTeamChatRooms() {
+  const isAuthenticated = useTeamAuthStore((state) => state.isAuthenticated);
+
+  return useQuery({
+    queryKey: ["teamChatRooms"],
+    queryFn: () => teamApiClient.getChatRooms(),
+    enabled: isAuthenticated,
+    staleTime: STALE_TIME,
+  });
+}
+
+export function useTeamChatRoom(roomId: number) {
+  const isAuthenticated = useTeamAuthStore((state) => state.isAuthenticated);
+
+  return useQuery({
+    queryKey: ["teamChatRoom", roomId],
+    queryFn: () => teamApiClient.getChatRoom(roomId),
+    enabled: isAuthenticated && !!roomId,
+    staleTime: STALE_TIME,
+  });
+}
+
+export function useTeamChatMessages(roomId: number, params?: { limit?: number; before?: number }) {
+  const isAuthenticated = useTeamAuthStore((state) => state.isAuthenticated);
+
+  return useQuery({
+    queryKey: ["teamChatMessages", roomId, params?.before],
+    queryFn: () => teamApiClient.getChatMessages(roomId, params),
+    enabled: isAuthenticated && !!roomId,
+    staleTime: 30000,
+  });
+}
+
+export function useSendChatMessage(roomId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (content: string) => teamApiClient.sendChatMessage(roomId, { content }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teamChatMessages", roomId] });
+      queryClient.invalidateQueries({ queryKey: ["teamChatRooms"] });
+    },
+  });
+}
+
+export function useMarkRoomAsRead(roomId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => teamApiClient.markRoomAsRead(roomId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teamChatRooms"] });
+      queryClient.invalidateQueries({ queryKey: ["teamChatRoom", roomId] });
+    },
+  });
+}
