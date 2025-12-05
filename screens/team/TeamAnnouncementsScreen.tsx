@@ -1,0 +1,227 @@
+import React from "react";
+import { View, StyleSheet, Pressable, RefreshControl, FlatList } from "react-native";
+import { Feather } from "@expo/vector-icons";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useQuery } from "@tanstack/react-query";
+
+import { ThemedText } from "@/components/ThemedText";
+import { Card } from "@/components/Card";
+import { useTheme } from "@/hooks/useTheme";
+import { teamApiClient } from "@/services/teamApi";
+import { useScreenInsets } from "@/hooks/useScreenInsets";
+import { Spacing, BorderRadius } from "@/constants/theme";
+import type { TeamStackParamList } from "@/navigation/TeamNavigator";
+import type { TeamAnnouncement } from "@/types/teamApi";
+
+type Props = {
+  navigation: NativeStackNavigationProp<TeamStackParamList, "TeamAnnouncements">;
+};
+
+export default function TeamAnnouncementsScreen({ navigation }: Props) {
+  const { theme, isDark } = useTheme();
+  const { paddingTop, paddingBottom } = useScreenInsets();
+
+  const { data: announcements, isLoading, refetch, isRefetching } = useQuery({
+    queryKey: ["team-announcements"],
+    queryFn: () => teamApiClient.getAnnouncements(),
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const sortedAnnouncements = React.useMemo(() => {
+    if (!announcements) return [];
+    return [...announcements].sort((a, b) => {
+      if (a.isUrgent && !b.isUrgent) return -1;
+      if (!a.isUrgent && b.isUrgent) return 1;
+      if (a.isPinned && !b.isPinned) return -1;
+      if (!a.isPinned && b.isPinned) return 1;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+  }, [announcements]);
+
+  const renderAnnouncement = ({ item }: { item: TeamAnnouncement }) => (
+    <Pressable
+      onPress={() => navigation.navigate("TeamAnnouncementDetail", { announcementId: item.id })}
+      style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+    >
+      <Card style={styles.announcementCard}>
+        <View style={styles.announcementHeader}>
+          {item.isUrgent ? (
+            <View style={[styles.urgentBadge, { backgroundColor: "#FEE2E2" }]}>
+              <Feather name="alert-circle" size={12} color="#DC2626" />
+              <ThemedText style={[styles.badgeText, { color: "#DC2626" }]}>
+                Urgent
+              </ThemedText>
+            </View>
+          ) : item.isPinned ? (
+            <View style={[styles.pinnedBadge, { backgroundColor: `${theme.primary}15` }]}>
+              <Feather name="pin" size={12} color={theme.primary} />
+              <ThemedText style={[styles.badgeText, { color: theme.primary }]}>
+                Pinned
+              </ThemedText>
+            </View>
+          ) : null}
+          <ThemedText secondary style={styles.dateText}>
+            {new Date(item.createdAt).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+            })}
+          </ThemedText>
+        </View>
+
+        <ThemedText style={styles.announcementTitle} numberOfLines={2}>
+          {item.title}
+        </ThemedText>
+
+        <ThemedText secondary style={styles.announcementContent} numberOfLines={3}>
+          {item.content}
+        </ThemedText>
+
+        <View style={styles.announcementFooter}>
+          {item.author ? (
+            <ThemedText secondary style={styles.authorText}>
+              {item.author.firstName} {item.author.lastName}
+            </ThemedText>
+          ) : null}
+          <View style={styles.metaInfo}>
+            {item.commentCount > 0 ? (
+              <View style={styles.metaItem}>
+                <Feather name="message-circle" size={14} color={theme.textSecondary} />
+                <ThemedText secondary style={styles.metaText}>
+                  {item.commentCount}
+                </ThemedText>
+              </View>
+            ) : null}
+            {item.attachmentCount > 0 ? (
+              <View style={styles.metaItem}>
+                <Feather name="paperclip" size={14} color={theme.textSecondary} />
+                <ThemedText secondary style={styles.metaText}>
+                  {item.attachmentCount}
+                </ThemedText>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Card>
+    </Pressable>
+  );
+
+  const renderEmptyState = () => (
+    <View style={styles.emptyState}>
+      <Feather name="bell-off" size={48} color={theme.textSecondary} />
+      <ThemedText style={styles.emptyTitle}>No Announcements</ThemedText>
+      <ThemedText secondary style={styles.emptyText}>
+        Check back later for updates from your team
+      </ThemedText>
+    </View>
+  );
+
+  return (
+    <FlatList
+      data={sortedAnnouncements}
+      renderItem={renderAnnouncement}
+      keyExtractor={(item) => String(item.id)}
+      contentContainerStyle={[
+        styles.listContent,
+        { paddingTop, paddingBottom },
+      ]}
+      style={{ backgroundColor: theme.backgroundRoot }}
+      refreshControl={
+        <RefreshControl
+          refreshing={isRefetching}
+          onRefresh={refetch}
+          tintColor={theme.primary}
+        />
+      }
+      ListEmptyComponent={!isLoading ? renderEmptyState : null}
+      ItemSeparatorComponent={() => <View style={styles.separator} />}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  listContent: {
+    paddingHorizontal: Spacing.xl,
+    flexGrow: 1,
+  },
+  announcementCard: {
+    padding: Spacing.md,
+  },
+  announcementHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: Spacing.sm,
+  },
+  urgentBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 3,
+    borderRadius: BorderRadius.xs,
+    gap: 4,
+  },
+  pinnedBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 3,
+    borderRadius: BorderRadius.xs,
+    gap: 4,
+  },
+  badgeText: {
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  dateText: {
+    fontSize: 12,
+  },
+  announcementTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    marginBottom: Spacing.xs,
+  },
+  announcementContent: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: Spacing.sm,
+  },
+  announcementFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  authorText: {
+    fontSize: 12,
+  },
+  metaInfo: {
+    flexDirection: "row",
+    gap: Spacing.md,
+  },
+  metaItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  metaText: {
+    fontSize: 12,
+  },
+  separator: {
+    height: Spacing.sm,
+  },
+  emptyState: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.xxl * 2,
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    marginTop: Spacing.lg,
+    marginBottom: Spacing.xs,
+  },
+  emptyText: {
+    textAlign: "center",
+    fontSize: 14,
+  },
+});

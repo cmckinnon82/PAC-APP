@@ -90,6 +90,20 @@ export default function MoreScreen({ navigation }: MoreScreenProps) {
     <ScreenScrollView>
       <View style={styles.section}>
         <ThemedText type="h3" style={styles.sectionTitle}>
+          Team
+        </ThemedText>
+        <Card style={styles.menuCard}>
+          <MenuListItem
+            icon="users"
+            label="Team Portal"
+            subtitle="Announcements, events & more for team families"
+            onPress={() => navigation.navigate("TeamPortal")}
+          />
+        </Card>
+      </View>
+
+      <View style={styles.section}>
+        <ThemedText type="h3" style={styles.sectionTitle}>
           My Account
         </ThemedText>
         <Card style={styles.menuCard}>

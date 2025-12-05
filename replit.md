@@ -41,6 +41,15 @@ A cross-platform mobile application for Pioneer Athletic Center built with Expo 
 │   ├── PartyFormScreen.tsx       # Contact info and custom fields
 │   ├── PartyReviewScreen.tsx     # Booking summary and submission
 │   ├── PartyConfirmationScreen.tsx # Confirmation with waiver
+│   ├── team/                     # Team Portal screens
+│   │   ├── TeamLoginScreen.tsx
+│   │   ├── TeamRegisterScreen.tsx
+│   │   ├── TeamDashboardScreen.tsx
+│   │   ├── TeamProfileScreen.tsx
+│   │   ├── TeamAnnouncementsScreen.tsx
+│   │   ├── TeamAnnouncementDetailScreen.tsx
+│   │   ├── TeamEventsScreen.tsx
+│   │   └── TeamEventDetailScreen.tsx
 │   └── ...
 ├── navigation/             # Navigation configuration
 │   ├── MainTabNavigator.tsx
@@ -88,6 +97,16 @@ A cross-platform mobile application for Pioneer Athletic Center built with Expo 
   - Contact information and custom form fields
   - Review summary with deposit calculation
   - Confirmation with waiver link
+
+### Phase 4 Features (Team Portal)
+- **Team Portal**: Secure section for competitive team families (accessed from More tab)
+  - JWT authentication with expo-secure-store for token persistence
+  - Login/Register screens with validation
+  - Dashboard with welcome message, announcements preview, upcoming events
+  - Announcements list/detail with comments and attachments
+  - Events list/detail with RSVP per athlete
+  - Profile with athlete management
+  - Wrapped in ErrorBoundary for isolation from public app
 
 ## Design Guidelines
 
@@ -149,6 +168,28 @@ The mobile app automatically:
 - Syncs preference changes (class reminders, announcements, events, promotions) with the backend
 - Includes device platform (ios/android/web) and device ID
 
+### Team Portal API
+Base URL: `https://www.pioneerathleticcenter.com/api/team-app`
+
+Authentication:
+- Requires X-API-Key header (EXPO_PUBLIC_TEAM_API_KEY env var)
+- JWT Bearer token for authenticated requests (stored in expo-secure-store)
+
+Endpoints:
+- `POST /auth/register` - Register new team member
+- `POST /auth/login` - Login and get JWT token
+- `GET /me` - Get current member profile, groups, and notification preferences
+- `PATCH /me` - Update profile
+- `GET /my-athletes` - Get member's athletes
+- `GET /groups` - List access groups
+- `GET /announcements` - List announcements (supports search, groupId filters)
+- `GET /announcements/:id` - Get announcement detail
+- `GET /announcements/:id/comments` - Get announcement comments
+- `POST /announcements/:id/comments` - Add comment
+- `GET /events` - List events (supports upcoming, past filters)
+- `GET /events/:id` - Get event detail with RSVP status
+- `POST /events/:id/rsvp` - RSVP for athlete
+
 ## State Management
 
 ### App Store (Zustand)
@@ -156,6 +197,14 @@ The mobile app automatically:
 - `notificationSettings`: Push notification preferences
 - `pushToken`: Expo push notification token
 - `dismissedAnnouncements`: Hidden announcements
+
+### Team Auth Store (Zustand + expo-secure-store)
+- `isAuthenticated`: Whether user is logged in to Team Portal
+- `member`: Current team member profile
+- `athletes`: Member's athletes for RSVP selection
+- `groups`: Access groups the member belongs to
+- `notificationPreferences`: Team notification settings
+- JWT token stored securely in expo-secure-store (not AsyncStorage)
 
 ### Query Cache (React Query)
 - 5-minute stale time for fresh data
