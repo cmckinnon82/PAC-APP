@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet } from "react-native";
+import { View, StyleSheet, ActivityIndicator } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
 import { getCommonScreenOptions } from "./screenOptions";
@@ -67,6 +67,16 @@ function ApiKeyMissingScreen() {
 }
 
 const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: Spacing.xl,
+  },
+  loadingText: {
+    marginTop: Spacing.md,
+    fontSize: 15,
+  },
   errorContainer: {
     flex: 1,
     alignItems: "center",
@@ -125,7 +135,12 @@ export default function TeamStackNavigator() {
   }
 
   if (isLoading) {
-    return null;
+    return (
+      <ThemedView style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={theme.primary} />
+        <ThemedText secondary style={styles.loadingText}>Loading Team Hub...</ThemedText>
+      </ThemedView>
+    );
   }
 
   return (
