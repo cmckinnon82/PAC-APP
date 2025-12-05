@@ -3,7 +3,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import MainTabNavigator from "@/navigation/MainTabNavigator";
 import TeamNavigator from "@/navigation/TeamNavigator";
-import { ErrorBoundary as TeamErrorBoundary } from "@/components/team/TeamErrorBoundary";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 export type RootStackParamList = {
   Main: undefined;
@@ -14,9 +14,9 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function TeamNavigatorWithBoundary() {
   return (
-    <TeamErrorBoundary>
+    <ErrorBoundary>
       <TeamNavigator />
-    </TeamErrorBoundary>
+    </ErrorBoundary>
   );
 }
 
