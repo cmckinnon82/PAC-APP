@@ -226,7 +226,9 @@ export function useTeamChatMessages(roomId: number, params?: { limit?: number; b
   const isAuthenticated = useTeamAuthStore((state) => state.isAuthenticated);
 
   return useQuery({
-    queryKey: ["teamChatMessages", roomId, params?.before],
+    queryKey: params?.before 
+      ? ["teamChatMessages", roomId, "before", params.before]
+      : ["teamChatMessages", roomId],
     queryFn: () => teamApiClient.getChatMessages(roomId, params),
     enabled: isAuthenticated && !!roomId,
     staleTime: 30000,
