@@ -434,7 +434,11 @@ export default function TeamChatRoomScreen() {
                   ]}
                   onPress={() => handleAddReaction(emoji)}
                 >
-                  <ThemedText style={styles.reactionPickerEmoji}>{emoji}</ThemedText>
+                  <View style={{ pointerEvents: "none" }}>
+                    <ThemedText style={styles.reactionPickerEmoji} selectable={false}>
+                      {emoji}
+                    </ThemedText>
+                  </View>
                 </Pressable>
               ))}
             </View>
