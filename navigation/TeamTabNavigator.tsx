@@ -63,9 +63,9 @@ export default function TeamTabNavigator() {
         name="TeamCompetitionsTab"
         component={TeamMeetsScreen}
         options={{
-          title: "Competitions",
+          title: "Calendar",
           tabBarIcon: ({ color, size }) => (
-            <Feather name="award" size={size} color={color} />
+            <Feather name="calendar" size={size} color={color} />
           ),
         }}
       />
