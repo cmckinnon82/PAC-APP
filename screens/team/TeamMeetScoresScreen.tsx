@@ -72,7 +72,7 @@ export default function TeamMeetScoresScreen() {
         return JSON.parse(cached);
       }
     } catch (error) {
-      console.log("[Scores] Failed to load cached scores:", error);
+      // Silently fail - local caching is optional
     }
     return null;
   }, [getCacheKey]);
@@ -80,9 +80,8 @@ export default function TeamMeetScoresScreen() {
   const saveCachedScores = useCallback(async (scoresToCache: Record<number, AthleteScoreEntry>) => {
     try {
       await AsyncStorage.setItem(getCacheKey(), JSON.stringify(scoresToCache));
-      console.log("[Scores] Cached scores locally");
     } catch (error) {
-      console.log("[Scores] Failed to cache scores:", error);
+      // Silently fail - local caching is optional
     }
   }, [getCacheKey]);
 
@@ -93,17 +92,11 @@ export default function TeamMeetScoresScreen() {
         const newScores: Record<number, AthleteScoreEntry> = {};
         const existingScores = scoresData?.scores || [];
         
-        console.log("[Scores] Athletes:", athletes.map(a => ({ id: a.id, name: `${a.firstName} ${a.lastName}` })));
-        console.log("[Scores] Server scores:", JSON.stringify(existingScores, null, 2));
-        console.log("[Scores] Local cached scores:", cachedScores);
-        
         athletes.forEach((athlete: TeamAthlete) => {
           const existingScore = existingScores.find(
             (s) => s.athleteId === athlete.id
           );
           const cachedScore = cachedScores?.[athlete.id];
-          
-          console.log(`[Scores] Athlete ${athlete.firstName} ${athlete.lastName} (id: ${athlete.id}): server=${JSON.stringify(existingScore)}, cached=${!!cachedScore}`);
           
           if (existingScore) {
             newScores[athlete.id] = {
@@ -171,16 +164,12 @@ export default function TeamMeetScoresScreen() {
       floor: athlete.floor ? parseFloat(athlete.floor) : undefined,
       placement: athlete.placement ? parseInt(athlete.placement, 10) : undefined,
     };
-    console.log("[Scores] Saving score for athlete:", athlete.athleteName, scoreData);
-    
     await saveCachedScores(scores);
     
     try {
-      const result = await submitScore.mutateAsync(scoreData);
-      console.log("[Scores] Save result:", result);
+      await submitScore.mutateAsync(scoreData);
       Alert.alert("Success", `Scores saved for ${athlete.athleteName}`);
     } catch (error: any) {
-      console.error("[Scores] Save error:", error);
       Alert.alert("Saved Locally", `Scores cached locally for ${athlete.athleteName}. Server sync may have failed.`);
     } finally {
       setSavingAthleteId(null);
