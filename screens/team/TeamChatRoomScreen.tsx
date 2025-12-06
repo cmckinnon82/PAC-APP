@@ -93,15 +93,22 @@ export default function TeamChatRoomScreen() {
 
   useEffect(() => {
     if (messagesData?.messages) {
+      const sortedMessages = [...messagesData.messages].sort((a, b) => 
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+      
       if (beforeId) {
         setAllMessages(prev => {
           const existingIds = new Set(prev.map(m => m.id));
-          const newMessages = messagesData.messages.filter(m => !existingIds.has(m.id));
-          return [...prev, ...newMessages];
+          const newMessages = sortedMessages.filter(m => !existingIds.has(m.id));
+          const merged = [...prev, ...newMessages];
+          return merged.sort((a, b) => 
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
         });
         setLoadingMore(false);
       } else {
-        setAllMessages(messagesData.messages);
+        setAllMessages(sortedMessages);
       }
     }
   }, [messagesData, beforeId, messagesLoading]);
