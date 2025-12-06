@@ -196,7 +196,7 @@ export default function TeamMeetsScreen() {
               resizeMode="contain"
             />
             <ThemedText style={styles.headerTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
-              Competitions
+              Events & Meets
             </ThemedText>
           </View>
           <Pressable onPress={openDrawer} style={styles.menuButton}>
