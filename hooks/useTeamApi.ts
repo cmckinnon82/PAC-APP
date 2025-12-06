@@ -188,6 +188,18 @@ export function useTeamCompetition(id: number) {
   });
 }
 
+export function useTeamCompetitionRsvp(competitionId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: RsvpRequest) => teamApiClient.rsvpToCompetition(competitionId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teamCompetition", competitionId] });
+      queryClient.invalidateQueries({ queryKey: ["teamCompetitions"] });
+    },
+  });
+}
+
 export function useTeamEventScores(eventId: number) {
   const isAuthenticated = useTeamAuthStore((state) => state.isAuthenticated);
 

@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
-import { useTeamEvent, useTeamEventRsvp } from "@/hooks/useTeamApi";
+import { useTeamCompetition, useTeamCompetitionRsvp } from "@/hooks/useTeamApi";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { Spacing, BorderRadius } from "@/constants/theme";
@@ -32,8 +32,8 @@ export default function TeamMeetDetailScreen() {
   const route = useRoute<RouteParams>();
 
   const eventId = route.params?.eventId;
-  const { data: event, isLoading, error } = useTeamEvent(eventId);
-  const rsvpMutation = useTeamEventRsvp(eventId);
+  const { data: event, isLoading, error } = useTeamCompetition(eventId);
+  const rsvpMutation = useTeamCompetitionRsvp(eventId);
 
   const [pendingRsvps, setPendingRsvps] = useState<Record<number, boolean>>({});
 
