@@ -9,6 +9,7 @@ import {
   RefreshControl,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
@@ -144,11 +145,20 @@ export default function TeamAthletesScreen() {
           </View>
         ) : null}
         
-        <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
-          <ThemedText style={styles.avatarText}>
-            {getInitials(item.firstName, item.lastName)}
-          </ThemedText>
-        </View>
+        {item.photoUrl ? (
+          <Image
+            source={{ uri: item.photoUrl }}
+            style={styles.avatarImage}
+            contentFit="cover"
+            transition={200}
+          />
+        ) : (
+          <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
+            <ThemedText style={styles.avatarText}>
+              {getInitials(item.firstName, item.lastName)}
+            </ThemedText>
+          </View>
+        )}
 
         <ThemedText style={styles.athleteName} numberOfLines={1}>
           {item.firstName} {item.lastName}
@@ -478,6 +488,12 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.full,
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: Spacing.md,
+  },
+  avatarImage: {
+    width: 64,
+    height: 64,
+    borderRadius: BorderRadius.full,
     marginBottom: Spacing.md,
   },
   avatarText: {
