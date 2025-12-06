@@ -4,7 +4,11 @@
 A cross-platform mobile application for Pioneer Athletic Center built with Expo React Native. The app allows users to browse programs, register for camps, view event calendars, and manage class-level favorites. It includes features like offline caching, push notifications, and a parent portal for account access. The app also supports a multi-step booking wizard for birthday parties and a secure Team Portal for competitive team families. The project aims to provide a comprehensive mobile experience for all Pioneer Athletic Center's offerings, enhancing user engagement and streamlining administrative processes.
 
 ## User Preferences
-- **Date Handling**: The agent should **NEVER use `new Date(dateString)` for API date strings like "YYYY-MM-DD"**. Always use the utilities provided in `utils/date.ts` to ensure correct local date interpretation and formatting.
+- **Date & Time Handling**: **IMPORTANT** - Before writing any code that involves dates or times, the agent MUST review `docs/date-time-guide.md`. This guide documents the correct patterns for parsing, formatting, and comparing dates. Key rules:
+  - NEVER use `new Date(dateString)` for API date strings
+  - ALWAYS use utilities from `utils/date.ts` (parseLocalDate, formatDate, isSameDay, etc.)
+  - Use `isSameDay()` for date comparisons, not string equality
+  - The API returns dates in multiple formats (midnight UTC, timed UTC, date-only)
 - **No Emojis**: The application should not use emojis.
 
 ## System Architecture
