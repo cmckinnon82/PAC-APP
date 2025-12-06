@@ -7,6 +7,9 @@ import {
   Pressable,
   ActivityIndicator,
   RefreshControl,
+  Modal,
+  TouchableWithoutFeedback,
+  ScrollView,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { Image } from "expo-image";
@@ -59,9 +62,7 @@ export default function TeamAthletesScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTeam, setSelectedTeam] = useState("All Teams");
   const [selectedLevel, setSelectedLevel] = useState("All Levels");
-  const [showTeamDropdown, setShowTeamDropdown] = useState(false);
-  const [showLevelDropdown, setShowLevelDropdown] = useState(false);
-  const [showViewDropdown, setShowViewDropdown] = useState(false);
+  const [activePicker, setActivePicker] = useState<"view" | "level" | null>(null);
 
   const goBack = () => {
     navigation.goBack();
@@ -170,34 +171,56 @@ export default function TeamAthletesScreen() {
     );
   };
 
-  const renderDropdown = (
+  const renderPickerModal = (
+    title: string,
     options: string[],
     selected: string,
     onSelect: (value: string) => void,
-    onClose: () => void
+    pickerType: "view" | "level"
   ) => (
-    <View style={[styles.dropdown, { backgroundColor: theme.backgroundRoot, borderColor: theme.border }]}>
-      {options.map((option) => (
-        <Pressable
-          key={option}
-          style={[
-            styles.dropdownItem,
-            selected === option && { backgroundColor: `${theme.primary}10` },
-          ]}
-          onPress={() => {
-            onSelect(option);
-            onClose();
-          }}
-        >
-          <ThemedText style={[styles.dropdownText, selected === option && { color: theme.primary }]}>
-            {option}
-          </ThemedText>
-          {selected === option ? (
-            <Feather name="check" size={16} color={theme.primary} />
-          ) : null}
-        </Pressable>
-      ))}
-    </View>
+    <Modal
+      visible={activePicker === pickerType}
+      transparent
+      animationType="fade"
+      onRequestClose={() => setActivePicker(null)}
+    >
+      <TouchableWithoutFeedback onPress={() => setActivePicker(null)}>
+        <View style={styles.modalOverlay}>
+          <TouchableWithoutFeedback>
+            <View style={[styles.modalContent, { backgroundColor: theme.backgroundRoot }]}>
+              <View style={styles.modalHeader}>
+                <ThemedText style={styles.modalTitle}>{title}</ThemedText>
+                <Pressable onPress={() => setActivePicker(null)} style={styles.modalCloseButton}>
+                  <Feather name="x" size={24} color={theme.text} />
+                </Pressable>
+              </View>
+              <ScrollView style={styles.modalOptions}>
+                {options.map((option) => (
+                  <Pressable
+                    key={option}
+                    style={[
+                      styles.modalOption,
+                      selected === option && { backgroundColor: `${theme.primary}15` },
+                    ]}
+                    onPress={() => {
+                      onSelect(option);
+                      setActivePicker(null);
+                    }}
+                  >
+                    <ThemedText style={[styles.modalOptionText, selected === option && { color: theme.primary, fontWeight: "600" }]}>
+                      {option}
+                    </ThemedText>
+                    {selected === option ? (
+                      <Feather name="check" size={20} color={theme.primary} />
+                    ) : null}
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          </TouchableWithoutFeedback>
+        </View>
+      </TouchableWithoutFeedback>
+    </Modal>
   );
 
   return (
@@ -232,72 +255,25 @@ export default function TeamAthletesScreen() {
           <View style={styles.filterContainer}>
             <Pressable
               style={[styles.filterButton, { borderColor: theme.primary }]}
-              onPress={() => {
-                setShowViewDropdown(!showViewDropdown);
-                setShowTeamDropdown(false);
-                setShowLevelDropdown(false);
-              }}
+              onPress={() => setActivePicker("view")}
             >
               <ThemedText style={[styles.filterButtonText, { color: theme.primary }]}>
                 {viewMode === "directory" ? "Team Directory" : "My Athletes"}
               </ThemedText>
               <Feather name="chevron-down" size={18} color={theme.primary} />
             </Pressable>
-            {showViewDropdown ? (
-              <View style={[styles.dropdown, { backgroundColor: theme.backgroundRoot, borderColor: theme.border }]}>
-                <Pressable
-                  style={[
-                    styles.dropdownItem,
-                    viewMode === "directory" && { backgroundColor: `${theme.primary}10` },
-                  ]}
-                  onPress={() => {
-                    setViewMode("directory");
-                    setShowViewDropdown(false);
-                  }}
-                >
-                  <ThemedText style={[styles.dropdownText, viewMode === "directory" && { color: theme.primary }]}>
-                    Team Directory
-                  </ThemedText>
-                  {viewMode === "directory" ? (
-                    <Feather name="check" size={16} color={theme.primary} />
-                  ) : null}
-                </Pressable>
-                <Pressable
-                  style={[
-                    styles.dropdownItem,
-                    viewMode === "my-athletes" && { backgroundColor: `${theme.primary}10` },
-                  ]}
-                  onPress={() => {
-                    setViewMode("my-athletes");
-                    setShowViewDropdown(false);
-                  }}
-                >
-                  <ThemedText style={[styles.dropdownText, viewMode === "my-athletes" && { color: theme.primary }]}>
-                    My Athletes
-                  </ThemedText>
-                  {viewMode === "my-athletes" ? (
-                    <Feather name="check" size={16} color={theme.primary} />
-                  ) : null}
-                </Pressable>
-              </View>
-            ) : null}
           </View>
 
           <View style={styles.filterContainer}>
             <Pressable
               style={[styles.filterButton, { borderColor: theme.border }]}
-              onPress={() => {
-                setShowLevelDropdown(!showLevelDropdown);
-                setShowViewDropdown(false);
-                setShowTeamDropdown(false);
-              }}
+              onPress={() => setActivePicker("level")}
             >
               <ThemedText style={styles.filterButtonText}>
                 {selectedLevel}
               </ThemedText>
               <Feather name="chevron-down" size={18} color={theme.textSecondary} />
             </Pressable>
-            {showLevelDropdown ? renderDropdown(levels, selectedLevel, setSelectedLevel, () => setShowLevelDropdown(false)) : null}
           </View>
         </View>
 
@@ -352,6 +328,22 @@ export default function TeamAthletesScreen() {
           )}
         </View>
       </View>
+
+      {renderPickerModal(
+        "View Athletes",
+        ["Team Directory", "My Athletes"],
+        viewMode === "directory" ? "Team Directory" : "My Athletes",
+        (value) => setViewMode(value === "Team Directory" ? "directory" : "my-athletes"),
+        "view"
+      )}
+      
+      {renderPickerModal(
+        "Filter by Level",
+        levels,
+        selectedLevel,
+        setSelectedLevel,
+        "level"
+      )}
     </View>
   );
 }
@@ -411,9 +403,12 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.md,
     gap: Spacing.sm,
     zIndex: 100,
+    position: "relative",
   },
   filterContainer: {
     flex: 1,
+    position: "relative",
+    zIndex: 10,
   },
   filterButton: {
     flexDirection: "row",
@@ -455,7 +450,7 @@ const styles = StyleSheet.create({
   },
   listWrapper: {
     flex: 1,
-    zIndex: 1,
+    zIndex: 0,
   },
   listContent: {
     paddingHorizontal: Spacing.lg,
@@ -547,5 +542,50 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "600",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: Spacing.xl,
+  },
+  modalContent: {
+    width: "100%",
+    maxWidth: 360,
+    maxHeight: "60%",
+    borderRadius: BorderRadius.xl,
+    overflow: "hidden",
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0, 0, 0, 0.1)",
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+  },
+  modalCloseButton: {
+    padding: Spacing.xs,
+  },
+  modalOptions: {
+    maxHeight: 300,
+  },
+  modalOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0, 0, 0, 0.05)",
+  },
+  modalOptionText: {
+    fontSize: 16,
   },
 });
