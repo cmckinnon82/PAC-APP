@@ -130,7 +130,6 @@ export default function TeamAthletesScreen() {
     const avatarColor = getAvatarColor(item.firstName);
     const athleteLevel = item.level || item.levelName;
     const levelColor = LEVEL_COLORS[athleteLevel || ""] || theme.primary;
-    const teamDisplay = item.accessGroupNames?.join(", ") || "";
 
     return (
       <Card style={styles.athleteCard}>
@@ -149,21 +148,14 @@ export default function TeamAthletesScreen() {
               </ThemedText>
             </View>
           )}
-          {athleteLevel ? (
-            <View style={[styles.levelBadge, { backgroundColor: `${levelColor}20`, borderColor: levelColor }]}>
-              <ThemedText style={[styles.levelText, { color: levelColor }]}>
-                {athleteLevel}
-              </ThemedText>
-            </View>
-          ) : null}
         </View>
 
         <View style={styles.cardContent}>
           <ThemedText style={styles.athleteName} numberOfLines={1}>
             {item.firstName} {item.lastName}
           </ThemedText>
-          <ThemedText secondary style={styles.teamName} numberOfLines={1}>
-            {teamDisplay}
+          <ThemedText style={[styles.levelLabel, { color: levelColor }]} numberOfLines={1}>
+            {athleteLevel || ""}
           </ThemedText>
         </View>
       </Card>
@@ -483,19 +475,6 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: "700",
   },
-  levelBadge: {
-    position: "absolute",
-    bottom: Spacing.xs,
-    right: Spacing.xs,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 2,
-    borderRadius: BorderRadius.sm,
-    borderWidth: 1,
-  },
-  levelText: {
-    fontSize: 10,
-    fontWeight: "600",
-  },
   cardContent: {
     padding: Spacing.md,
     alignItems: "center",
@@ -506,8 +485,9 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginBottom: 2,
   },
-  teamName: {
+  levelLabel: {
     fontSize: 12,
+    fontWeight: "500",
     textAlign: "center",
   },
   emptyState: {
