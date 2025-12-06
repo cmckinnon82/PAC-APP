@@ -127,13 +127,6 @@ export default function TeamHomeScreen() {
     }
   };
 
-  const navigateToEventDetail = (eventId: number) => {
-    const stackNav = navigation.getParent()?.getParent();
-    if (stackNav) {
-      stackNav.navigate("TeamEventDetail" as any, { eventId });
-    }
-  };
-
   const navigateToAnnouncement = (announcementId: number) => {
     const stackNav = navigation.getParent()?.getParent();
     if (stackNav) {
@@ -317,7 +310,7 @@ export default function TeamHomeScreen() {
           {upcomingEvents.map((event) => (
             <Pressable
               key={event.id}
-              onPress={() => event.eventType === "competition" ? navigateToMeetDetail(event.id) : navigateToEventDetail(event.id)}
+              onPress={() => navigateToMeetDetail(event.id)}
             >
               <Card style={styles.eventCard}>
                 <View style={styles.eventRow}>

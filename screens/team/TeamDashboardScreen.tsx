@@ -195,7 +195,7 @@ export default function TeamDashboardScreen({ navigation }: Props) {
             {upcomingEvents.map((event) => (
               <Pressable
                 key={event.id}
-                onPress={() => navigation.navigate("TeamEventDetail", { eventId: event.id })}
+                onPress={() => navigation.navigate("TeamMeetDetail", { eventId: event.id })}
               >
                 <Card style={styles.eventCard}>
                   <View style={styles.eventRow}>
