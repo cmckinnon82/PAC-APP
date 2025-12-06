@@ -22,12 +22,18 @@
  */
 
 /**
- * Parses a "YYYY-MM-DD" date string as a local date (not UTC).
+ * Parses a date string as a local date (not UTC).
+ * Handles multiple formats: "YYYY-MM-DD", "YYYY-MM-DDTHH:MM:SS", and other ISO formats.
  * ALWAYS use this instead of `new Date(dateString)` for API date strings.
  */
 export function parseLocalDate(dateString: string): Date {
-  const [year, month, day] = dateString.split("-").map(Number);
-  return new Date(year, month - 1, day);
+  const datePart = dateString.split("T")[0];
+  const parts = datePart.split("-");
+  if (parts.length >= 3) {
+    const [year, month, day] = parts.map(Number);
+    return new Date(year, month - 1, day);
+  }
+  return new Date(NaN);
 }
 
 /**

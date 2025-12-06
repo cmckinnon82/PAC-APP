@@ -69,16 +69,20 @@ export default function TeamMeetDetailScreen() {
     }
   };
 
-  const formatTime = (time: string | undefined | null): string => {
+  const formatTimeDisplay = (time: string | undefined | null): string => {
     if (!time) return "--";
-    const parts = time.split(":");
+    const timeLower = time.toLowerCase().trim();
+    if (timeLower.endsWith("am") || timeLower.endsWith("pm")) {
+      return time;
+    }
+    const parts = timeLower.split(":");
     if (parts.length < 2) return time;
-    const [hours, minutes] = parts;
-    const h = parseInt(hours);
+    const h = parseInt(parts[0]);
+    const m = parts[1].replace(/[^\d]/g, "");
     if (isNaN(h)) return time;
     const ampm = h >= 12 ? "pm" : "am";
     const h12 = h % 12 || 12;
-    return `${h12}:${minutes}${ampm}`;
+    return `${h12}:${m.padStart(2, "0")}${ampm}`;
   };
 
   if (isLoading) {
@@ -190,27 +194,35 @@ export default function TeamMeetDetailScreen() {
           <ThemedText style={styles.description}>{event.description}</ThemedText>
         ) : null}
 
-        {event.startDate ? (
-          <Card style={styles.infoCard}>
-            <View style={styles.infoRow}>
-              <View style={[styles.infoIcon, { backgroundColor: `${theme.primary}15` }]}>
-                <Feather name="clock" size={20} color={theme.primary} />
-              </View>
-              <View style={styles.infoContent}>
-                <ThemedText style={styles.infoLabel}>Date & Time</ThemedText>
-                <ThemedText style={styles.infoValue}>
-                  {formatDate(event.startDate, "long")}
-                  {isMultiDay && event.endDate ? ` -\n${formatDate(event.endDate, "long")}` : ""}
-                </ThemedText>
-                {event.isAllDay ? (
-                  <View style={[styles.allDayBadge, { backgroundColor: theme.backgroundSecondary }]}>
-                    <ThemedText secondary style={styles.allDayText}>All Day Event</ThemedText>
-                  </View>
-                ) : null}
-              </View>
+        <Card style={styles.infoCard}>
+          <View style={styles.infoRow}>
+            <View style={[styles.infoIcon, { backgroundColor: `${theme.primary}15` }]}>
+              <Feather name="clock" size={20} color={theme.primary} />
             </View>
-          </Card>
-        ) : null}
+            <View style={styles.infoContent}>
+              <ThemedText style={styles.infoLabel}>Date & Time</ThemedText>
+              <ThemedText style={styles.infoValue}>
+                {(() => {
+                  const startFormatted = formatDate(event.startDate, "long");
+                  const endFormatted = isMultiDay && event.endDate ? formatDate(event.endDate, "long") : "";
+                  if (startFormatted && endFormatted) {
+                    return `${startFormatted} -\n${endFormatted}`;
+                  } else if (startFormatted) {
+                    return startFormatted;
+                  } else if (event.startDate) {
+                    return event.startDate;
+                  }
+                  return "Date TBD";
+                })()}
+              </ThemedText>
+              {event.isAllDay ? (
+                <View style={[styles.allDayBadge, { backgroundColor: theme.backgroundSecondary }]}>
+                  <ThemedText secondary style={styles.allDayText}>All Day Event</ThemedText>
+                </View>
+              ) : null}
+            </View>
+          </View>
+        </Card>
 
         <Card style={styles.infoCard}>
           <View style={styles.infoRow}>
@@ -338,10 +350,10 @@ export default function TeamMeetDetailScreen() {
                       {schedule.levelName}
                     </ThemedText>
                     <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
-                      {formatTime((schedule as any).checkInTime || "08:00")}
+                      {formatTimeDisplay((schedule as any).checkInTime)}
                     </ThemedText>
                     <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
-                      {formatTime(schedule.warmUpTime)}
+                      {formatTimeDisplay(schedule.warmUpTime)}
                     </ThemedText>
                     <ThemedText
                       style={[
@@ -350,7 +362,7 @@ export default function TeamMeetDetailScreen() {
                         { color: theme.primary, fontWeight: "500" },
                       ]}
                     >
-                      {formatTime(schedule.competeTime)}
+                      {formatTimeDisplay(schedule.competeTime)}
                     </ThemedText>
                   </View>
                 );
