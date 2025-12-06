@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View,
   StyleSheet,
@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useTeamChatRoom, useTeamChatMessages, useSendChatMessage, useMarkRoomAsRead, useAddMessageReaction, useRemoveMessageReaction } from "@/hooks/useTeamApi";
+import { useTeamChatSocket } from "@/hooks/useTeamChatSocket";
 import { useTeamAuthStore } from "@/stores/teamAuthStore";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { ThemedText } from "@/components/ThemedText";
@@ -46,6 +47,7 @@ export default function TeamChatRoomScreen() {
   const insets = useSafeAreaInsets();
   const { member } = useTeamAuthStore();
   const { isOnline } = useNetworkStatus();
+  const flatListRef = useRef<FlatList>(null);
 
   const { roomId } = route.params;
   const [message, setMessage] = useState("");
@@ -61,6 +63,24 @@ export default function TeamChatRoomScreen() {
   const markAsReadMutation = useMarkRoomAsRead(roomId);
   const addReactionMutation = useAddMessageReaction(roomId);
   const removeReactionMutation = useRemoveMessageReaction(roomId);
+
+  const {
+    connectionState,
+    isConnected: wsConnected,
+    typingUsers,
+    sendMessage: wsSendMessage,
+    setTyping,
+    addReaction: wsAddReaction,
+    removeReaction: wsRemoveReaction,
+  } = useTeamChatSocket({
+    roomId,
+    onNewMessage: (newMessage) => {
+      setAllMessages((prev) => {
+        if (prev.some((m) => m.id === newMessage.id)) return prev;
+        return [newMessage, ...prev];
+      });
+    },
+  });
 
   const roomName = room?.name || "Chat";
 
@@ -119,15 +139,28 @@ export default function TeamChatRoomScreen() {
       return;
     }
 
-    sendMessageMutation.mutate(trimmedMessage, {
-      onSuccess: () => {
-        setMessage("");
-        refetch();
-      },
-      onError: (error) => {
-        Alert.alert("Send Failed", error instanceof Error ? error.message : "Please try again.");
-      },
-    });
+    if (wsConnected) {
+      wsSendMessage(trimmedMessage);
+      setMessage("");
+      setTyping(false);
+    } else {
+      sendMessageMutation.mutate(trimmedMessage, {
+        onSuccess: () => {
+          setMessage("");
+          refetch();
+        },
+        onError: (error) => {
+          Alert.alert("Send Failed", error instanceof Error ? error.message : "Please try again.");
+        },
+      });
+    }
+  };
+
+  const handleTextChange = (text: string) => {
+    setMessage(text);
+    if (wsConnected && text.trim()) {
+      setTyping(true);
+    }
   };
 
   const handleLongPress = useCallback((messageId: number) => {
@@ -148,10 +181,18 @@ export default function TeamChatRoomScreen() {
     const selectedMessage = allMessages.find(m => m.id === selectedMessageId);
     const existingReaction = selectedMessage?.reactions.find(r => r.emoji === emoji && r.userReacted);
 
-    if (existingReaction) {
-      removeReactionMutation.mutate({ messageId: selectedMessageId, emoji });
+    if (wsConnected) {
+      if (existingReaction) {
+        wsRemoveReaction(selectedMessageId, emoji);
+      } else {
+        wsAddReaction(selectedMessageId, emoji);
+      }
     } else {
-      addReactionMutation.mutate({ messageId: selectedMessageId, emoji });
+      if (existingReaction) {
+        removeReactionMutation.mutate({ messageId: selectedMessageId, emoji });
+      } else {
+        addReactionMutation.mutate({ messageId: selectedMessageId, emoji });
+      }
     }
 
     setShowReactionPicker(false);
@@ -159,11 +200,35 @@ export default function TeamChatRoomScreen() {
   };
 
   const handleToggleReaction = (messageId: number, reaction: ChatReaction) => {
-    if (reaction.userReacted) {
-      removeReactionMutation.mutate({ messageId, emoji: reaction.emoji });
+    if (wsConnected) {
+      if (reaction.userReacted) {
+        wsRemoveReaction(messageId, reaction.emoji);
+      } else {
+        wsAddReaction(messageId, reaction.emoji);
+      }
     } else {
-      addReactionMutation.mutate({ messageId, emoji: reaction.emoji });
+      if (reaction.userReacted) {
+        removeReactionMutation.mutate({ messageId, emoji: reaction.emoji });
+      } else {
+        addReactionMutation.mutate({ messageId, emoji: reaction.emoji });
+      }
     }
+  };
+
+  const getConnectionStatusText = () => {
+    if (!isOnline) return "Offline";
+    switch (connectionState) {
+      case "connected": return "Connected";
+      case "connecting": return "Connecting...";
+      case "reconnecting": return "Reconnecting...";
+      default: return room?.description || "Disconnected";
+    }
+  };
+
+  const getTypingText = () => {
+    if (typingUsers.length === 0) return null;
+    if (typingUsers.length === 1) return "Someone is typing...";
+    return `${typingUsers.length} people are typing...`;
   };
 
   const renderMessage = ({ item, index }: { item: TeamChatMessage; index: number }) => {
@@ -253,9 +318,18 @@ export default function TeamChatRoomScreen() {
         </View>
         <View style={styles.roomInfo}>
           <ThemedText style={styles.roomName}>{roomName}</ThemedText>
-          <ThemedText secondary style={styles.roomStatus}>
-            {room?.description || (isOnline ? "Online" : "Offline")}
-          </ThemedText>
+          <View style={styles.statusRow}>
+            {connectionState === "connected" ? (
+              <View style={[styles.statusDot, { backgroundColor: "#28A745" }]} />
+            ) : connectionState === "connecting" || connectionState === "reconnecting" ? (
+              <View style={[styles.statusDot, { backgroundColor: "#FFC107" }]} />
+            ) : (
+              <View style={[styles.statusDot, { backgroundColor: "#DC3545" }]} />
+            )}
+            <ThemedText secondary style={styles.roomStatus}>
+              {getTypingText() || getConnectionStatusText()}
+            </ThemedText>
+          </View>
         </View>
       </View>
 
@@ -313,7 +387,7 @@ export default function TeamChatRoomScreen() {
             placeholder="Type a message..."
             placeholderTextColor={theme.textSecondary}
             value={message}
-            onChangeText={setMessage}
+            onChangeText={handleTextChange}
             multiline
             editable={true}
             autoCorrect={true}
@@ -421,6 +495,16 @@ const styles = StyleSheet.create({
   },
   roomStatus: {
     fontSize: 12,
+  },
+  statusRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: Spacing.xs,
   },
   messagesList: {
     padding: Spacing.lg,
