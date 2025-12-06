@@ -29,11 +29,13 @@ export interface TeamAthlete {
   birthYear?: number;
   approximateAge?: number;
   levelId?: number;
+  level?: string;
   levelName?: string;
   photoUrl?: string;
   accessGroupIds: number[];
   accessGroupNames?: string[];
   guardianMemberId?: number;
+  guardianNames?: string[];
   isActive?: boolean;
 }
 
