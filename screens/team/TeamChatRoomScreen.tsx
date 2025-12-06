@@ -26,7 +26,7 @@ import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { ThemedText } from "@/components/ThemedText";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { TeamStackParamList } from "@/navigation/TeamNavigator";
-import type { TeamChatMessage, ChatReaction } from "@/types/teamApi";
+import type { TeamChatMessage, ChatReaction, ReactionMember } from "@/types/teamApi";
 
 type RouteParams = RouteProp<TeamStackParamList, "TeamChatRoom">;
 
@@ -58,6 +58,8 @@ export default function TeamChatRoomScreen() {
   const [allMessages, setAllMessages] = useState<TeamChatMessage[]>([]);
   const [beforeId, setBeforeId] = useState<number | undefined>(undefined);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [showReactionDetails, setShowReactionDetails] = useState(false);
+  const [selectedReaction, setSelectedReaction] = useState<ChatReaction | null>(null);
 
   const { data: room, isLoading: roomLoading } = useTeamChatRoom(roomId);
   const { data: messagesData, isLoading: messagesLoading, refetch, error: messagesError } = useTeamChatMessages(roomId, { limit: 50, before: beforeId });
@@ -286,6 +288,13 @@ export default function TeamChatRoomScreen() {
     }
   };
 
+  const handleShowReactionDetails = (reaction: ChatReaction) => {
+    if (reaction.reactedBy && reaction.reactedBy.length > 0) {
+      setSelectedReaction(reaction);
+      setShowReactionDetails(true);
+    }
+  };
+
   const getConnectionStatusText = () => {
     if (!isOnline) return "Offline";
     switch (connectionState) {
@@ -347,6 +356,8 @@ export default function TeamChatRoomScreen() {
                 <Pressable
                   key={i}
                   onPress={() => handleToggleReaction(item.id, reaction)}
+                  onLongPress={() => handleShowReactionDetails(reaction)}
+                  delayLongPress={300}
                   style={[
                     styles.reactionBadge,
                     { 
@@ -514,6 +525,53 @@ export default function TeamChatRoomScreen() {
                 </Pressable>
               ))}
             </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={showReactionDetails}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowReactionDetails(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setShowReactionDetails(false)}
+        >
+          <Pressable 
+            style={[styles.reactionDetailsContainer, { backgroundColor: theme.backgroundRoot }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.reactionDetailsHeader}>
+              <ThemedText style={styles.reactionDetailsEmoji}>
+                {selectedReaction?.emoji}
+              </ThemedText>
+              <ThemedText style={styles.reactionDetailsTitle}>
+                {selectedReaction?.count} {selectedReaction?.count === 1 ? "reaction" : "reactions"}
+              </ThemedText>
+            </View>
+            <View style={styles.reactionDetailsList}>
+              {selectedReaction?.reactedBy?.map((member, index) => (
+                <View key={member.memberId} style={[
+                  styles.reactionDetailsItem,
+                  index < (selectedReaction.reactedBy?.length || 0) - 1 && { borderBottomWidth: 1, borderBottomColor: theme.border }
+                ]}>
+                  <View style={[styles.reactionMemberAvatar, { backgroundColor: `${theme.primary}20` }]}>
+                    <ThemedText style={[styles.reactionMemberInitial, { color: theme.primary }]}>
+                      {member.name.charAt(0).toUpperCase()}
+                    </ThemedText>
+                  </View>
+                  <ThemedText style={styles.reactionMemberName}>{member.name}</ThemedText>
+                </View>
+              ))}
+            </View>
+            <Pressable
+              style={[styles.reactionDetailsCloseButton, { backgroundColor: theme.backgroundSecondary }]}
+              onPress={() => setShowReactionDetails(false)}
+            >
+              <ThemedText style={styles.reactionDetailsCloseText}>Close</ThemedText>
+            </Pressable>
           </Pressable>
         </Pressable>
       </Modal>
@@ -723,5 +781,65 @@ const styles = StyleSheet.create({
   },
   reactionPickerEmoji: {
     fontSize: 28,
+  },
+  reactionDetailsContainer: {
+    borderRadius: BorderRadius.xl,
+    padding: Spacing.lg,
+    minWidth: 250,
+    maxWidth: 300,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  reactionDetailsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: Spacing.md,
+    paddingBottom: Spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0,0,0,0.1)",
+  },
+  reactionDetailsEmoji: {
+    fontSize: 32,
+    marginRight: Spacing.sm,
+  },
+  reactionDetailsTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  reactionDetailsList: {
+    maxHeight: 300,
+  },
+  reactionDetailsItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: Spacing.sm,
+  },
+  reactionMemberAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: Spacing.sm,
+  },
+  reactionMemberInitial: {
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  reactionMemberName: {
+    fontSize: 15,
+  },
+  reactionDetailsCloseButton: {
+    marginTop: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    alignItems: "center",
+  },
+  reactionDetailsCloseText: {
+    fontSize: 15,
+    fontWeight: "500",
   },
 });

@@ -173,10 +173,16 @@ export interface TeamChatRoom {
   otherMember?: TeamMember;
 }
 
+export interface ReactionMember {
+  memberId: number;
+  name: string;
+}
+
 export interface ChatReaction {
   emoji: string;
   count: number;
   userReacted: boolean;
+  reactedBy?: ReactionMember[];
 }
 
 export interface ChatAttachment {
