@@ -289,77 +289,82 @@ export default function TeamMeetDetailScreen() {
           );
         })() : null}
 
-        <Card style={styles.rsvpCard}>
-          <View style={styles.rsvpHeader}>
-            <Feather name="users" size={18} color={theme.text} />
-            <ThemedText style={styles.rsvpTitle}>Athlete RSVPs</ThemedText>
-          </View>
-          <ThemedText secondary style={styles.rsvpSubtitle}>
-            RSVP for each of your eligible athletes
-          </ThemedText>
-
-          {(event.athleteRsvps || []).map((rsvp) => {
-            const isPending = pendingRsvps[rsvp.athleteId];
-            return (
-              <View key={rsvp.athleteId} style={styles.athleteRsvpRow}>
-                <View style={styles.athleteInfo}>
-                  <View style={[styles.athleteAvatar, { backgroundColor: theme.backgroundSecondary }]}>
-                    <Feather name="user" size={16} color={theme.textSecondary} />
-                  </View>
-                  <ThemedText style={styles.athleteName}>{rsvp.athleteName}</ThemedText>
-                </View>
-                <View style={styles.rsvpButtons}>
-                  <Pressable
-                    onPress={() => handleRsvp(rsvp.athleteId, "yes")}
-                    disabled={isPending}
-                    style={({ pressed }) => [
-                      styles.rsvpButton,
-                      rsvp.status === "yes" && styles.rsvpButtonYesActive,
-                      rsvp.status !== "yes" && styles.rsvpButtonInactive,
-                      (pressed || isPending) && { opacity: 0.7 },
-                    ]}
-                  >
-                    {isPending ? (
-                      <ActivityIndicator size={14} color={rsvp.status === "yes" ? "#FFFFFF" : theme.textSecondary} />
-                    ) : (
-                      <Feather name="check" size={14} color={rsvp.status === "yes" ? "#FFFFFF" : theme.textSecondary} />
-                    )}
-                    <ThemedText style={[styles.rsvpButtonText, rsvp.status === "yes" && styles.rsvpButtonTextActive]}>
-                      Yes
-                    </ThemedText>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => handleRsvp(rsvp.athleteId, "no")}
-                    disabled={isPending}
-                    style={({ pressed }) => [
-                      styles.rsvpButton,
-                      rsvp.status === "no" && styles.rsvpButtonNoActive,
-                      rsvp.status !== "no" && styles.rsvpButtonInactive,
-                      (pressed || isPending) && { opacity: 0.7 },
-                    ]}
-                  >
-                    {isPending ? (
-                      <ActivityIndicator size={14} color={rsvp.status === "no" ? "#FFFFFF" : theme.textSecondary} />
-                    ) : (
-                      <Feather name="x" size={14} color={rsvp.status === "no" ? "#FFFFFF" : theme.textSecondary} />
-                    )}
-                    <ThemedText style={[styles.rsvpButtonText, rsvp.status === "no" && styles.rsvpButtonTextActive]}>
-                      No
-                    </ThemedText>
-                  </Pressable>
-                </View>
-              </View>
-            );
-          })}
-
-          {event.rsvpDeadline && new Date(event.rsvpDeadline) < new Date() ? (
-            <View style={styles.deadlineWarning}>
-              <ThemedText style={styles.deadlineWarningText}>
-                The RSVP deadline has passed. You can no longer change your responses.
-              </ThemedText>
+        {event.athleteRsvps && event.athleteRsvps.length > 0 ? (
+          <Card style={styles.rsvpCard}>
+            <View style={styles.rsvpHeader}>
+              <Feather name="users" size={18} color={theme.text} />
+              <ThemedText style={styles.rsvpTitle}>Athlete RSVPs</ThemedText>
             </View>
-          ) : null}
-        </Card>
+            <ThemedText secondary style={styles.rsvpSubtitle}>
+              RSVP for each of your eligible athletes
+            </ThemedText>
+
+            {event.athleteRsvps.map((rsvp) => {
+              const isPending = pendingRsvps[rsvp.athleteId];
+              const deadlinePassed = Boolean(event.rsvpDeadline && new Date(event.rsvpDeadline) < new Date());
+              return (
+                <View key={rsvp.athleteId} style={styles.athleteRsvpRow}>
+                  <View style={styles.athleteInfo}>
+                    <View style={[styles.athleteAvatar, { backgroundColor: theme.backgroundSecondary }]}>
+                      <Feather name="user" size={16} color={theme.textSecondary} />
+                    </View>
+                    <ThemedText style={styles.athleteName}>{rsvp.athleteName}</ThemedText>
+                  </View>
+                  <View style={styles.rsvpButtons}>
+                    <Pressable
+                      onPress={() => handleRsvp(rsvp.athleteId, "yes")}
+                      disabled={isPending || deadlinePassed}
+                      style={({ pressed }) => [
+                        styles.rsvpButton,
+                        rsvp.status === "yes" && styles.rsvpButtonYesActive,
+                        rsvp.status !== "yes" && styles.rsvpButtonInactive,
+                        (pressed || isPending) && { opacity: 0.7 },
+                        deadlinePassed && { opacity: 0.5 },
+                      ]}
+                    >
+                      {isPending ? (
+                        <ActivityIndicator size={14} color={rsvp.status === "yes" ? "#FFFFFF" : theme.textSecondary} />
+                      ) : (
+                        <Feather name="check" size={14} color={rsvp.status === "yes" ? "#FFFFFF" : theme.textSecondary} />
+                      )}
+                      <ThemedText style={[styles.rsvpButtonText, rsvp.status === "yes" && styles.rsvpButtonTextActive]}>
+                        Yes
+                      </ThemedText>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => handleRsvp(rsvp.athleteId, "no")}
+                      disabled={isPending || deadlinePassed}
+                      style={({ pressed }) => [
+                        styles.rsvpButton,
+                        rsvp.status === "no" && styles.rsvpButtonNoActive,
+                        rsvp.status !== "no" && styles.rsvpButtonInactive,
+                        (pressed || isPending) && { opacity: 0.7 },
+                        deadlinePassed && { opacity: 0.5 },
+                      ]}
+                    >
+                      {isPending ? (
+                        <ActivityIndicator size={14} color={rsvp.status === "no" ? "#FFFFFF" : theme.textSecondary} />
+                      ) : (
+                        <Feather name="x" size={14} color={rsvp.status === "no" ? "#FFFFFF" : theme.textSecondary} />
+                      )}
+                      <ThemedText style={[styles.rsvpButtonText, rsvp.status === "no" && styles.rsvpButtonTextActive]}>
+                        No
+                      </ThemedText>
+                    </Pressable>
+                  </View>
+                </View>
+              );
+            })}
+
+            {event.rsvpDeadline && new Date(event.rsvpDeadline) < new Date() ? (
+              <View style={styles.deadlineWarning}>
+                <ThemedText style={styles.deadlineWarningText}>
+                  The RSVP deadline has passed. You can no longer change your responses.
+                </ThemedText>
+              </View>
+            ) : null}
+          </Card>
+        ) : null}
 
         {event.levelSchedules && event.levelSchedules.length > 0 ? (
           <Card style={styles.scheduleCard}>
