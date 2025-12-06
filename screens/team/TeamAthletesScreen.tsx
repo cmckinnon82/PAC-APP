@@ -266,42 +266,43 @@ export default function TeamAthletesScreen() {
           </View>
         </View>
 
-        {isLoading ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={theme.primary} />
-            <ThemedText secondary style={styles.loadingText}>Loading athletes...</ThemedText>
-          </View>
-        ) : error ? (
-          <View style={styles.emptyState}>
-            <Feather name="alert-circle" size={48} color={theme.error} />
-            <ThemedText style={styles.emptyTitle}>Unable to Load Athletes</ThemedText>
-            <ThemedText secondary style={styles.emptyDescription}>
-              Please check your connection and try again
-            </ThemedText>
-            <Pressable
-              onPress={() => refetch()}
-              style={[styles.retryButton, { backgroundColor: theme.primary }]}
-            >
-              <ThemedText style={styles.retryButtonText}>Retry</ThemedText>
-            </Pressable>
-          </View>
-        ) : (
-          <FlatList
-            data={filteredAthletes}
-            renderItem={renderAthlete}
-            keyExtractor={(item) => String(item.id)}
-            numColumns={2}
-            contentContainerStyle={[styles.listContent, { paddingBottom }]}
-            columnWrapperStyle={styles.row}
-            refreshControl={
-              <RefreshControl
-                refreshing={isRefetching}
-                onRefresh={refetch}
-                tintColor={theme.primary}
-                colors={[theme.primary]}
-              />
-            }
-            ListEmptyComponent={
+        <View style={styles.listWrapper}>
+          {isLoading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={theme.primary} />
+              <ThemedText secondary style={styles.loadingText}>Loading athletes...</ThemedText>
+            </View>
+          ) : error ? (
+            <View style={styles.emptyState}>
+              <Feather name="alert-circle" size={48} color={theme.error} />
+              <ThemedText style={styles.emptyTitle}>Unable to Load Athletes</ThemedText>
+              <ThemedText secondary style={styles.emptyDescription}>
+                Please check your connection and try again
+              </ThemedText>
+              <Pressable
+                onPress={() => refetch()}
+                style={[styles.retryButton, { backgroundColor: theme.primary }]}
+              >
+                <ThemedText style={styles.retryButtonText}>Retry</ThemedText>
+              </Pressable>
+            </View>
+          ) : (
+            <FlatList
+              data={filteredAthletes}
+              renderItem={renderAthlete}
+              keyExtractor={(item) => String(item.id)}
+              numColumns={2}
+              contentContainerStyle={[styles.listContent, { paddingBottom }]}
+              columnWrapperStyle={styles.row}
+              refreshControl={
+                <RefreshControl
+                  refreshing={isRefetching}
+                  onRefresh={refetch}
+                  tintColor={theme.primary}
+                  colors={[theme.primary]}
+                />
+              }
+              ListEmptyComponent={
               <View style={styles.emptyState}>
                 <Feather name="users" size={48} color={theme.textSecondary} />
                 <ThemedText style={styles.emptyTitle}>No Athletes Found</ThemedText>
@@ -313,7 +314,8 @@ export default function TeamAthletesScreen() {
               </View>
             }
           />
-        )}
+          )}
+        </View>
       </View>
     </View>
   );
@@ -373,11 +375,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     marginBottom: Spacing.md,
     gap: Spacing.sm,
+    zIndex: 100,
   },
   filterContainer: {
     flex: 1,
-    position: "relative",
-    zIndex: 10,
   },
   filterButton: {
     flexDirection: "row",
@@ -416,6 +417,10 @@ const styles = StyleSheet.create({
   },
   dropdownText: {
     fontSize: 14,
+  },
+  listWrapper: {
+    flex: 1,
+    zIndex: 1,
   },
   listContent: {
     paddingHorizontal: Spacing.lg,
