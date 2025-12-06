@@ -20,7 +20,7 @@ import { useTeamAuthStore } from "@/stores/teamAuthStore";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { Spacing, BorderRadius } from "@/constants/theme";
-import { formatDate, getDayOfMonth, getMonthAbbrev } from "@/utils/date";
+import { formatDate, getDayOfMonth, getMonthAbbrev, isSameDay } from "@/utils/date";
 import type { TeamStackParamList } from "@/navigation/TeamNavigator";
 import type { RsvpStatus } from "@/types/teamApi";
 
@@ -40,7 +40,7 @@ export default function TeamMeetDetailScreen() {
 
   const [pendingRsvps, setPendingRsvps] = useState<Record<number, boolean>>({});
 
-  const isMultiDay = event?.startDate && event?.endDate && event.startDate !== event.endDate;
+  const isMultiDay = event?.startDate && event?.endDate && !isSameDay(event.startDate, event.endDate);
 
   const athleteRsvpsWithNames = myAthletes.map((athlete) => {
     const rsvp = athleteRsvps?.find((r) => r.athleteId === athlete.id);

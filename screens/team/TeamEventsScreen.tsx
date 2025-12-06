@@ -11,7 +11,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useTeamEvents } from "@/hooks/useTeamApi";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
-import { getMonthAbbrev, getDayOfMonth, formatDate } from "@/utils/date";
+import { getMonthAbbrev, getDayOfMonth, formatDate, isSameDay } from "@/utils/date";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { TeamEvent } from "@/types/teamApi";
 
@@ -41,7 +41,7 @@ export default function TeamEventsScreen() {
 
   const renderEvent = ({ item }: { item: TeamEvent }) => {
     const hasDate = !!item.startDate;
-    const isMultiDay = hasDate && item.endDate && item.startDate !== item.endDate;
+    const isMultiDay = hasDate && item.endDate && !isSameDay(item.startDate, item.endDate);
     const monthAbbrev = getMonthAbbrev(item.startDate);
     const dayOfMonth = getDayOfMonth(item.startDate);
     const endDayOfMonth = isMultiDay ? getDayOfMonth(item.endDate) : "";

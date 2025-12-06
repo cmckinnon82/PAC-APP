@@ -24,7 +24,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { Spacing, BorderRadius } from "@/constants/theme";
-import { formatDate, getDayOfMonth, getMonthAbbrev, parseLocalDate, getTodayMidnight } from "@/utils/date";
+import { formatDate, getDayOfMonth, getMonthAbbrev, parseLocalDate, getTodayMidnight, isSameDay } from "@/utils/date";
 import type { TeamEvent, TeamAthlete, AthleteRsvp, RsvpStatus } from "@/types/teamApi";
 
 export default function TeamHomeScreen() {
@@ -192,7 +192,7 @@ export default function TeamHomeScreen() {
                   </ThemedText>
                   <ThemedText style={styles.dateDay} lightColor="#FFFFFF" darkColor="#FFFFFF">
                     {getDayOfMonth(nextCompetition.startDate)}
-                    {nextCompetition.endDate !== nextCompetition.startDate ? `-${getDayOfMonth(nextCompetition.endDate)}` : ""}
+                    {!isSameDay(nextCompetition.startDate, nextCompetition.endDate) ? `-${getDayOfMonth(nextCompetition.endDate)}` : ""}
                   </ThemedText>
                 </View>
                 <View style={styles.competitionInfo}>
@@ -327,7 +327,7 @@ export default function TeamHomeScreen() {
                     </ThemedText>
                     <ThemedText style={styles.eventDay} lightColor="#FFFFFF" darkColor="#FFFFFF">
                       {getDayOfMonth(event.startDate)}
-                      {event.endDate !== event.startDate ? `-${getDayOfMonth(event.endDate)}` : ""}
+                      {!isSameDay(event.startDate, event.endDate) ? `-${getDayOfMonth(event.endDate)}` : ""}
                     </ThemedText>
                   </View>
                   <View style={styles.eventInfo}>
@@ -339,7 +339,7 @@ export default function TeamHomeScreen() {
                         <Feather name="calendar" size={12} color={theme.textSecondary} />
                         <ThemedText secondary style={styles.eventDetailText}>
                           {formatDate(event.startDate, "medium")}
-                          {event.endDate !== event.startDate ? ` - ${formatDate(event.endDate, "short")}` : ""}
+                          {!isSameDay(event.startDate, event.endDate) ? ` - ${formatDate(event.endDate, "short")}` : ""}
                         </ThemedText>
                       </View>
                     ) : null}

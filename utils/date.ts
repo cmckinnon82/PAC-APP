@@ -152,10 +152,30 @@ export function formatDateRange(startDate: string, endDate?: string | null): str
 }
 
 /**
+ * Extracts just the date portion (YYYY-MM-DD) from a date string that may include time.
+ * Handles formats like "2025-12-13", "2025-12-13T18:00:00", "2025-12-13T18:00:00Z"
+ */
+export function extractDatePart(dateString: string | null | undefined): string {
+  if (!dateString || typeof dateString !== "string") return "";
+  return dateString.split("T")[0];
+}
+
+/**
+ * Checks if two date strings represent the same calendar day.
+ * Compares only the date portion, ignoring time components.
+ */
+export function isSameDay(date1: string | null | undefined, date2: string | null | undefined): boolean {
+  const d1 = extractDatePart(date1);
+  const d2 = extractDatePart(date2);
+  return d1 === d2;
+}
+
+/**
  * Checks if two dates span multiple days.
  */
 export function isMultiDayEvent(startDate: string, endDate?: string | null): boolean {
-  return !!(endDate && startDate !== endDate);
+  if (!endDate) return false;
+  return !isSameDay(startDate, endDate);
 }
 
 /**

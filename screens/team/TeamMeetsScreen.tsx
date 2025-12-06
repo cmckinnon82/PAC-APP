@@ -19,7 +19,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { Spacing, BorderRadius } from "@/constants/theme";
-import { formatDate, getDayOfMonth, getMonthAbbrev } from "@/utils/date";
+import { formatDate, getDayOfMonth, getMonthAbbrev, isSameDay } from "@/utils/date";
 import type { TeamEvent, EventType } from "@/types/teamApi";
 
 const EVENT_TYPE_CONFIG: Record<EventType, { label: string; bgColor: string; textColor: string }> = {
@@ -79,7 +79,7 @@ export default function TeamMeetsScreen() {
 
   const renderEvent = ({ item }: { item: TeamEvent }) => {
     const rsvpStatus = getRsvpStatus(item);
-    const isMultiDay = item.startDate !== item.endDate;
+    const isMultiDay = !isSameDay(item.startDate, item.endDate);
     const isCompetition = item.eventType === "competition";
     const typeConfig = EVENT_TYPE_CONFIG[item.eventType] || EVENT_TYPE_CONFIG.other;
 
