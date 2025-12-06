@@ -12,6 +12,7 @@ interface TypingUser {
 interface UseTeamChatSocketOptions {
   roomId: number;
   onNewMessage?: (message: TeamChatMessage) => void;
+  onReactionUpdate?: (messageId: number, reactions: ChatReaction[]) => void;
 }
 
 interface UseTeamChatSocketReturn {
@@ -44,7 +45,7 @@ function transformKeys(obj: unknown): unknown {
   return obj;
 }
 
-export function useTeamChatSocket({ roomId, onNewMessage }: UseTeamChatSocketOptions): UseTeamChatSocketReturn {
+export function useTeamChatSocket({ roomId, onNewMessage, onReactionUpdate }: UseTeamChatSocketOptions): UseTeamChatSocketReturn {
   const queryClient = useQueryClient();
   const { member } = useTeamAuthStore();
   const [connectionState, setConnectionState] = useState<ConnectionState>(teamChatSocket.getConnectionState());
@@ -117,6 +118,8 @@ export function useTeamChatSocket({ roomId, onNewMessage }: UseTeamChatSocketOpt
               };
             }
           );
+
+          onReactionUpdate?.(updatedMessage.id, updatedMessage.reactions || []);
         }
         break;
 
@@ -169,7 +172,7 @@ export function useTeamChatSocket({ roomId, onNewMessage }: UseTeamChatSocketOpt
         }
         break;
     }
-  }, [roomId, member?.id, queryClient, onNewMessage]);
+  }, [roomId, member?.id, queryClient, onNewMessage, onReactionUpdate]);
 
   useEffect(() => {
     const interval = setInterval(() => {

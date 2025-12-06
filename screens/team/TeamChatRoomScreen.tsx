@@ -82,6 +82,11 @@ export default function TeamChatRoomScreen() {
         return [newMessage, ...prev];
       });
     },
+    onReactionUpdate: (messageId, reactions) => {
+      setAllMessages((prev) =>
+        prev.map((m) => (m.id === messageId ? { ...m, reactions } : m))
+      );
+    },
   });
 
   const roomName = room?.name || "Chat";
