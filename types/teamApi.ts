@@ -96,6 +96,8 @@ export interface TeamEvent {
   locationAddress?: string;
   locationUrl?: string;
   address?: string;
+  doorFee?: string;
+  doorFeePaymentMethods?: string;
   isAllDay: boolean;
   rsvpEnabled: boolean;
   rsvpDeadline?: string;

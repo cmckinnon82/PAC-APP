@@ -303,6 +303,25 @@ export default function TeamMeetDetailScreen() {
           </View>
         </Card>
 
+        {event.doorFee ? (
+          <Card style={styles.infoCard}>
+            <View style={styles.infoRow}>
+              <View style={[styles.infoIcon, { backgroundColor: "#22C55E15" }]}>
+                <Feather name="dollar-sign" size={20} color="#22C55E" />
+              </View>
+              <View style={styles.infoContent}>
+                <ThemedText style={styles.infoLabel}>Door Fee</ThemedText>
+                <ThemedText style={styles.infoValue}>{event.doorFee}</ThemedText>
+                {event.doorFeePaymentMethods ? (
+                  <ThemedText secondary style={styles.paymentMethodsText}>
+                    Payment: {event.doorFeePaymentMethods}
+                  </ThemedText>
+                ) : null}
+              </View>
+            </View>
+          </Card>
+        ) : null}
+
         {event.rsvpDeadline ? (() => {
           const deadlinePassed = new Date(event.rsvpDeadline) < new Date();
           return (
@@ -720,6 +739,10 @@ const styles = StyleSheet.create({
   },
   addressText: {
     fontSize: 14,
+    marginTop: Spacing.xs,
+  },
+  paymentMethodsText: {
+    fontSize: 13,
     marginTop: Spacing.xs,
   },
   scratchNote: {
