@@ -185,6 +185,40 @@ export default function TeamChatRoomScreen() {
     const selectedMessage = allMessages.find(m => m.id === selectedMessageId);
     const existingReaction = selectedMessage?.reactions?.find(r => r.emoji === emoji && r.userReacted);
 
+    setAllMessages((prev) =>
+      prev.map((m) => {
+        if (m.id !== selectedMessageId) return m;
+        const reactions = m.reactions || [];
+        if (existingReaction) {
+          return {
+            ...m,
+            reactions: reactions
+              .map((r) =>
+                r.emoji === emoji
+                  ? { ...r, count: Math.max(0, r.count - 1), userReacted: false }
+                  : r
+              )
+              .filter((r) => r.count > 0),
+          };
+        } else {
+          const existing = reactions.find((r) => r.emoji === emoji);
+          if (existing) {
+            return {
+              ...m,
+              reactions: reactions.map((r) =>
+                r.emoji === emoji ? { ...r, count: r.count + 1, userReacted: true } : r
+              ),
+            };
+          } else {
+            return {
+              ...m,
+              reactions: [...reactions, { emoji, count: 1, userReacted: true }],
+            };
+          }
+        }
+      })
+    );
+
     if (wsConnected) {
       if (existingReaction) {
         wsRemoveReaction(selectedMessageId, emoji);
@@ -204,6 +238,32 @@ export default function TeamChatRoomScreen() {
   };
 
   const handleToggleReaction = (messageId: number, reaction: ChatReaction) => {
+    setAllMessages((prev) =>
+      prev.map((m) => {
+        if (m.id !== messageId) return m;
+        const reactions = m.reactions || [];
+        if (reaction.userReacted) {
+          return {
+            ...m,
+            reactions: reactions
+              .map((r) =>
+                r.emoji === reaction.emoji
+                  ? { ...r, count: Math.max(0, r.count - 1), userReacted: false }
+                  : r
+              )
+              .filter((r) => r.count > 0),
+          };
+        } else {
+          return {
+            ...m,
+            reactions: reactions.map((r) =>
+              r.emoji === reaction.emoji ? { ...r, count: r.count + 1, userReacted: true } : r
+            ),
+          };
+        }
+      })
+    );
+
     if (wsConnected) {
       if (reaction.userReacted) {
         wsRemoveReaction(messageId, reaction.emoji);
