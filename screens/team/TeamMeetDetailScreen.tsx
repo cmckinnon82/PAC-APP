@@ -425,15 +425,22 @@ export default function TeamMeetDetailScreen() {
 
         {event.levelSchedules && event.levelSchedules.length > 0 ? (() => {
           const schedulesByDate = event.levelSchedules.reduce((acc, schedule) => {
+            const rawDate = schedule.scheduleDate || "";
             const dateKey = schedule.scheduleDate 
               ? formatDate(schedule.scheduleDate, "long")
               : "Schedule";
-            if (!acc[dateKey]) acc[dateKey] = [];
-            acc[dateKey].push(schedule);
+            if (!acc[dateKey]) acc[dateKey] = { rawDate, schedules: [] };
+            acc[dateKey].schedules.push(schedule);
             return acc;
-          }, {} as Record<string, typeof event.levelSchedules>);
+          }, {} as Record<string, { rawDate: string; schedules: typeof event.levelSchedules }>);
           
-          const dateKeys = Object.keys(schedulesByDate);
+          const dateKeys = Object.keys(schedulesByDate).sort((a, b) => {
+            if (a === "Schedule") return 1;
+            if (b === "Schedule") return -1;
+            const dateA = schedulesByDate[a].rawDate;
+            const dateB = schedulesByDate[b].rawDate;
+            return dateA.localeCompare(dateB);
+          });
           const hasMultipleDates = dateKeys.length > 1 || (dateKeys.length === 1 && dateKeys[0] !== "Schedule");
 
           return (
@@ -463,7 +470,7 @@ export default function TeamMeetDetailScreen() {
                       <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Compete</ThemedText>
                     </View>
 
-                    {schedulesByDate[dateKey].map((schedule) => {
+                    {schedulesByDate[dateKey].schedules.map((schedule) => {
                       const isHighlighted = isLevelHighlighted(schedule);
                       return (
                         <View
@@ -509,15 +516,22 @@ export default function TeamMeetDetailScreen() {
 
         {event.sessionSchedules && event.sessionSchedules.length > 0 ? (() => {
           const sessionsByDate = event.sessionSchedules.reduce((acc, session) => {
+            const rawDate = session.scheduleDate || "";
             const dateKey = session.scheduleDate 
               ? formatDate(session.scheduleDate, "long")
               : "Schedule";
-            if (!acc[dateKey]) acc[dateKey] = [];
-            acc[dateKey].push(session);
+            if (!acc[dateKey]) acc[dateKey] = { rawDate, sessions: [] };
+            acc[dateKey].sessions.push(session);
             return acc;
-          }, {} as Record<string, typeof event.sessionSchedules>);
+          }, {} as Record<string, { rawDate: string; sessions: typeof event.sessionSchedules }>);
           
-          const dateKeys = Object.keys(sessionsByDate);
+          const dateKeys = Object.keys(sessionsByDate).sort((a, b) => {
+            if (a === "Schedule") return 1;
+            if (b === "Schedule") return -1;
+            const dateA = sessionsByDate[a].rawDate;
+            const dateB = sessionsByDate[b].rawDate;
+            return dateA.localeCompare(dateB);
+          });
           const hasMultipleDates = dateKeys.length > 1 || (dateKeys.length === 1 && dateKeys[0] !== "Schedule");
 
           return (
@@ -547,7 +561,7 @@ export default function TeamMeetDetailScreen() {
                       <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Compete</ThemedText>
                     </View>
 
-                    {sessionsByDate[dateKey].map((session) => {
+                    {sessionsByDate[dateKey].sessions.map((session) => {
                       const isHighlighted = isSessionHighlighted(session);
                       return (
                         <View
