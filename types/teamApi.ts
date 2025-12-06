@@ -93,6 +93,8 @@ export interface TeamEvent {
   startDate: string;
   endDate: string;
   location?: string;
+  locationAddress?: string;
+  locationUrl?: string;
   address?: string;
   isAllDay: boolean;
   rsvpEnabled: boolean;

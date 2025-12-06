@@ -68,8 +68,13 @@ export default function TeamMeetDetailScreen() {
   };
 
   const handleGetDirections = () => {
-    if (event?.address) {
-      const url = `https://maps.google.com/?q=${encodeURIComponent(event.address)}`;
+    if (event?.locationUrl) {
+      Linking.openURL(event.locationUrl);
+    } else if (event?.locationAddress) {
+      const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.locationAddress)}`;
+      Linking.openURL(url);
+    } else if (event?.address) {
+      const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.address)}`;
       Linking.openURL(url);
     }
   };
@@ -262,10 +267,12 @@ export default function TeamMeetDetailScreen() {
             <View style={styles.infoContent}>
               <ThemedText style={styles.infoLabel}>Location</ThemedText>
               <ThemedText style={styles.infoValue}>{event.location}</ThemedText>
-              {event.address ? (
+              {event.locationAddress ? (
+                <ThemedText secondary style={styles.addressText}>{event.locationAddress}</ThemedText>
+              ) : event.address ? (
                 <ThemedText secondary style={styles.addressText}>{event.address}</ThemedText>
               ) : null}
-              {event.address ? (
+              {event.locationUrl || event.locationAddress || event.address ? (
                 <Pressable
                   onPress={handleGetDirections}
                   style={[styles.directionsButton, { backgroundColor: theme.primary }]}
