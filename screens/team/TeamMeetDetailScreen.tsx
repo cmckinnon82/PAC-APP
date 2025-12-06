@@ -404,123 +404,173 @@ export default function TeamMeetDetailScreen() {
           </Card>
         ) : null}
 
-        {event.levelSchedules && event.levelSchedules.length > 0 ? (
-          <Card style={styles.scheduleCard}>
-            <View style={styles.scheduleHeader}>
-              <Feather name="clock" size={18} color={theme.text} />
-              <ThemedText style={styles.scheduleTitle}>Schedule by Level</ThemedText>
-            </View>
-            <ThemedText secondary style={styles.scheduleSubtitle}>
-              Check-in, warm-up, and competition times for each level
-            </ThemedText>
+        {event.levelSchedules && event.levelSchedules.length > 0 ? (() => {
+          const schedulesByDate = event.levelSchedules.reduce((acc, schedule) => {
+            const dateKey = schedule.scheduleDate 
+              ? formatDate(schedule.scheduleDate, "long")
+              : "Schedule";
+            if (!acc[dateKey]) acc[dateKey] = [];
+            acc[dateKey].push(schedule);
+            return acc;
+          }, {} as Record<string, typeof event.levelSchedules>);
+          
+          const dateKeys = Object.keys(schedulesByDate);
+          const hasMultipleDates = dateKeys.length > 1 || (dateKeys.length === 1 && dateKeys[0] !== "Schedule");
 
-            <View style={styles.scheduleTable}>
-              <View style={[styles.scheduleRow, styles.scheduleHeaderRow]}>
-                <ThemedText style={[styles.scheduleCell, styles.scheduleLevelCell]}>Level</ThemedText>
-                <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Check-in</ThemedText>
-                <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Warm-up</ThemedText>
-                <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell, { color: theme.primary }]}>Compete</ThemedText>
+          return (
+            <Card style={styles.scheduleCard}>
+              <View style={styles.scheduleHeader}>
+                <Feather name="clock" size={18} color={theme.text} />
+                <ThemedText style={styles.scheduleTitle}>Schedule by Level</ThemedText>
               </View>
+              <ThemedText secondary style={styles.scheduleSubtitle}>
+                Check-in, warm-up, and competition times for each level
+              </ThemedText>
 
-              {event.levelSchedules.map((schedule) => {
-                const isHighlighted = isLevelHighlighted(schedule);
-                return (
-                  <View
-                    key={schedule.id || schedule.levelId}
-                    style={[
-                      styles.scheduleRow,
-                      isHighlighted && { backgroundColor: `${theme.primary}08` },
-                    ]}
-                  >
-                    <ThemedText
-                      style={[
-                        styles.scheduleCell,
-                        styles.scheduleLevelCell,
-                        isHighlighted && { color: theme.primary, fontWeight: "600" },
-                      ]}
-                    >
-                      {schedule.levelName}
-                    </ThemedText>
-                    <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
-                      {formatTimeDisplay(schedule.checkInTime)}
-                    </ThemedText>
-                    <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
-                      {formatTimeDisplay(schedule.warmupTime)}
-                    </ThemedText>
-                    <ThemedText
-                      style={[
-                        styles.scheduleCell,
-                        styles.scheduleTimeCell,
-                        { color: theme.primary, fontWeight: "500" },
-                      ]}
-                    >
-                      {formatTimeDisplay(schedule.competeTime)}
-                    </ThemedText>
+              {dateKeys.map((dateKey) => (
+                <View key={dateKey} style={styles.scheduleDateGroup}>
+                  {hasMultipleDates ? (
+                    <View style={styles.scheduleDateHeader}>
+                      <Feather name="calendar" size={14} color={theme.textSecondary} />
+                      <ThemedText style={styles.scheduleDateText}>{dateKey}</ThemedText>
+                    </View>
+                  ) : null}
+                  
+                  <View style={styles.scheduleTable}>
+                    <View style={[styles.scheduleRow, styles.scheduleHeaderRow]}>
+                      <ThemedText style={[styles.scheduleCell, styles.scheduleLevelCell]}>Level</ThemedText>
+                      <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Check-in</ThemedText>
+                      <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Warm-up</ThemedText>
+                      <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Compete</ThemedText>
+                    </View>
+
+                    {schedulesByDate[dateKey].map((schedule) => {
+                      const isHighlighted = isLevelHighlighted(schedule);
+                      return (
+                        <View
+                          key={schedule.id || schedule.levelId}
+                          style={[
+                            styles.scheduleRow,
+                            isHighlighted && { backgroundColor: `${theme.primary}08` },
+                          ]}
+                        >
+                          <ThemedText
+                            style={[
+                              styles.scheduleCell,
+                              styles.scheduleLevelCell,
+                              isHighlighted && { color: theme.primary, fontWeight: "600" },
+                            ]}
+                          >
+                            {schedule.levelName}
+                          </ThemedText>
+                          <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
+                            {formatTimeDisplay(schedule.checkInTime)}
+                          </ThemedText>
+                          <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
+                            {formatTimeDisplay(schedule.warmupTime)}
+                          </ThemedText>
+                          <ThemedText
+                            style={[
+                              styles.scheduleCell,
+                              styles.scheduleTimeCell,
+                              isHighlighted && { color: theme.primary, fontWeight: "500" },
+                            ]}
+                          >
+                            {formatTimeDisplay(schedule.competeTime)}
+                          </ThemedText>
+                        </View>
+                      );
+                    })}
                   </View>
-                );
-              })}
-            </View>
-          </Card>
-        ) : null}
+                </View>
+              ))}
+            </Card>
+          );
+        })() : null}
 
-        {event.sessionSchedules && event.sessionSchedules.length > 0 ? (
-          <Card style={styles.scheduleCard}>
-            <View style={styles.scheduleHeader}>
-              <Feather name="clock" size={18} color={theme.text} />
-              <ThemedText style={styles.scheduleTitle}>Schedule by Session</ThemedText>
-            </View>
-            <ThemedText secondary style={styles.scheduleSubtitle}>
-              Check-in, warm-up, and competition times for each session
-            </ThemedText>
+        {event.sessionSchedules && event.sessionSchedules.length > 0 ? (() => {
+          const sessionsByDate = event.sessionSchedules.reduce((acc, session) => {
+            const dateKey = session.scheduleDate 
+              ? formatDate(session.scheduleDate, "long")
+              : "Schedule";
+            if (!acc[dateKey]) acc[dateKey] = [];
+            acc[dateKey].push(session);
+            return acc;
+          }, {} as Record<string, typeof event.sessionSchedules>);
+          
+          const dateKeys = Object.keys(sessionsByDate);
+          const hasMultipleDates = dateKeys.length > 1 || (dateKeys.length === 1 && dateKeys[0] !== "Schedule");
 
-            <View style={styles.scheduleTable}>
-              <View style={[styles.scheduleRow, styles.scheduleHeaderRow]}>
-                <ThemedText style={[styles.scheduleCell, styles.scheduleLevelCell]}>Session</ThemedText>
-                <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Check-in</ThemedText>
-                <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Warm-up</ThemedText>
-                <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell, { color: theme.primary }]}>Compete</ThemedText>
+          return (
+            <Card style={styles.scheduleCard}>
+              <View style={styles.scheduleHeader}>
+                <Feather name="clock" size={18} color={theme.text} />
+                <ThemedText style={styles.scheduleTitle}>Schedule by Session</ThemedText>
               </View>
+              <ThemedText secondary style={styles.scheduleSubtitle}>
+                Check-in, warm-up, and competition times for each session
+              </ThemedText>
 
-              {event.sessionSchedules.map((session) => {
-                const isHighlighted = isSessionHighlighted(session);
-                return (
-                  <View
-                    key={session.id}
-                    style={[
-                      styles.scheduleRow,
-                      isHighlighted && { backgroundColor: `${theme.primary}08` },
-                    ]}
-                  >
-                    <ThemedText
-                      style={[
-                        styles.scheduleCell,
-                        styles.scheduleLevelCell,
-                        isHighlighted && { color: theme.primary, fontWeight: "600" },
-                      ]}
-                    >
-                      {session.sessionName || `Session ${session.sessionNumber}`}
-                    </ThemedText>
-                    <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
-                      {formatTimeDisplay(session.checkInTime)}
-                    </ThemedText>
-                    <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
-                      {formatTimeDisplay(session.warmupTime)}
-                    </ThemedText>
-                    <ThemedText
-                      style={[
-                        styles.scheduleCell,
-                        styles.scheduleTimeCell,
-                        { color: theme.primary, fontWeight: "500" },
-                      ]}
-                    >
-                      {formatTimeDisplay(session.competeTime)}
-                    </ThemedText>
+              {dateKeys.map((dateKey) => (
+                <View key={dateKey} style={styles.scheduleDateGroup}>
+                  {hasMultipleDates ? (
+                    <View style={styles.scheduleDateHeader}>
+                      <Feather name="calendar" size={14} color={theme.textSecondary} />
+                      <ThemedText style={styles.scheduleDateText}>{dateKey}</ThemedText>
+                    </View>
+                  ) : null}
+                  
+                  <View style={styles.scheduleTable}>
+                    <View style={[styles.scheduleRow, styles.scheduleHeaderRow]}>
+                      <ThemedText style={[styles.scheduleCell, styles.scheduleLevelCell]}>Session</ThemedText>
+                      <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Check-in</ThemedText>
+                      <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Warm-up</ThemedText>
+                      <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Compete</ThemedText>
+                    </View>
+
+                    {sessionsByDate[dateKey].map((session) => {
+                      const isHighlighted = isSessionHighlighted(session);
+                      return (
+                        <View
+                          key={session.id}
+                          style={[
+                            styles.scheduleRow,
+                            isHighlighted && { backgroundColor: `${theme.primary}08` },
+                          ]}
+                        >
+                          <ThemedText
+                            style={[
+                              styles.scheduleCell,
+                              styles.scheduleLevelCell,
+                              isHighlighted && { color: theme.primary, fontWeight: "600" },
+                            ]}
+                          >
+                            {session.sessionName || `Session ${session.sessionNumber}`}
+                          </ThemedText>
+                          <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
+                            {formatTimeDisplay(session.checkInTime)}
+                          </ThemedText>
+                          <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
+                            {formatTimeDisplay(session.warmupTime)}
+                          </ThemedText>
+                          <ThemedText
+                            style={[
+                              styles.scheduleCell,
+                              styles.scheduleTimeCell,
+                              isHighlighted && { color: theme.primary, fontWeight: "500" },
+                            ]}
+                          >
+                            {formatTimeDisplay(session.competeTime)}
+                          </ThemedText>
+                        </View>
+                      );
+                    })}
                   </View>
-                );
-              })}
-            </View>
-          </Card>
-        ) : null}
+                </View>
+              ))}
+            </Card>
+          );
+        })() : null}
       </ScrollView>
     </View>
   );
@@ -804,6 +854,20 @@ const styles = StyleSheet.create({
   scheduleSubtitle: {
     fontSize: 13,
     marginBottom: Spacing.md,
+  },
+  scheduleDateGroup: {
+    marginTop: Spacing.md,
+  },
+  scheduleDateHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    marginBottom: Spacing.sm,
+    paddingVertical: Spacing.xs,
+  },
+  scheduleDateText: {
+    fontSize: 14,
+    fontWeight: "600",
   },
   scheduleTable: {
     borderTopWidth: 1,
