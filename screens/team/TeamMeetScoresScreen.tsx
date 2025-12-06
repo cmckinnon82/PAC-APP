@@ -250,19 +250,25 @@ export default function TeamMeetScoresScreen() {
                 </View>
               </View>
 
-              <View style={styles.scoreRow}>
-                <View style={styles.scoreField}>
-                  <ThemedText secondary style={styles.scoreLabel}>All-Around</ThemedText>
-                  <View style={[styles.aaDisplay, { backgroundColor: `${theme.primary}10`, borderColor: theme.primary }]}>
-                    <ThemedText style={[styles.aaValue, { color: theme.primary }]}>
-                      {calculateAllAround(athlete) || "---"}
-                    </ThemedText>
-                  </View>
+              <View style={styles.allAroundSection}>
+                <ThemedText secondary style={styles.scoreLabel}>All-Around</ThemedText>
+                <View style={[styles.aaDisplay, { backgroundColor: `${theme.primary}10`, borderColor: theme.primary }]}>
+                  <ThemedText style={[styles.aaValue, { color: theme.primary }]}>
+                    {calculateAllAround(athlete) || "---"}
+                  </ThemedText>
                 </View>
-                <View style={styles.scoreField}>
+                {calculateAllAround(athlete) ? (
+                  <ThemedText secondary style={styles.aaBreakdown}>
+                    {athlete.vault || "0"} + {athlete.bars || "0"} + {athlete.beam || "0"} + {athlete.floor || "0"}
+                  </ThemedText>
+                ) : null}
+              </View>
+
+              <View style={styles.placementRow}>
+                <View style={styles.placementField}>
                   <ThemedText secondary style={styles.scoreLabel}>Placement</ThemedText>
                   <TextInput
-                    style={[styles.scoreInput, { backgroundColor: theme.backgroundSecondary, color: theme.text, borderColor: theme.border }]}
+                    style={[styles.scoreInput, styles.placementInput, { backgroundColor: theme.backgroundSecondary, color: theme.text, borderColor: theme.border }]}
                     value={athlete.placement}
                     onChangeText={(v) => updateScore(athlete.athleteId, "placement", v)}
                     keyboardType="number-pad"
@@ -412,6 +418,25 @@ const styles = StyleSheet.create({
   aaValue: {
     fontSize: 18,
     fontWeight: "700",
+  },
+  aaBreakdown: {
+    fontSize: 11,
+    textAlign: "center",
+    marginTop: Spacing.xs,
+  },
+  allAroundSection: {
+    alignItems: "center",
+    paddingVertical: Spacing.sm,
+  },
+  placementRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+  },
+  placementField: {
+    width: "50%",
+  },
+  placementInput: {
+    width: "100%",
   },
   saveButton: {
     flexDirection: "row",
