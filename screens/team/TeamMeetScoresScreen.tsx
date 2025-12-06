@@ -51,16 +51,17 @@ export default function TeamMeetScoresScreen() {
   const [savingAthleteId, setSavingAthleteId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (athletes && scoresData) {
+    if (athletes) {
       const newScores: Record<number, AthleteScoreEntry> = {};
+      const existingScores = scoresData?.scores || [];
       athletes.forEach((athlete: TeamAthlete) => {
-        const existingScore = scoresData.scores.find(
+        const existingScore = existingScores.find(
           (s) => s.athleteId === athlete.id
         );
         newScores[athlete.id] = {
           athleteId: athlete.id,
           athleteName: `${athlete.firstName} ${athlete.lastName}`,
-          levelName: athlete.levelName || "",
+          levelName: athlete.level || athlete.levelName || "",
           vault: existingScore?.vault?.toString() || "",
           bars: existingScore?.bars?.toString() || "",
           beam: existingScore?.beam?.toString() || "",
