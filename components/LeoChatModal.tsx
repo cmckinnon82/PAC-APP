@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useState } from "react";
+import React, { useRef, useCallback, useState, useEffect } from "react";
 import {
   StyleSheet,
   View,
@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNavigationState } from "@react-navigation/native";
 
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -35,9 +36,24 @@ export function LeoChatModal() {
   const isChatLoading = useAppStore((state) => state.isChatLoading);
   const setChatLoading = useAppStore((state) => state.setChatLoading);
 
+  const isInTeamPortal = useNavigationState((state) => {
+    const currentRoute = state?.routes?.[state.index];
+    return currentRoute?.name === "TeamPortal";
+  });
+
+  useEffect(() => {
+    if (isInTeamPortal && isLeoOpen) {
+      setLeoOpen(false);
+    }
+  }, [isInTeamPortal, isLeoOpen, setLeoOpen]);
+
   const handleClose = () => {
     setLeoOpen(false);
   };
+
+  if (isInTeamPortal) {
+    return null;
+  }
 
   const handleSend = useCallback(async () => {
     if (!inputText.trim() || isChatLoading) return;
