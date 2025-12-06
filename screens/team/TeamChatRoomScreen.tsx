@@ -289,10 +289,8 @@ export default function TeamChatRoomScreen() {
   };
 
   const handleShowReactionDetails = (reaction: ChatReaction) => {
-    if (reaction.reactedBy && reaction.reactedBy.length > 0) {
-      setSelectedReaction(reaction);
-      setShowReactionDetails(true);
-    }
+    setSelectedReaction(reaction);
+    setShowReactionDetails(true);
   };
 
   const getConnectionStatusText = () => {
@@ -552,19 +550,25 @@ export default function TeamChatRoomScreen() {
               </ThemedText>
             </View>
             <View style={styles.reactionDetailsList}>
-              {selectedReaction?.reactedBy?.map((member, index) => (
-                <View key={member.memberId} style={[
-                  styles.reactionDetailsItem,
-                  index < (selectedReaction.reactedBy?.length || 0) - 1 && { borderBottomWidth: 1, borderBottomColor: theme.border }
-                ]}>
-                  <View style={[styles.reactionMemberAvatar, { backgroundColor: `${theme.primary}20` }]}>
-                    <ThemedText style={[styles.reactionMemberInitial, { color: theme.primary }]}>
-                      {member.name.charAt(0).toUpperCase()}
-                    </ThemedText>
+              {selectedReaction?.reactedBy && selectedReaction.reactedBy.length > 0 ? (
+                selectedReaction.reactedBy.map((member, index) => (
+                  <View key={member.memberId} style={[
+                    styles.reactionDetailsItem,
+                    index < (selectedReaction.reactedBy?.length || 0) - 1 && { borderBottomWidth: 1, borderBottomColor: theme.border }
+                  ]}>
+                    <View style={[styles.reactionMemberAvatar, { backgroundColor: `${theme.primary}20` }]}>
+                      <ThemedText style={[styles.reactionMemberInitial, { color: theme.primary }]}>
+                        {member.name.charAt(0).toUpperCase()}
+                      </ThemedText>
+                    </View>
+                    <ThemedText style={styles.reactionMemberName}>{member.name}</ThemedText>
                   </View>
-                  <ThemedText style={styles.reactionMemberName}>{member.name}</ThemedText>
-                </View>
-              ))}
+                ))
+              ) : (
+                <ThemedText secondary style={styles.reactionNoDetails}>
+                  {selectedReaction?.count === 1 ? "1 person reacted" : `${selectedReaction?.count} people reacted`}
+                </ThemedText>
+              )}
             </View>
             <Pressable
               style={[styles.reactionDetailsCloseButton, { backgroundColor: theme.backgroundSecondary }]}
@@ -841,5 +845,10 @@ const styles = StyleSheet.create({
   reactionDetailsCloseText: {
     fontSize: 15,
     fontWeight: "500",
+  },
+  reactionNoDetails: {
+    fontSize: 14,
+    textAlign: "center",
+    paddingVertical: Spacing.md,
   },
 });
