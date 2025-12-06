@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import { StyleSheet, AppState, AppStateStatus } from "react-native";
-import { NavigationContainer } from "@react-navigation/native";
+import { NavigationContainer, NavigationState } from "@react-navigation/native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -30,6 +30,7 @@ const queryClient = new QueryClient({
 export default function App() {
   const [showWelcome, setShowWelcome] = useState(true);
   const loadPersistedState = useAppStore((state) => state.loadPersistedState);
+  const setIsInTeamPortal = useAppStore((state) => state.setIsInTeamPortal);
   const appState = useRef(AppState.currentState);
 
   useEffect(() => {
@@ -50,6 +51,12 @@ export default function App() {
     };
   }, []);
 
+  const handleNavigationStateChange = useCallback((state: NavigationState | undefined) => {
+    if (!state) return;
+    const currentRoute = state.routes[state.index];
+    setIsInTeamPortal(currentRoute?.name === "TeamPortal");
+  }, [setIsInTeamPortal]);
+
   if (showWelcome) {
     return (
       <ErrorBoundary>
@@ -67,7 +74,7 @@ export default function App() {
         <SafeAreaProvider>
           <GestureHandlerRootView style={styles.root}>
             <KeyboardProvider>
-              <NavigationContainer>
+              <NavigationContainer onStateChange={handleNavigationStateChange}>
                 <OfflineBanner />
                 <RootNavigator />
                 <LeoFAB />

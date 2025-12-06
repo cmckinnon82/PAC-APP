@@ -12,7 +12,6 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useNavigationState } from "@react-navigation/native";
 
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -35,11 +34,7 @@ export function LeoChatModal() {
   const updateLastAssistantMessage = useAppStore((state) => state.updateLastAssistantMessage);
   const isChatLoading = useAppStore((state) => state.isChatLoading);
   const setChatLoading = useAppStore((state) => state.setChatLoading);
-
-  const isInTeamPortal = useNavigationState((state) => {
-    const currentRoute = state?.routes?.[state.index];
-    return currentRoute?.name === "TeamPortal";
-  });
+  const isInTeamPortal = useAppStore((state) => state.isInTeamPortal);
 
   useEffect(() => {
     if (isInTeamPortal && isLeoOpen) {

@@ -17,6 +17,7 @@ interface AppState {
   dismissedAnnouncements: string[];
   isLeoOpen: boolean;
   isChatLoading: boolean;
+  isInTeamPortal: boolean;
   favoriteClasses: FavoriteClass[];
   notificationSettings: {
     classReminders: boolean;
@@ -35,6 +36,7 @@ interface AppState {
   dismissAnnouncement: (id: string) => void;
   setLeoOpen: (open: boolean) => void;
   setChatLoading: (loading: boolean) => void;
+  setIsInTeamPortal: (inTeamPortal: boolean) => void;
   loadPersistedState: () => Promise<void>;
   addFavoriteClass: (classId: string, className: string, programName: string) => void;
   removeFavoriteClass: (classId: string) => void;
@@ -59,6 +61,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   dismissedAnnouncements: [],
   isLeoOpen: false,
   isChatLoading: false,
+  isInTeamPortal: false,
   favoriteClasses: [],
   notificationSettings: {
     classReminders: true,
@@ -114,6 +117,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setChatLoading: (loading) => {
     set({ isChatLoading: loading });
+  },
+
+  setIsInTeamPortal: (inTeamPortal) => {
+    set({ isInTeamPortal: inTeamPortal });
   },
 
   addFavoriteClass: async (classId, className, programName) => {

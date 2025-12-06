@@ -2,7 +2,6 @@ import React from "react";
 import { StyleSheet, Pressable, Platform } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useNavigationState } from "@react-navigation/native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -21,12 +20,8 @@ export function LeoFAB() {
   const { theme, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const setLeoOpen = useAppStore((state) => state.setLeoOpen);
+  const isInTeamPortal = useAppStore((state) => state.isInTeamPortal);
   const scale = useSharedValue(1);
-
-  const isInTeamPortal = useNavigationState((state) => {
-    const currentRoute = state?.routes?.[state.index];
-    return currentRoute?.name === "TeamPortal";
-  });
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
