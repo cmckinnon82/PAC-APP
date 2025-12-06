@@ -77,9 +77,32 @@ export default function TeamAthletesScreen() {
   const levels = useMemo(() => {
     const levelNames = new Set<string>();
     athletes?.forEach(a => {
-      if (a.levelName) levelNames.add(a.levelName);
+      if (a.levelName) {
+        levelNames.add(a.levelName);
+      }
+      a.accessGroupNames?.forEach(name => {
+        const lowerName = name.toLowerCase();
+        if (
+          lowerName.startsWith("level ") ||
+          ["bronze", "silver", "gold", "platinum", "diamond"].includes(lowerName) ||
+          /^(xcel\s*)?(bronze|silver|gold|platinum|diamond)$/i.test(name)
+        ) {
+          levelNames.add(name);
+        }
+      });
     });
-    return ["All Levels", ...Array.from(levelNames).sort()];
+    const sortedLevels = Array.from(levelNames).sort((a, b) => {
+      const levelOrder = ["Level 1", "Level 2", "Level 3", "Level 4", "Level 5", 
+        "Level 6", "Level 7", "Level 8", "Level 9", "Level 10",
+        "Bronze", "Silver", "Gold", "Platinum", "Diamond"];
+      const aIdx = levelOrder.findIndex(l => a.toLowerCase() === l.toLowerCase());
+      const bIdx = levelOrder.findIndex(l => b.toLowerCase() === l.toLowerCase());
+      if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
+      if (aIdx !== -1) return -1;
+      if (bIdx !== -1) return 1;
+      return a.localeCompare(b);
+    });
+    return ["All Levels", ...sortedLevels];
   }, [athletes]);
 
   const filteredAthletes = useMemo(() => {
@@ -89,7 +112,9 @@ export default function TeamAthletesScreen() {
         `${athlete.firstName} ${athlete.lastName}`.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesTeam = selectedTeam === "All Teams" || 
         athlete.accessGroupNames?.includes(selectedTeam);
-      const matchesLevel = selectedLevel === "All Levels" || athlete.levelName === selectedLevel;
+      const matchesLevel = selectedLevel === "All Levels" || 
+        athlete.levelName === selectedLevel ||
+        athlete.accessGroupNames?.some(name => name.toLowerCase() === selectedLevel.toLowerCase());
       return matchesSearch && matchesTeam && matchesLevel;
     });
   }, [athletes, searchQuery, selectedTeam, selectedLevel]);
