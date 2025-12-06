@@ -159,7 +159,7 @@ export default function TeamAthletesScreen() {
             </View>
           )}
 
-          <ThemedText style={styles.athleteName} numberOfLines={1}>
+          <ThemedText style={styles.athleteName} numberOfLines={2}>
             {item.firstName} {item.lastName}
           </ThemedText>
           <ThemedText secondary style={styles.teamName} numberOfLines={1}>
@@ -543,34 +543,33 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   levelBadge: {
-    position: "absolute",
-    top: Spacing.sm,
-    right: Spacing.sm,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 2,
     borderRadius: BorderRadius.sm,
+    marginBottom: Spacing.sm,
+    alignSelf: "center",
   },
   levelText: {
     fontSize: 10,
     fontWeight: "600",
   },
   avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: Spacing.md,
   },
   avatarImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     marginBottom: Spacing.md,
   },
   avatarText: {
     color: "#FFFFFF",
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: "600",
   },
   athleteName: {
