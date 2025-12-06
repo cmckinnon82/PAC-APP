@@ -1,21 +1,14 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
-import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
+import { BottomTabBarHeightContext } from "@react-navigation/bottom-tabs";
+import { useContext } from "react";
 
 import { Spacing } from "@/constants/theme";
-
-function useTabBarHeightSafe(): number {
-  try {
-    return useBottomTabBarHeight();
-  } catch {
-    return 0;
-  }
-}
 
 export function useScreenInsets() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  const tabBarHeight = useTabBarHeightSafe();
+  const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
 
   return {
     paddingTop: headerHeight + Spacing.xl,
