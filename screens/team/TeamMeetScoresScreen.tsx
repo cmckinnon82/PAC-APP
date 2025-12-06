@@ -100,18 +100,22 @@ export default function TeamMeetScoresScreen() {
 
   const handleSaveAthlete = async (athlete: AthleteScoreEntry) => {
     setSavingAthleteId(athlete.athleteId);
+    const scoreData = {
+      athleteId: athlete.athleteId,
+      vault: athlete.vault ? parseFloat(athlete.vault) : undefined,
+      bars: athlete.bars ? parseFloat(athlete.bars) : undefined,
+      beam: athlete.beam ? parseFloat(athlete.beam) : undefined,
+      floor: athlete.floor ? parseFloat(athlete.floor) : undefined,
+      placement: athlete.placement ? parseInt(athlete.placement, 10) : undefined,
+    };
+    console.log("[Scores] Saving score for athlete:", athlete.athleteName, scoreData);
     try {
-      await submitScore.mutateAsync({
-        athleteId: athlete.athleteId,
-        vault: athlete.vault ? parseFloat(athlete.vault) : undefined,
-        bars: athlete.bars ? parseFloat(athlete.bars) : undefined,
-        beam: athlete.beam ? parseFloat(athlete.beam) : undefined,
-        floor: athlete.floor ? parseFloat(athlete.floor) : undefined,
-        placement: athlete.placement ? parseInt(athlete.placement, 10) : undefined,
-      });
+      const result = await submitScore.mutateAsync(scoreData);
+      console.log("[Scores] Save result:", result);
       Alert.alert("Success", `Scores saved for ${athlete.athleteName}`);
-    } catch (error) {
-      Alert.alert("Error", "Failed to save scores. Please try again.");
+    } catch (error: any) {
+      console.error("[Scores] Save error:", error);
+      Alert.alert("Error", error?.message || "Failed to save scores. Please try again.");
     } finally {
       setSavingAthleteId(null);
     }
