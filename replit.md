@@ -56,3 +56,15 @@ Endpoints for registering/unregistering device tokens and updating notification 
 Base URL: `https://www.pioneerathleticcenter.com/api/team-app`
 Authentication via `X-API-Key` header and JWT Bearer tokens.
 Endpoints for user authentication (register/login), member profile management, announcements, events with RSVP, and group listings.
+
+### Team Chat WebSocket
+WebSocket URL: `wss://pioneerathleticcenter.com/ws/chat?token=JWT_TOKEN&roomId=ROOM_ID`
+Real-time chat with the following features:
+- **Connection Management**: Automatic disconnect on app background, reconnect on foreground
+- **Reconnection**: Exponential backoff with max 10 attempts
+- **Message Types**:
+  - Incoming: `connected`, `new_message`, `reaction_updated`, `user_typing`, `message_deleted`, `message_edited`
+  - Outgoing: `join_room`, `leave_room`, `send_message`, `typing`, `add_reaction`, `remove_reaction`
+- **Fallback**: REST API endpoints used when WebSocket unavailable
+- **Typing Indicators**: Throttled outgoing, TTL-based auto-expiry for incoming
+- **Emoji Reactions**: Unicode emojis synced with web app (thumbs_up, heart, laugh, star_eyes, surprised, fire, party, clap)
