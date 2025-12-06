@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
+  Keyboard,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -134,6 +135,8 @@ export default function TeamChatRoomScreen() {
       Alert.alert("Offline", "You need to be online to send messages.");
       return;
     }
+
+    Keyboard.dismiss();
 
     if (wsConnected) {
       wsSendMessage(trimmedMessage);
@@ -600,7 +603,7 @@ const styles = StyleSheet.create({
     maxHeight: 100,
   },
   textInput: {
-    fontSize: 15,
+    fontSize: 16,
     minHeight: 20,
   },
   sendButton: {
