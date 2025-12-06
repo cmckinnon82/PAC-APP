@@ -101,6 +101,7 @@ export interface TeamEvent {
   distanceMiles?: number;
   durationMinutes?: number;
   schedulingType?: SchedulingType;
+  scheduleType?: "level" | "session";
   currentRsvpCount: number;
   isPublished: boolean;
   groups: TeamAccessGroup[];
@@ -114,22 +115,28 @@ export interface TeamEvent {
 }
 
 export interface LevelSchedule {
+  id: number;
   levelId: number;
   levelName: string;
-  warmUpTime: string;
-  competeTime: string;
-  notes?: string;
+  sortOrder?: number;
+  scheduleDate?: string | null;
+  checkInTime?: string | null;
+  warmupTime?: string | null;
+  competeTime?: string | null;
+  notes?: string | null;
 }
 
 export interface SessionSchedule {
   id: number;
   sessionNumber: number;
-  sessionName?: string;
-  warmUpTime: string;
-  competeTime: string;
-  notes?: string;
-  athletes: TeamAthlete[];
-  athleteIds: number[];
+  sessionName?: string | null;
+  scheduleDate?: string | null;
+  checkInTime?: string | null;
+  warmupTime?: string | null;
+  competeTime?: string | null;
+  notes?: string | null;
+  athletes?: TeamAthlete[];
+  athleteIds?: number[];
 }
 
 export interface AthleteRsvp {

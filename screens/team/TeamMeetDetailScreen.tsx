@@ -397,11 +397,11 @@ export default function TeamMeetDetailScreen() {
                 <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell, { color: theme.primary }]}>Compete</ThemedText>
               </View>
 
-              {event.levelSchedules.map((schedule, index) => {
+              {event.levelSchedules.map((schedule) => {
                 const isHighlighted = schedule.levelName === "Level 8";
                 return (
                   <View
-                    key={schedule.levelId}
+                    key={schedule.id || schedule.levelId}
                     style={[
                       styles.scheduleRow,
                       isHighlighted && { backgroundColor: `${theme.primary}08` },
@@ -417,10 +417,10 @@ export default function TeamMeetDetailScreen() {
                       {schedule.levelName}
                     </ThemedText>
                     <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
-                      {formatTimeDisplay((schedule as any).checkInTime)}
+                      {formatTimeDisplay(schedule.checkInTime)}
                     </ThemedText>
                     <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
-                      {formatTimeDisplay(schedule.warmUpTime)}
+                      {formatTimeDisplay(schedule.warmupTime)}
                     </ThemedText>
                     <ThemedText
                       style={[
@@ -434,6 +434,50 @@ export default function TeamMeetDetailScreen() {
                   </View>
                 );
               })}
+            </View>
+          </Card>
+        ) : null}
+
+        {event.sessionSchedules && event.sessionSchedules.length > 0 ? (
+          <Card style={styles.scheduleCard}>
+            <View style={styles.scheduleHeader}>
+              <Feather name="clock" size={18} color={theme.text} />
+              <ThemedText style={styles.scheduleTitle}>Schedule by Session</ThemedText>
+            </View>
+            <ThemedText secondary style={styles.scheduleSubtitle}>
+              Check-in, warm-up, and competition times for each session
+            </ThemedText>
+
+            <View style={styles.scheduleTable}>
+              <View style={[styles.scheduleRow, styles.scheduleHeaderRow]}>
+                <ThemedText style={[styles.scheduleCell, styles.scheduleLevelCell]}>Session</ThemedText>
+                <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Check-in</ThemedText>
+                <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Warm-up</ThemedText>
+                <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell, { color: theme.primary }]}>Compete</ThemedText>
+              </View>
+
+              {event.sessionSchedules.map((session) => (
+                <View key={session.id} style={styles.scheduleRow}>
+                  <ThemedText style={[styles.scheduleCell, styles.scheduleLevelCell]}>
+                    {session.sessionName || `Session ${session.sessionNumber}`}
+                  </ThemedText>
+                  <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
+                    {formatTimeDisplay(session.checkInTime)}
+                  </ThemedText>
+                  <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
+                    {formatTimeDisplay(session.warmupTime)}
+                  </ThemedText>
+                  <ThemedText
+                    style={[
+                      styles.scheduleCell,
+                      styles.scheduleTimeCell,
+                      { color: theme.primary, fontWeight: "500" },
+                    ]}
+                  >
+                    {formatTimeDisplay(session.competeTime)}
+                  </ThemedText>
+                </View>
+              ))}
             </View>
           </Card>
         ) : null}
