@@ -103,8 +103,10 @@ export function useTeamChatSocket({ roomId, onNewMessage, onReactionUpdate }: Us
         break;
 
       case "reaction_updated":
+        console.log("[ChatSocketHook] Received reaction_updated:", JSON.stringify(data));
         if (data.roomId === roomId && data.messageId && data.message) {
           const updatedMessage = transformKeys(data.message) as TeamChatMessage;
+          console.log("[ChatSocketHook] Transformed message reactions:", JSON.stringify(updatedMessage.reactions));
           
           queryClient.setQueryData(
             ["teamChatMessages", roomId],

@@ -394,12 +394,18 @@ class TeamApiClient {
     
     if (Array.isArray(result)) {
       const limit = params?.limit || 50;
+      if (result.length > 0) {
+        console.log("[TeamAPI] First message reactions:", JSON.stringify(result[0].reactions));
+      }
       return {
         messages: result,
         hasMore: result.length >= limit,
       };
     }
     
+    if (result.messages && result.messages.length > 0) {
+      console.log("[TeamAPI] First message reactions:", JSON.stringify(result.messages[0].reactions));
+    }
     return result;
   }
 

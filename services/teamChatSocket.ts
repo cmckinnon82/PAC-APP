@@ -215,6 +215,7 @@ class TeamChatSocketService {
   }
 
   sendReaction(roomId: number, messageId: number, emoji: string): void {
+    console.log("[ChatSocket] Sending add_reaction:", roomId, messageId, emoji);
     this.send({ type: "add_reaction", roomId, messageId, emoji });
   }
 
