@@ -245,8 +245,9 @@ const styles = StyleSheet.create({
   },
   dateBadge: {
     width: 56,
+    height: 56,
     alignItems: "center",
-    paddingVertical: Spacing.sm,
+    justifyContent: "center",
     borderRadius: BorderRadius.md,
     marginRight: Spacing.md,
   },
