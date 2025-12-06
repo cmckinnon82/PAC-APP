@@ -63,7 +63,6 @@ export default function TeamAthletesScreen() {
   const [selectedTeam, setSelectedTeam] = useState("All Teams");
   const [selectedLevel, setSelectedLevel] = useState("All Levels");
   const [activePicker, setActivePicker] = useState<"view" | "level" | null>(null);
-  const [selectedAthlete, setSelectedAthlete] = useState<TeamAthlete | null>(null);
 
   const goBack = () => {
     navigation.goBack();
@@ -134,115 +133,37 @@ export default function TeamAthletesScreen() {
     const teamDisplay = item.accessGroupNames?.join(", ") || "";
 
     return (
-      <Pressable onPress={() => setSelectedAthlete(item)}>
-        <Card style={styles.athleteCard}>
-          {athleteLevel ? (
-            <View style={[styles.levelBadge, { backgroundColor: `${levelColor}15` }]}>
-              <ThemedText style={[styles.levelText, { color: levelColor }]}>
-                {athleteLevel}
-              </ThemedText>
-            </View>
-          ) : null}
-          
-          {item.photoUrl ? (
-            <Image
-              source={{ uri: item.photoUrl }}
-              style={styles.avatarImage}
-              contentFit="cover"
-              transition={200}
-            />
-          ) : (
-            <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
-              <ThemedText style={styles.avatarText}>
-                {getInitials(item.firstName, item.lastName)}
-              </ThemedText>
-            </View>
-          )}
-
-          <ThemedText style={styles.athleteName} numberOfLines={2}>
-            {item.firstName} {item.lastName}
-          </ThemedText>
-          <ThemedText secondary style={styles.teamName} numberOfLines={1}>
-            {teamDisplay}
-          </ThemedText>
-        </Card>
-      </Pressable>
-    );
-  };
-
-  const renderAthleteDetailModal = () => {
-    if (!selectedAthlete) return null;
-    
-    const avatarColor = getAvatarColor(selectedAthlete.firstName);
-    const athleteLevel = selectedAthlete.level || selectedAthlete.levelName;
-    const levelColor = LEVEL_COLORS[athleteLevel || ""] || theme.primary;
-    const teamDisplay = selectedAthlete.accessGroupNames?.join(", ") || "";
-    const guardianDisplay = selectedAthlete.guardianNames?.join(", ");
-
-    return (
-      <Modal
-        visible={!!selectedAthlete}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSelectedAthlete(null)}
-      >
-        <View style={styles.detailModalOverlay}>
-          <Pressable style={styles.detailModalBackdrop} onPress={() => setSelectedAthlete(null)} />
-          <View style={[styles.detailModalContent, { backgroundColor: theme.backgroundRoot }]}>
-            <Pressable 
-              onPress={() => setSelectedAthlete(null)} 
-              style={[styles.detailCloseButton, { backgroundColor: theme.backgroundSecondary }]}
-            >
-              <Feather name="x" size={24} color={theme.text} />
-            </Pressable>
-            
-            {selectedAthlete.photoUrl ? (
-              <Image
-                source={{ uri: selectedAthlete.photoUrl }}
-                style={styles.detailAvatarImage}
-                contentFit="cover"
-                transition={300}
-              />
-            ) : (
-              <View style={[styles.detailAvatar, { backgroundColor: avatarColor }]}>
-                <ThemedText style={styles.detailAvatarText}>
-                  {getInitials(selectedAthlete.firstName, selectedAthlete.lastName)}
-                </ThemedText>
-              </View>
-            )}
-            
-            <ThemedText style={styles.detailName}>
-              {selectedAthlete.firstName} {selectedAthlete.lastName}
+      <Card style={styles.athleteCard}>
+        {athleteLevel ? (
+          <View style={[styles.levelBadge, { backgroundColor: `${levelColor}15` }]}>
+            <ThemedText style={[styles.levelText, { color: levelColor }]}>
+              {athleteLevel}
             </ThemedText>
-            
-            {athleteLevel ? (
-              <View style={[styles.detailLevelBadge, { backgroundColor: `${levelColor}20` }]}>
-                <ThemedText style={[styles.detailLevelText, { color: levelColor }]}>
-                  {athleteLevel}
-                </ThemedText>
-              </View>
-            ) : null}
-            
-            {teamDisplay ? (
-              <View style={styles.detailInfoRow}>
-                <Feather name="users" size={16} color={theme.textSecondary} />
-                <ThemedText secondary style={styles.detailInfoText}>
-                  {teamDisplay}
-                </ThemedText>
-              </View>
-            ) : null}
-            
-            {guardianDisplay ? (
-              <View style={styles.detailInfoRow}>
-                <Feather name="user" size={16} color={theme.textSecondary} />
-                <ThemedText secondary style={styles.detailInfoText}>
-                  Guardian: {guardianDisplay}
-                </ThemedText>
-              </View>
-            ) : null}
           </View>
-        </View>
-      </Modal>
+        ) : null}
+        
+        {item.photoUrl ? (
+          <Image
+            source={{ uri: item.photoUrl }}
+            style={styles.avatarImage}
+            contentFit="cover"
+            transition={200}
+          />
+        ) : (
+          <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
+            <ThemedText style={styles.avatarText}>
+              {getInitials(item.firstName, item.lastName)}
+            </ThemedText>
+          </View>
+        )}
+
+        <ThemedText style={styles.athleteName} numberOfLines={1}>
+          {item.firstName} {item.lastName}
+        </ThemedText>
+        <ThemedText secondary style={styles.teamName} numberOfLines={1}>
+          {teamDisplay}
+        </ThemedText>
+      </Card>
     );
   };
 
@@ -419,8 +340,6 @@ export default function TeamAthletesScreen() {
         setSelectedLevel,
         "level"
       )}
-
-      {renderAthleteDetailModal()}
     </View>
   );
 }
@@ -543,11 +462,12 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   levelBadge: {
+    position: "absolute",
+    top: Spacing.sm,
+    right: Spacing.sm,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 2,
     borderRadius: BorderRadius.sm,
-    marginBottom: Spacing.sm,
-    alignSelf: "center",
   },
   levelText: {
     fontSize: 10,
@@ -556,7 +476,7 @@ const styles = StyleSheet.create({
   avatar: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: BorderRadius.full,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: Spacing.md,
@@ -564,12 +484,12 @@ const styles = StyleSheet.create({
   avatarImage: {
     width: 64,
     height: 64,
-    borderRadius: 32,
+    borderRadius: BorderRadius.full,
     marginBottom: Spacing.md,
   },
   avatarText: {
     color: "#FFFFFF",
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: "600",
   },
   athleteName: {
@@ -663,80 +583,5 @@ const styles = StyleSheet.create({
   },
   modalOptionText: {
     fontSize: 16,
-  },
-  detailModalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.75)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  detailModalBackdrop: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  detailModalContent: {
-    width: "85%",
-    maxWidth: 340,
-    borderRadius: BorderRadius.xl,
-    padding: Spacing.xl,
-    alignItems: "center",
-  },
-  detailCloseButton: {
-    position: "absolute",
-    top: Spacing.md,
-    right: Spacing.md,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 10,
-  },
-  detailAvatarImage: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    marginBottom: Spacing.lg,
-  },
-  detailAvatar: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: Spacing.lg,
-  },
-  detailAvatarText: {
-    fontSize: 56,
-    fontWeight: "700",
-    color: "#FFFFFF",
-  },
-  detailName: {
-    fontSize: 24,
-    fontWeight: "700",
-    textAlign: "center",
-    marginBottom: Spacing.sm,
-  },
-  detailLevelBadge: {
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-    borderRadius: BorderRadius.lg,
-    marginBottom: Spacing.lg,
-  },
-  detailLevelText: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  detailInfoRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.sm,
-    marginBottom: Spacing.sm,
-  },
-  detailInfoText: {
-    fontSize: 14,
   },
 });
