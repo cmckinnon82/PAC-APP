@@ -45,15 +45,68 @@ function transformKeys(obj: unknown): unknown {
   return obj;
 }
 
+interface RawReaction {
+  id: number;
+  messageId: number;
+  memberId: number;
+  emoji: string;
+  createdAt: string;
+}
+
+interface AggregatedReaction {
+  emoji: string;
+  count: number;
+  userReacted: boolean;
+}
+
+function aggregateReactions(rawReactions: RawReaction[] | null | undefined, currentMemberId: number | undefined): AggregatedReaction[] {
+  if (!rawReactions || !Array.isArray(rawReactions) || rawReactions.length === 0) {
+    return [];
+  }
+  
+  const reactionMap = new Map<string, { count: number; userReacted: boolean }>();
+  
+  for (const reaction of rawReactions) {
+    const emoji = reaction.emoji;
+    const existing = reactionMap.get(emoji);
+    if (existing) {
+      existing.count += 1;
+      if (currentMemberId && reaction.memberId === currentMemberId) {
+        existing.userReacted = true;
+      }
+    } else {
+      reactionMap.set(emoji, {
+        count: 1,
+        userReacted: currentMemberId ? reaction.memberId === currentMemberId : false,
+      });
+    }
+  }
+  
+  return Array.from(reactionMap.entries()).map(([emoji, data]) => ({
+    emoji,
+    count: data.count,
+    userReacted: data.userReacted,
+  }));
+}
+
 class TeamApiClient {
   private baseUrl: string;
   private apiKey: string;
   private token: string | null = null;
   private tokenLoaded = false;
+  private currentMemberId: number | undefined = undefined;
 
   constructor(baseUrl: string) {
     this.baseUrl = baseUrl;
     this.apiKey = process.env.EXPO_PUBLIC_TEAM_API_KEY || "";
+  }
+
+  setCurrentMemberId(memberId: number | undefined): void {
+    this.currentMemberId = memberId;
+  }
+
+  getCurrentMemberId(): number | undefined {
+    return this.currentMemberId;
   }
 
   async loadToken(): Promise<string | null> {
