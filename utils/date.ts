@@ -22,26 +22,52 @@
  */
 
 /**
+ * Normalizes a date string to extract the intended date portion.
+ * 
+ * The API may return:
+ * 1. Pure date strings: "2025-12-05" - use as-is
+ * 2. Midnight UTC (all-day events): "2025-12-05T00:00:00Z" - extract date portion
+ * 3. Timed events with real times: "2025-12-13T23:00:00Z" - convert to local timezone
+ * 
+ * For midnight UTC strings, we extract the date portion directly to avoid timezone shifts.
+ * For timed events, we convert to local timezone to get the correct local date.
+ */
+function normalizeDateString(dateString: string): string {
+  if (!dateString || typeof dateString !== "string") return "";
+  
+  // Check if this is a midnight UTC timestamp (all-day event pattern)
+  // These look like "2025-12-05T00:00:00Z" or "2025-12-05T00:00:00.000Z"
+  const midnightPattern = /^(\d{4}-\d{2}-\d{2})T00:00:00(?:\.000)?Z$/;
+  const midnightMatch = dateString.match(midnightPattern);
+  if (midnightMatch) {
+    return midnightMatch[1]; // Return just the date portion
+  }
+  
+  // For timed UTC events (ending in Z or with timezone offset), convert to local
+  if (dateString.endsWith("Z") || dateString.match(/[+-]\d{2}:\d{2}$/)) {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "";
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+  
+  // For other formats, extract date portion before "T"
+  return dateString.split("T")[0];
+}
+
+/**
  * Parses a date string as a local date (not UTC).
  * Handles multiple formats: "YYYY-MM-DD", "YYYY-MM-DDTHH:MM:SS", "YYYY-MM-DDTHH:MM:SSZ"
- * 
- * For UTC strings (ending in Z or with timezone offset), this properly converts
- * to local timezone before extracting the date.
  * 
  * ALWAYS use this instead of `new Date(dateString)` for API date strings.
  */
 export function parseLocalDate(dateString: string): Date {
-  // If the string ends with Z or has timezone offset, it's UTC - parse and convert to local
-  if (dateString.endsWith("Z") || dateString.match(/[+-]\d{2}:\d{2}$/)) {
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return new Date(NaN);
-    // Return a new date with just the local date components (at midnight)
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  }
+  const normalized = normalizeDateString(dateString);
+  if (!normalized) return new Date(NaN);
   
-  // Otherwise, extract the date part and parse as local
-  const datePart = dateString.split("T")[0];
-  const parts = datePart.split("-");
+  const parts = normalized.split("-");
   if (parts.length >= 3) {
     const [year, month, day] = parts.map(Number);
     return new Date(year, month - 1, day);
@@ -177,34 +203,22 @@ export function extractDatePart(dateString: string | null | undefined): string {
 }
 
 /**
- * Gets the local date string (YYYY-MM-DD) from any date string.
- * Properly handles UTC strings by converting to local timezone first.
+ * Gets the normalized date string (YYYY-MM-DD) from any date string.
+ * Uses the same normalization logic as parseLocalDate for consistency.
  */
 export function getLocalDateString(dateString: string | null | undefined): string {
   if (!dateString || typeof dateString !== "string") return "";
-  
-  // If the string ends with Z or has timezone offset, it's UTC - parse it properly
-  if (dateString.endsWith("Z") || dateString.match(/[+-]\d{2}:\d{2}$/)) {
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return "";
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  }
-  
-  // Otherwise, just extract the date part (it's already local)
-  return dateString.split("T")[0];
+  return normalizeDateString(dateString);
 }
 
 /**
- * Checks if two date strings represent the same calendar day in local timezone.
- * Properly handles UTC timestamps by converting to local timezone first.
+ * Checks if two date strings represent the same calendar day.
+ * Uses the same normalization logic to handle midnight UTC and timed events correctly.
  */
 export function isSameDay(date1: string | null | undefined, date2: string | null | undefined): boolean {
   if (!date1 || !date2) return !date1 && !date2;
-  const d1 = getLocalDateString(date1);
-  const d2 = getLocalDateString(date2);
+  const d1 = normalizeDateString(date1);
+  const d2 = normalizeDateString(date2);
   return d1 === d2;
 }
 
