@@ -134,35 +134,38 @@ export default function TeamAthletesScreen() {
 
     return (
       <Card style={styles.athleteCard}>
-        {athleteLevel ? (
-          <View style={[styles.levelBadge, { backgroundColor: `${levelColor}15` }]}>
-            <ThemedText style={[styles.levelText, { color: levelColor }]}>
-              {athleteLevel}
-            </ThemedText>
-          </View>
-        ) : null}
-        
-        {item.photoUrl ? (
-          <Image
-            source={{ uri: item.photoUrl }}
-            style={styles.avatarImage}
-            contentFit="cover"
-            transition={200}
-          />
-        ) : (
-          <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
-            <ThemedText style={styles.avatarText}>
-              {getInitials(item.firstName, item.lastName)}
-            </ThemedText>
-          </View>
-        )}
+        <View style={styles.imageBanner}>
+          {item.photoUrl ? (
+            <Image
+              source={{ uri: item.photoUrl }}
+              style={styles.bannerImage}
+              contentFit="cover"
+              transition={200}
+            />
+          ) : (
+            <View style={[styles.bannerPlaceholder, { backgroundColor: avatarColor }]}>
+              <ThemedText style={styles.bannerInitials}>
+                {getInitials(item.firstName, item.lastName)}
+              </ThemedText>
+            </View>
+          )}
+          {athleteLevel ? (
+            <View style={[styles.levelBadge, { backgroundColor: `${levelColor}20`, borderColor: levelColor }]}>
+              <ThemedText style={[styles.levelText, { color: levelColor }]}>
+                {athleteLevel}
+              </ThemedText>
+            </View>
+          ) : null}
+        </View>
 
-        <ThemedText style={styles.athleteName} numberOfLines={1}>
-          {item.firstName} {item.lastName}
-        </ThemedText>
-        <ThemedText secondary style={styles.teamName} numberOfLines={1}>
-          {teamDisplay}
-        </ThemedText>
+        <View style={styles.cardContent}>
+          <ThemedText style={styles.athleteName} numberOfLines={1}>
+            {item.firstName} {item.lastName}
+          </ThemedText>
+          <ThemedText secondary style={styles.teamName} numberOfLines={1}>
+            {teamDisplay}
+          </ThemedText>
+        </View>
       </Card>
     );
   };
@@ -457,40 +460,45 @@ const styles = StyleSheet.create({
   },
   athleteCard: {
     width: "48%",
-    alignItems: "center",
-    padding: Spacing.lg,
+    padding: 0,
+    overflow: "hidden",
+  },
+  imageBanner: {
+    width: "100%",
+    height: 80,
     position: "relative",
+  },
+  bannerImage: {
+    width: "100%",
+    height: "100%",
+  },
+  bannerPlaceholder: {
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bannerInitials: {
+    color: "#FFFFFF",
+    fontSize: 28,
+    fontWeight: "700",
   },
   levelBadge: {
     position: "absolute",
-    top: Spacing.sm,
-    right: Spacing.sm,
+    bottom: Spacing.xs,
+    right: Spacing.xs,
     paddingHorizontal: Spacing.sm,
     paddingVertical: 2,
     borderRadius: BorderRadius.sm,
+    borderWidth: 1,
   },
   levelText: {
     fontSize: 10,
     fontWeight: "600",
   },
-  avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: BorderRadius.full,
+  cardContent: {
+    padding: Spacing.md,
     alignItems: "center",
-    justifyContent: "center",
-    marginBottom: Spacing.md,
-  },
-  avatarImage: {
-    width: 64,
-    height: 64,
-    borderRadius: BorderRadius.full,
-    marginBottom: Spacing.md,
-  },
-  avatarText: {
-    color: "#FFFFFF",
-    fontSize: 20,
-    fontWeight: "600",
   },
   athleteName: {
     fontSize: 14,
