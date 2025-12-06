@@ -1,0 +1,85 @@
+Here are the Level Schedules & Session Schedules API details:
+
+Event Response Includes Schedules
+When fetching an event via GET /api/team-app/events/:id, the response includes:
+
+{
+  "id": 1,
+  "title": "Holiday Invitational",
+  "eventType": "competition",
+  "scheduleType": "level",      // "level" (80% of meets) or "session" (20%)
+  
+  "levelSchedules": [
+    {
+      "id": 1,
+      "levelId": 1,
+      "levelName": "Level 1",
+      "sortOrder": 1,
+      "scheduleDate": null,
+      "checkInTime": "8:00am",
+      "warmupTime": null,
+      "competeTime": "9:30am",
+      "notes": null
+    },
+    {
+      "id": 2,
+      "levelId": 2,
+      "levelName": "Level 2",
+      "sortOrder": 2,
+      "scheduleDate": null,
+      "checkInTime": "11:00am",
+      "warmupTime": null,
+      "competeTime": "12:00pm",
+      "notes": null
+    }
+  ],
+  
+  "sessionSchedules": []  // Used when scheduleType = "session"
+}
+
+Database Schema
+Level Schedules (team_app_event_level_schedules)
+Field	Type	Description
+eventId	integer	Competition ID
+levelId	integer	References level (Level 1, Level 2, etc.)
+scheduleDate	timestamp	For multi-day meets - which day
+checkInTime	text	e.g., "8:00am"
+warmupTime	text	e.g., "9:00am"
+competeTime	text	e.g., "9:30am"
+notes	text	Optional notes
+Session Schedules (team_app_event_session_schedules)
+Field	Type	Description
+eventId	integer	Competition ID
+sessionNumber	integer	1, 2, 3, etc.
+sessionName	text	e.g., "Morning Session"
+scheduleDate	timestamp	For multi-day meets
+checkInTime	text	e.g., "8:00am"
+warmupTime	text	e.g., "9:00am"
+competeTime	text	e.g., "9:30am"
+notes	text	Optional notes
+Admin API for Managing Schedules
+Create/Update Event with Level Schedules
+POST /api/admin/team-app/events
+PATCH /api/admin/team-app/events/:id
+
+Request Body:
+
+{
+  "title": "Holiday Invitational",
+  "eventType": "competition",
+  "scheduleType": "level",
+  "levelIds": [1, 2, 8],
+  "levelSchedules": [
+    { "levelId": 1, "checkInTime": "8:00am", "warmupTime": null, "competeTime": "9:30am" },
+    { "levelId": 2, "checkInTime": "11:00am", "warmupTime": null, "competeTime": "12:00pm" },
+    { "levelId": 8, "checkInTime": "1:00pm", "warmupTime": null, "competeTime": "2:00pm" }
+  ]
+}
+
+Get Level Schedules (Admin)
+GET /api/admin/team-app/events/:id/level-schedules
+
+Schedule Types
+Type	Usage	Description
+level	80%	Schedules organized by gymnast level (Level 1, 2, 3...)
+session	20%	Schedules organized by session (Session 1, 2, 3...) with manual athlete assignment

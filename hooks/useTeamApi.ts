@@ -100,6 +100,32 @@ export function useTeamEventRsvp(eventId: number) {
   });
 }
 
+export function useAthleteRsvps(eventId: number) {
+  const isAuthenticated = useTeamAuthStore((state) => state.isAuthenticated);
+
+  return useQuery({
+    queryKey: ["athleteRsvps", eventId],
+    queryFn: () => teamApiClient.getAthleteRsvps(eventId),
+    enabled: isAuthenticated && !!eventId,
+    staleTime: STALE_TIME,
+  });
+}
+
+export function useSubmitAthleteRsvp(eventId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: { athleteId: number; status: "yes" | "no"; notes?: string }) =>
+      teamApiClient.submitAthleteRsvp(eventId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["athleteRsvps", eventId] });
+      queryClient.invalidateQueries({ queryKey: ["teamEvent", eventId] });
+      queryClient.invalidateQueries({ queryKey: ["teamEvents"] });
+      queryClient.invalidateQueries({ queryKey: ["teamUpcomingEvents"] });
+    },
+  });
+}
+
 export function useTeamDocuments() {
   const isAuthenticated = useTeamAuthStore((state) => state.isAuthenticated);
 

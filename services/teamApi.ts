@@ -22,6 +22,7 @@ import type {
   SendMessageRequest,
   TeamApiError as TeamApiErrorType,
   NotificationPreferences,
+  AthleteRsvp,
 } from "@/types/teamApi";
 
 const TEAM_API_BASE_URL = "https://pioneerathleticcenter.com/api/team-app";
@@ -335,6 +336,20 @@ class TeamApiClient {
 
   async getEvent(id: number): Promise<TeamEvent> {
     return this.fetch<TeamEvent>(`/events/${id}`);
+  }
+
+  async getAthleteRsvps(eventId: number): Promise<AthleteRsvp[]> {
+    return this.fetch<AthleteRsvp[]>(`/events/${eventId}/athlete-rsvps`);
+  }
+
+  async submitAthleteRsvp(
+    eventId: number,
+    data: { athleteId: number; status: "yes" | "no"; notes?: string }
+  ): Promise<AthleteRsvp> {
+    return this.fetch<AthleteRsvp>(`/events/${eventId}/athlete-rsvp`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
   }
 
   async rsvpToEvent(eventId: number, data: RsvpRequest): Promise<{ success: boolean }> {

@@ -15,7 +15,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
-import { useTeamEvent, useTeamEventRsvp } from "@/hooks/useTeamApi";
+import { useTeamEvent, useAthleteRsvps, useSubmitAthleteRsvp } from "@/hooks/useTeamApi";
 import { useTeamAuthStore } from "@/stores/teamAuthStore";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
@@ -34,24 +34,27 @@ export default function TeamMeetDetailScreen() {
 
   const eventId = route.params?.eventId;
   const { data: event, isLoading, error } = useTeamEvent(eventId);
-  const rsvpMutation = useTeamEventRsvp(eventId);
+  const { data: athleteRsvps, isLoading: rsvpsLoading } = useAthleteRsvps(eventId);
+  const rsvpMutation = useSubmitAthleteRsvp(eventId);
   const { athletes: myAthletes } = useTeamAuthStore();
 
   const [pendingRsvps, setPendingRsvps] = useState<Record<number, boolean>>({});
 
   const isMultiDay = event?.startDate && event?.endDate && event.startDate !== event.endDate;
 
-  const athleteRsvpsWithNames = (event?.athleteRsvps || []).map((rsvp) => {
-    const athlete = myAthletes.find((a) => a.id === rsvp.athleteId);
+  const athleteRsvpsWithNames = myAthletes.map((athlete) => {
+    const rsvp = athleteRsvps?.find((r) => r.athleteId === athlete.id);
     return {
-      ...rsvp,
-      athleteName: athlete ? `${athlete.firstName} ${athlete.lastName}` : `Athlete ${rsvp.athleteId}`,
+      athleteId: athlete.id,
+      athleteName: `${athlete.firstName} ${athlete.lastName}`,
+      status: rsvp?.status || null,
+      notes: rsvp?.notes || null,
     };
   });
 
   const yesCount = athleteRsvpsWithNames.filter(r => r.status === "yes").length;
 
-  const handleRsvp = async (athleteId: number, status: RsvpStatus) => {
+  const handleRsvp = async (athleteId: number, status: "yes" | "no") => {
     if (pendingRsvps[athleteId]) return;
     
     setPendingRsvps(prev => ({ ...prev, [athleteId]: true }));
@@ -299,7 +302,7 @@ export default function TeamMeetDetailScreen() {
           );
         })() : null}
 
-        {athleteRsvpsWithNames.length > 0 ? (
+        {event.rsvpEnabled && athleteRsvpsWithNames.length > 0 ? (
           <Card style={styles.rsvpCard}>
             <View style={styles.rsvpHeader}>
               <Feather name="users" size={18} color={theme.text} />
