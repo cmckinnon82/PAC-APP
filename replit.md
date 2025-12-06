@@ -68,3 +68,4 @@ Real-time chat with the following features:
 - **Fallback**: REST API endpoints used when WebSocket unavailable
 - **Typing Indicators**: Throttled outgoing, TTL-based auto-expiry for incoming
 - **Emoji Reactions**: Unicode emojis synced with web app (thumbs_up, heart, laugh, star_eyes, surprised, fire, party, clap)
+- **Reaction Details**: Long-press on reaction badges shows modal with list of users who reacted (API returns `reactedBy` array with `memberId` and `name`)
