@@ -178,7 +178,7 @@ export default function TeamChatRoomScreen() {
     if (!selectedMessageId) return;
 
     const selectedMessage = allMessages.find(m => m.id === selectedMessageId);
-    const existingReaction = selectedMessage?.reactions.find(r => r.emoji === emoji && r.userReacted);
+    const existingReaction = selectedMessage?.reactions?.find(r => r.emoji === emoji && r.userReacted);
 
     if (wsConnected) {
       if (existingReaction) {
