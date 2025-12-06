@@ -237,7 +237,7 @@ export function useSendChatMessage(roomId: number) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (content: string) => teamApiClient.sendChatMessage(roomId, { content }),
+    mutationFn: (content: string) => teamApiClient.sendChatMessage(roomId, { content, messageType: "text" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teamChatMessages", roomId] });
       queryClient.invalidateQueries({ queryKey: ["teamChatRooms"] });
@@ -253,6 +253,30 @@ export function useMarkRoomAsRead(roomId: number) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["teamChatRooms"] });
       queryClient.invalidateQueries({ queryKey: ["teamChatRoom", roomId] });
+    },
+  });
+}
+
+export function useAddMessageReaction(roomId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ messageId, emoji }: { messageId: number; emoji: string }) =>
+      teamApiClient.addMessageReaction(messageId, emoji),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teamChatMessages", roomId] });
+    },
+  });
+}
+
+export function useRemoveMessageReaction(roomId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ messageId, emoji }: { messageId: number; emoji: string }) =>
+      teamApiClient.removeMessageReaction(messageId, emoji),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teamChatMessages", roomId] });
     },
   });
 }

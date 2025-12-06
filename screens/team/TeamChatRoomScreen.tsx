@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   StyleSheet,
@@ -9,6 +9,7 @@ import {
   Platform,
   ActivityIndicator,
   Alert,
+  Modal,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
@@ -17,23 +18,26 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTheme } from "@/hooks/useTheme";
-import { useTeamChatRoom, useTeamChatMessages, useSendChatMessage, useMarkRoomAsRead } from "@/hooks/useTeamApi";
+import { useTeamChatRoom, useTeamChatMessages, useSendChatMessage, useMarkRoomAsRead, useAddMessageReaction, useRemoveMessageReaction } from "@/hooks/useTeamApi";
 import { useTeamAuthStore } from "@/stores/teamAuthStore";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { ThemedText } from "@/components/ThemedText";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { TeamStackParamList } from "@/navigation/TeamNavigator";
-import type { TeamChatMessage } from "@/types/teamApi";
+import type { TeamChatMessage, ChatReaction } from "@/types/teamApi";
 
 type RouteParams = RouteProp<TeamStackParamList, "TeamChatRoom">;
 
-const EMOJI_MAP: Record<string, string> = {
-  "thumbs-up": "thumbs-up",
-  "heart": "heart",
-  "star-struck": "star",
-  "hushed": "meh",
-  "fire": "zap",
-};
+const REACTION_EMOJIS = [
+  "\u{1F44D}",
+  "\u2764\uFE0F",
+  "\u{1F602}",
+  "\u{1F929}",
+  "\u{1F62E}",
+  "\u{1F525}",
+  "\u{1F389}",
+  "\u{1F44F}",
+];
 
 export default function TeamChatRoomScreen() {
   const { theme, isDark } = useTheme();
@@ -45,14 +49,41 @@ export default function TeamChatRoomScreen() {
 
   const { roomId } = route.params;
   const [message, setMessage] = useState("");
+  const [selectedMessageId, setSelectedMessageId] = useState<number | null>(null);
+  const [showReactionPicker, setShowReactionPicker] = useState(false);
+  const [allMessages, setAllMessages] = useState<TeamChatMessage[]>([]);
+  const [beforeId, setBeforeId] = useState<number | undefined>(undefined);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const { data: room, isLoading: roomLoading } = useTeamChatRoom(roomId);
-  const { data: messagesData, isLoading: messagesLoading, refetch } = useTeamChatMessages(roomId, { limit: 50 });
+  const { data: messagesData, isLoading: messagesLoading, refetch, error: messagesError } = useTeamChatMessages(roomId, { limit: 50, before: beforeId });
   const sendMessageMutation = useSendChatMessage(roomId);
   const markAsReadMutation = useMarkRoomAsRead(roomId);
+  const addReactionMutation = useAddMessageReaction(roomId);
+  const removeReactionMutation = useRemoveMessageReaction(roomId);
 
-  const messages = messagesData?.messages || [];
   const roomName = room?.name || "Chat";
+
+  useEffect(() => {
+    if (messagesData?.messages) {
+      if (beforeId) {
+        setAllMessages(prev => {
+          const existingIds = new Set(prev.map(m => m.id));
+          const newMessages = messagesData.messages.filter(m => !existingIds.has(m.id));
+          return [...prev, ...newMessages];
+        });
+        setLoadingMore(false);
+      } else {
+        setAllMessages(messagesData.messages);
+      }
+    }
+  }, [messagesData, beforeId]);
+
+  useEffect(() => {
+    if (messagesError) {
+      console.log("[Chat] Messages error:", messagesError);
+    }
+  }, [messagesError]);
 
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
@@ -99,10 +130,46 @@ export default function TeamChatRoomScreen() {
     });
   };
 
+  const handleLongPress = useCallback((messageId: number) => {
+    setSelectedMessageId(messageId);
+    setShowReactionPicker(true);
+  }, []);
+
+  const handleLoadMore = useCallback(() => {
+    if (loadingMore || !messagesData?.hasMore || allMessages.length === 0) return;
+    setLoadingMore(true);
+    const oldestMessage = allMessages[allMessages.length - 1];
+    setBeforeId(oldestMessage.id);
+  }, [loadingMore, messagesData?.hasMore, allMessages]);
+
+  const handleAddReaction = (emoji: string) => {
+    if (!selectedMessageId) return;
+
+    const selectedMessage = allMessages.find(m => m.id === selectedMessageId);
+    const existingReaction = selectedMessage?.reactions.find(r => r.emoji === emoji && r.userReacted);
+
+    if (existingReaction) {
+      removeReactionMutation.mutate({ messageId: selectedMessageId, emoji });
+    } else {
+      addReactionMutation.mutate({ messageId: selectedMessageId, emoji });
+    }
+
+    setShowReactionPicker(false);
+    setSelectedMessageId(null);
+  };
+
+  const handleToggleReaction = (messageId: number, reaction: ChatReaction) => {
+    if (reaction.userReacted) {
+      removeReactionMutation.mutate({ messageId, emoji: reaction.emoji });
+    } else {
+      addReactionMutation.mutate({ messageId, emoji: reaction.emoji });
+    }
+  };
+
   const renderMessage = ({ item, index }: { item: TeamChatMessage; index: number }) => {
     const isMe = member?.id ? item.senderId === member.id : false;
-    const showDateHeader = index === messages.length - 1 ||
-      formatDate(item.createdAt) !== formatDate(messages[index + 1]?.createdAt);
+    const showDateHeader = index === allMessages.length - 1 ||
+      formatDate(item.createdAt) !== formatDate(allMessages[index + 1]?.createdAt);
 
     return (
       <View>
@@ -114,10 +181,16 @@ export default function TeamChatRoomScreen() {
           </View>
         ) : null}
         
-        <View style={[styles.messageContainer, isMe && styles.messageContainerMe]}>
+        <Pressable
+          onLongPress={() => handleLongPress(item.id)}
+          delayLongPress={300}
+          style={[styles.messageContainer, isMe && styles.messageContainerMe]}
+        >
           {!isMe ? (
             <ThemedText secondary style={styles.senderName}>{item.senderName}</ThemedText>
-          ) : null}
+          ) : (
+            <ThemedText secondary style={styles.senderNameMe}>Me</ThemedText>
+          )}
           
           <View style={[
             styles.messageBubble,
@@ -132,23 +205,27 @@ export default function TeamChatRoomScreen() {
             </ThemedText>
           </View>
 
-          {item.reactions.length > 0 ? (
-            <View style={styles.reactionsRow}>
+          {item.reactions && item.reactions.length > 0 ? (
+            <View style={[styles.reactionsRow, isMe && styles.reactionsRowMe]}>
               {item.reactions.map((reaction, i) => (
-                <View
+                <Pressable
                   key={i}
+                  onPress={() => handleToggleReaction(item.id, reaction)}
                   style={[
                     styles.reactionBadge,
-                    { backgroundColor: reaction.userReacted ? `${theme.primary}15` : theme.backgroundSecondary },
+                    { 
+                      backgroundColor: reaction.userReacted ? `${theme.primary}20` : theme.backgroundSecondary,
+                      borderColor: reaction.userReacted ? theme.primary : "transparent",
+                    },
                   ]}
                 >
-                  <Feather
-                    name={EMOJI_MAP[reaction.emoji] as any || "smile"}
-                    size={12}
-                    color={reaction.userReacted ? theme.primary : theme.textSecondary}
-                  />
-                  <ThemedText style={styles.reactionCount}>{reaction.count}</ThemedText>
-                </View>
+                  <ThemedText style={styles.reactionEmoji}>
+                    {reaction.emoji}
+                  </ThemedText>
+                  <ThemedText style={[styles.reactionCount, reaction.userReacted && { color: theme.primary }]}>
+                    {reaction.count}
+                  </ThemedText>
+                </Pressable>
               ))}
             </View>
           ) : null}
@@ -156,7 +233,7 @@ export default function TeamChatRoomScreen() {
           <ThemedText secondary style={styles.messageTime}>
             {formatTime(item.createdAt)}
           </ThemedText>
-        </View>
+        </Pressable>
       </View>
     );
   };
@@ -182,16 +259,19 @@ export default function TeamChatRoomScreen() {
         </View>
       </View>
 
-      {messagesLoading ? (
+      {messagesLoading && allMessages.length === 0 ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={theme.primary} />
         </View>
       ) : (
         <FlatList
-          data={messages}
+          data={allMessages}
           renderItem={renderMessage}
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={styles.messagesList}
+          contentContainerStyle={[
+            styles.messagesList,
+            allMessages.length === 0 && styles.emptyListContainer,
+          ]}
           inverted
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
@@ -205,9 +285,14 @@ export default function TeamChatRoomScreen() {
             messagesData?.hasMore ? (
               <Pressable 
                 style={[styles.loadMoreButton, { backgroundColor: theme.primary }]}
-                onPress={() => {}}
+                onPress={handleLoadMore}
+                disabled={loadingMore}
               >
-                <ThemedText style={styles.loadMoreText}>Load older messages</ThemedText>
+                {loadingMore ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <ThemedText style={styles.loadMoreText}>Load older messages</ThemedText>
+                )}
               </Pressable>
             ) : null
           }
@@ -230,15 +315,56 @@ export default function TeamChatRoomScreen() {
             value={message}
             onChangeText={setMessage}
             multiline
+            editable={true}
+            autoCorrect={true}
+            returnKeyType="default"
           />
         </View>
         <Pressable
           onPress={handleSend}
-          style={[styles.sendButton, { backgroundColor: theme.primary }]}
+          disabled={sendMessageMutation.isPending || !message.trim()}
+          style={({ pressed }) => [
+            styles.sendButton,
+            { backgroundColor: message.trim() ? theme.primary : theme.backgroundSecondary },
+            pressed && { opacity: 0.7 },
+          ]}
         >
-          <Feather name="send" size={18} color="#FFFFFF" />
+          {sendMessageMutation.isPending ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Feather name="send" size={18} color={message.trim() ? "#FFFFFF" : theme.textSecondary} />
+          )}
         </Pressable>
       </View>
+
+      <Modal
+        visible={showReactionPicker}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowReactionPicker(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setShowReactionPicker(false)}
+        >
+          <View style={[styles.reactionPickerContainer, { backgroundColor: theme.backgroundRoot }]}>
+            <View style={styles.reactionPickerGrid}>
+              {REACTION_EMOJIS.map((emoji) => (
+                <Pressable
+                  key={emoji}
+                  style={({ pressed }) => [
+                    styles.reactionPickerItem,
+                    pressed && { backgroundColor: theme.backgroundSecondary },
+                  ]}
+                  onPress={() => handleAddReaction(emoji)}
+                >
+                  <ThemedText style={styles.reactionPickerEmoji}>{emoji}</ThemedText>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </Pressable>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -253,10 +379,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   emptyContainer: {
-    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: Spacing["2xl"] * 2,
+    transform: [{ scaleY: -1 }],
+  },
+  emptyListContainer: {
+    flexGrow: 1,
+    justifyContent: "center",
   },
   emptyText: {
     fontSize: 14,
@@ -331,6 +461,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginBottom: Spacing.xs,
   },
+  senderNameMe: {
+    fontSize: 12,
+    marginBottom: Spacing.xs,
+    textAlign: "right",
+  },
   messageBubble: {
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
@@ -341,8 +476,12 @@ const styles = StyleSheet.create({
   },
   reactionsRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     marginTop: Spacing.xs,
     gap: Spacing.xs,
+  },
+  reactionsRowMe: {
+    justifyContent: "flex-end",
   },
   reactionBadge: {
     flexDirection: "row",
@@ -350,10 +489,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.sm,
     paddingVertical: 2,
     borderRadius: BorderRadius.full,
+    borderWidth: 1,
+  },
+  reactionEmoji: {
+    fontSize: 14,
   },
   reactionCount: {
-    fontSize: 11,
-    marginLeft: 2,
+    fontSize: 12,
+    marginLeft: 4,
+    fontWeight: "500",
   },
   messageTime: {
     fontSize: 11,
@@ -385,5 +529,37 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.full,
     alignItems: "center",
     justifyContent: "center",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  reactionPickerContainer: {
+    borderRadius: BorderRadius.xl,
+    padding: Spacing.md,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  reactionPickerGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    maxWidth: 280,
+    justifyContent: "center",
+    gap: Spacing.xs,
+  },
+  reactionPickerItem: {
+    width: 48,
+    height: 48,
+    borderRadius: BorderRadius.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reactionPickerEmoji: {
+    fontSize: 28,
   },
 });
