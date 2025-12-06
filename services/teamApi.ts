@@ -388,11 +388,18 @@ class TeamApiClient {
     if (params?.limit) queryParams.append("limit", String(params.limit));
     if (params?.before) queryParams.append("before", String(params.before));
     const query = queryParams.toString();
-    console.log(`[TeamAPI] Fetching chat messages for room ${roomId}`);
-    const result = await this.fetch<{ messages: TeamChatMessage[]; hasMore: boolean }>(
+    const result = await this.fetch<TeamChatMessage[] | { messages: TeamChatMessage[]; hasMore: boolean }>(
       `/chat/rooms/${roomId}/messages${query ? `?${query}` : ""}`
     );
-    console.log(`[TeamAPI] Chat messages result:`, JSON.stringify(result, null, 2));
+    
+    if (Array.isArray(result)) {
+      const limit = params?.limit || 50;
+      return {
+        messages: result,
+        hasMore: result.length >= limit,
+      };
+    }
+    
     return result;
   }
 

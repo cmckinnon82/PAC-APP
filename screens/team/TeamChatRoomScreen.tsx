@@ -48,8 +48,6 @@ export default function TeamChatRoomScreen() {
   const { member, isAuthenticated } = useTeamAuthStore();
   const { isOnline } = useNetworkStatus();
 
-  console.log("[Chat] isAuthenticated:", isAuthenticated);
-  console.log("[Chat] member:", member?.id);
   const flatListRef = useRef<FlatList>(null);
 
   const { roomId } = route.params;
@@ -88,11 +86,7 @@ export default function TeamChatRoomScreen() {
   const roomName = room?.name || "Chat";
 
   useEffect(() => {
-    console.log("[Chat] messagesData:", JSON.stringify(messagesData, null, 2));
-    console.log("[Chat] beforeId:", beforeId);
-    console.log("[Chat] messagesLoading:", messagesLoading);
     if (messagesData?.messages) {
-      console.log("[Chat] Got messages count:", messagesData.messages.length);
       if (beforeId) {
         setAllMessages(prev => {
           const existingIds = new Set(prev.map(m => m.id));
@@ -106,11 +100,6 @@ export default function TeamChatRoomScreen() {
     }
   }, [messagesData, beforeId, messagesLoading]);
 
-  useEffect(() => {
-    if (messagesError) {
-      console.log("[Chat] Messages error:", messagesError);
-    }
-  }, [messagesError]);
 
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
