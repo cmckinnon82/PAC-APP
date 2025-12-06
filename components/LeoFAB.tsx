@@ -28,10 +28,6 @@ export function LeoFAB() {
     return currentRoute?.name === "TeamPortal";
   });
 
-  if (isInTeamPortal) {
-    return null;
-  }
-
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
@@ -49,6 +45,10 @@ export function LeoFAB() {
   };
 
   const bottomPosition = TAB_BAR_HEIGHT + Spacing.lg;
+
+  if (isInTeamPortal) {
+    return null;
+  }
 
   return (
     <AnimatedPressable

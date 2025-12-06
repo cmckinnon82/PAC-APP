@@ -51,10 +51,6 @@ export function LeoChatModal() {
     setLeoOpen(false);
   };
 
-  if (isInTeamPortal) {
-    return null;
-  }
-
   const handleSend = useCallback(async () => {
     if (!inputText.trim() || isChatLoading) return;
 
@@ -98,6 +94,10 @@ export function LeoChatModal() {
       setChatLoading(false);
     }
   }, [inputText, isChatLoading, chatMessages]);
+
+  if (isInTeamPortal) {
+    return null;
+  }
 
   const renderMessage = ({ item }: { item: ChatMessage }) => {
     const isUser = item.role === "user";
