@@ -420,7 +420,10 @@ export default function TeamChatRoomScreen() {
           style={styles.modalOverlay}
           onPress={() => setShowReactionPicker(false)}
         >
-          <View style={[styles.reactionPickerContainer, { backgroundColor: theme.backgroundRoot }]}>
+          <Pressable 
+            style={[styles.reactionPickerContainer, { backgroundColor: theme.backgroundRoot }]}
+            onPress={(e) => e.stopPropagation()}
+          >
             <View style={styles.reactionPickerGrid}>
               {REACTION_EMOJIS.map((emoji) => (
                 <Pressable
@@ -435,7 +438,7 @@ export default function TeamChatRoomScreen() {
                 </Pressable>
               ))}
             </View>
-          </View>
+          </Pressable>
         </Pressable>
       </Modal>
     </KeyboardAvoidingView>
