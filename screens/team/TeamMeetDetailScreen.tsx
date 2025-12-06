@@ -54,6 +54,24 @@ export default function TeamMeetDetailScreen() {
 
   const yesCount = athleteRsvpsWithNames.filter(r => r.status === "yes").length;
 
+  const myAthleteLevelIds = new Set(myAthletes.map((a) => a.levelId).filter(Boolean));
+  const myAthleteLevelNames = new Set(myAthletes.map((a) => a.levelName || a.level).filter(Boolean));
+  const myAthleteIds = new Set(myAthletes.map((a) => a.id));
+
+  const isLevelHighlighted = (schedule: { levelId: number; levelName: string }) => {
+    return myAthleteLevelIds.has(schedule.levelId) || myAthleteLevelNames.has(schedule.levelName);
+  };
+
+  const isSessionHighlighted = (session: { athletes?: { id: number }[]; athleteIds?: number[] }) => {
+    if (session.athletes && session.athletes.length > 0) {
+      return session.athletes.some((a) => myAthleteIds.has(a.id));
+    }
+    if (session.athleteIds && session.athleteIds.length > 0) {
+      return session.athleteIds.some((id) => myAthleteIds.has(id));
+    }
+    return false;
+  };
+
   const handleRsvp = async (athleteId: number, status: "yes" | "no") => {
     if (pendingRsvps[athleteId]) return;
     
@@ -405,7 +423,7 @@ export default function TeamMeetDetailScreen() {
               </View>
 
               {event.levelSchedules.map((schedule) => {
-                const isHighlighted = schedule.levelName === "Level 8";
+                const isHighlighted = isLevelHighlighted(schedule);
                 return (
                   <View
                     key={schedule.id || schedule.levelId}
@@ -463,28 +481,43 @@ export default function TeamMeetDetailScreen() {
                 <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell, { color: theme.primary }]}>Compete</ThemedText>
               </View>
 
-              {event.sessionSchedules.map((session) => (
-                <View key={session.id} style={styles.scheduleRow}>
-                  <ThemedText style={[styles.scheduleCell, styles.scheduleLevelCell]}>
-                    {session.sessionName || `Session ${session.sessionNumber}`}
-                  </ThemedText>
-                  <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
-                    {formatTimeDisplay(session.checkInTime)}
-                  </ThemedText>
-                  <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
-                    {formatTimeDisplay(session.warmupTime)}
-                  </ThemedText>
-                  <ThemedText
+              {event.sessionSchedules.map((session) => {
+                const isHighlighted = isSessionHighlighted(session);
+                return (
+                  <View
+                    key={session.id}
                     style={[
-                      styles.scheduleCell,
-                      styles.scheduleTimeCell,
-                      { color: theme.primary, fontWeight: "500" },
+                      styles.scheduleRow,
+                      isHighlighted && { backgroundColor: `${theme.primary}08` },
                     ]}
                   >
-                    {formatTimeDisplay(session.competeTime)}
-                  </ThemedText>
-                </View>
-              ))}
+                    <ThemedText
+                      style={[
+                        styles.scheduleCell,
+                        styles.scheduleLevelCell,
+                        isHighlighted && { color: theme.primary, fontWeight: "600" },
+                      ]}
+                    >
+                      {session.sessionName || `Session ${session.sessionNumber}`}
+                    </ThemedText>
+                    <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
+                      {formatTimeDisplay(session.checkInTime)}
+                    </ThemedText>
+                    <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
+                      {formatTimeDisplay(session.warmupTime)}
+                    </ThemedText>
+                    <ThemedText
+                      style={[
+                        styles.scheduleCell,
+                        styles.scheduleTimeCell,
+                        { color: theme.primary, fontWeight: "500" },
+                      ]}
+                    >
+                      {formatTimeDisplay(session.competeTime)}
+                    </ThemedText>
+                  </View>
+                );
+              })}
             </View>
           </Card>
         ) : null}
