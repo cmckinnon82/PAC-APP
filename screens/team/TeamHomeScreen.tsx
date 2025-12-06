@@ -7,6 +7,7 @@ import {
   Pressable,
   ActivityIndicator,
   Alert,
+  Image,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, DrawerActions } from "@react-navigation/native";
@@ -149,12 +150,19 @@ export default function TeamHomeScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.primary }]}>
+    <View style={[styles.container, { backgroundColor: "#000000" }]}>
       <View style={[styles.header, { paddingTop: paddingTop + Spacing.sm }]}>
         <View style={styles.headerContent}>
-          <ThemedText style={styles.headerTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
-            Team Portal
-          </ThemedText>
+          <View style={styles.headerTitleRow}>
+            <Image
+              source={require("@/assets/images/pac-logo.png")}
+              style={styles.headerLogo}
+              resizeMode="contain"
+            />
+            <ThemedText style={styles.headerTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
+              Team Portal
+            </ThemedText>
+          </View>
           <Pressable onPress={openDrawer} style={styles.menuButton}>
             <Feather name="menu" size={24} color="#FFFFFF" />
           </Pressable>
@@ -422,6 +430,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  headerTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  headerLogo: {
+    width: 32,
+    height: 32,
+    marginRight: Spacing.sm,
   },
   headerTitle: {
     fontSize: 20,

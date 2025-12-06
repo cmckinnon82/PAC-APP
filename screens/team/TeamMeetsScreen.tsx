@@ -5,6 +5,7 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  Image,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, DrawerActions } from "@react-navigation/native";
@@ -25,8 +26,8 @@ const EVENT_TYPE_CONFIG: Record<EventType, { label: string; bgColor: string; tex
   competition: { label: "Team Competition", bgColor: "#FEF3C7", textColor: "#92400E" },
   practice: { label: "Practice", bgColor: "#DBEAFE", textColor: "#1E40AF" },
   meeting: { label: "Meeting", bgColor: "#E0E7FF", textColor: "#3730A3" },
-  camp: { label: "Camp", bgColor: "#D1FAE5", textColor: "#065F46" },
-  show: { label: "Show", bgColor: "#FCE7F3", textColor: "#9D174D" },
+  social: { label: "Social", bgColor: "#D1FAE5", textColor: "#065F46" },
+  fundraiser: { label: "Fundraiser", bgColor: "#FCE7F3", textColor: "#9D174D" },
   other: { label: "Event", bgColor: "#F3F4F6", textColor: "#374151" },
 };
 
@@ -185,19 +186,22 @@ export default function TeamMeetsScreen() {
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.primary }]}>
+    <View style={[styles.container, { backgroundColor: "#000000" }]}>
       <View style={[styles.header, { paddingTop: paddingTop + Spacing.sm }]}>
         <View style={styles.headerContent}>
-          <Pressable onPress={openDrawer} style={styles.menuButton}>
-            <Feather name="menu" size={24} color="#FFFFFF" />
-          </Pressable>
           <View style={styles.headerTitleRow}>
-            <Feather name="calendar" size={24} color="#FFFFFF" />
+            <Image
+              source={require("@/assets/images/pac-logo.png")}
+              style={styles.headerLogo}
+              resizeMode="contain"
+            />
             <ThemedText style={styles.headerTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
               Competitions
             </ThemedText>
           </View>
-          <View style={styles.placeholder} />
+          <Pressable onPress={openDrawer} style={styles.menuButton}>
+            <Feather name="menu" size={24} color="#FFFFFF" />
+          </Pressable>
         </View>
       </View>
 
@@ -242,16 +246,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+  headerLogo: {
+    width: 32,
+    height: 32,
+    marginRight: Spacing.sm,
+  },
   headerTitle: {
     fontSize: 20,
     fontWeight: "600",
-    marginLeft: Spacing.sm,
   },
   menuButton: {
     padding: Spacing.xs,
-  },
-  placeholder: {
-    width: 32,
   },
   content: {
     flex: 1,

@@ -6,6 +6,7 @@ import {
   Pressable,
   RefreshControl,
   ActivityIndicator,
+  Image,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, DrawerActions } from "@react-navigation/native";
@@ -125,11 +126,15 @@ export default function TeamChatListScreen() {
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.primary }]}>
+    <View style={[styles.container, { backgroundColor: "#000000" }]}>
       <View style={[styles.header, { paddingTop: paddingTop + Spacing.sm }]}>
         <View style={styles.headerContent}>
           <View style={styles.headerTitleRow}>
-            <Feather name="message-circle" size={24} color="#FFFFFF" />
+            <Image
+              source={require("@/assets/images/pac-logo.png")}
+              style={styles.headerLogo}
+              resizeMode="contain"
+            />
             <ThemedText style={styles.headerTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
               Chat
             </ThemedText>
@@ -181,10 +186,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+  headerLogo: {
+    width: 32,
+    height: 32,
+    marginRight: Spacing.sm,
+  },
   headerTitle: {
     fontSize: 20,
     fontWeight: "600",
-    marginLeft: Spacing.sm,
   },
   menuButton: {
     padding: Spacing.xs,

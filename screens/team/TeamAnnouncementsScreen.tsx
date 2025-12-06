@@ -1,5 +1,5 @@
 import React from "react";
-import { View, StyleSheet, Pressable, RefreshControl, FlatList } from "react-native";
+import { View, StyleSheet, Pressable, RefreshControl, FlatList, Image } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, DrawerActions } from "@react-navigation/native";
 import type { DrawerNavigationProp } from "@react-navigation/drawer";
@@ -124,12 +124,19 @@ export default function TeamAnnouncementsScreen() {
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.primary }]}>
+    <View style={[styles.container, { backgroundColor: "#000000" }]}>
       <View style={[styles.header, { paddingTop: paddingTop + Spacing.sm }]}>
         <View style={styles.headerContent}>
-          <ThemedText style={styles.headerTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
-            Updates
-          </ThemedText>
+          <View style={styles.headerTitleRow}>
+            <Image
+              source={require("@/assets/images/pac-logo.png")}
+              style={styles.headerLogo}
+              resizeMode="contain"
+            />
+            <ThemedText style={styles.headerTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
+              Updates
+            </ThemedText>
+          </View>
           <Pressable onPress={openDrawer} style={styles.menuButton}>
             <Feather name="menu" size={24} color="#FFFFFF" />
           </Pressable>
@@ -175,6 +182,15 @@ const styles = StyleSheet.create({
   },
   menuButton: {
     padding: Spacing.xs,
+  },
+  headerTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  headerLogo: {
+    width: 32,
+    height: 32,
+    marginRight: Spacing.sm,
   },
   headerTitle: {
     fontSize: 20,
