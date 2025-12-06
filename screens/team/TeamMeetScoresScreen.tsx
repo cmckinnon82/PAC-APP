@@ -49,9 +49,10 @@ export default function TeamMeetScoresScreen() {
 
   const [scores, setScores] = useState<Record<number, AthleteScoreEntry>>({});
   const [savingAthleteId, setSavingAthleteId] = useState<number | null>(null);
+  const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
-    if (athletes) {
+    if (athletes && !initialized) {
       const newScores: Record<number, AthleteScoreEntry> = {};
       const existingScores = scoresData?.scores || [];
       athletes.forEach((athlete: TeamAthlete) => {
@@ -70,8 +71,9 @@ export default function TeamMeetScoresScreen() {
         };
       });
       setScores(newScores);
+      setInitialized(true);
     }
-  }, [athletes, scoresData]);
+  }, [athletes, scoresData, initialized]);
 
   const updateScore = (athleteId: number, field: keyof AthleteScoreEntry, value: string) => {
     setScores(prev => ({
@@ -84,13 +86,14 @@ export default function TeamMeetScoresScreen() {
   };
 
   const calculateAllAround = (athlete: AthleteScoreEntry) => {
-    const vault = parseFloat(athlete.vault || "0") || 0;
-    const bars = parseFloat(athlete.bars || "0") || 0;
-    const beam = parseFloat(athlete.beam || "0") || 0;
-    const floor = parseFloat(athlete.floor || "0") || 0;
+    const vault = parseFloat(athlete.vault) || 0;
+    const bars = parseFloat(athlete.bars) || 0;
+    const beam = parseFloat(athlete.beam) || 0;
+    const floor = parseFloat(athlete.floor) || 0;
     
-    if (vault && bars && beam && floor) {
-      return (vault + bars + beam + floor).toFixed(3);
+    const total = vault + bars + beam + floor;
+    if (total > 0) {
+      return total.toFixed(3);
     }
     return "";
   };
