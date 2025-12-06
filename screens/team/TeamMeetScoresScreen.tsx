@@ -88,12 +88,13 @@ export default function TeamMeetScoresScreen() {
 
   useEffect(() => {
     const initializeScores = async () => {
-      if (athletes && !initialized) {
+      if (athletes && !scoresLoading && !initialized) {
         const cachedScores = await loadCachedScores();
         const newScores: Record<number, AthleteScoreEntry> = {};
         const existingScores = scoresData?.scores || [];
         
-        console.log("[Scores] Initializing with server scores:", existingScores);
+        console.log("[Scores] Athletes:", athletes.map(a => ({ id: a.id, name: `${a.firstName} ${a.lastName}` })));
+        console.log("[Scores] Server scores:", JSON.stringify(existingScores, null, 2));
         console.log("[Scores] Local cached scores:", cachedScores);
         
         athletes.forEach((athlete: TeamAthlete) => {
@@ -101,6 +102,8 @@ export default function TeamMeetScoresScreen() {
             (s) => s.athleteId === athlete.id
           );
           const cachedScore = cachedScores?.[athlete.id];
+          
+          console.log(`[Scores] Athlete ${athlete.firstName} ${athlete.lastName} (id: ${athlete.id}): server=${JSON.stringify(existingScore)}, cached=${!!cachedScore}`);
           
           if (existingScore) {
             newScores[athlete.id] = {
@@ -133,7 +136,7 @@ export default function TeamMeetScoresScreen() {
       }
     };
     initializeScores();
-  }, [athletes, scoresData, initialized, loadCachedScores]);
+  }, [athletes, scoresData, scoresLoading, initialized, loadCachedScores]);
 
   const updateScore = (athleteId: number, field: keyof AthleteScoreEntry, value: string) => {
     setScores(prev => ({
