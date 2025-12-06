@@ -53,6 +53,15 @@ export default function TeamMeetScoresScreen() {
   const [scores, setScores] = useState<Record<number, AthleteScoreEntry>>({});
   const [savingAthleteId, setSavingAthleteId] = useState<number | null>(null);
   const [initialized, setInitialized] = useState(false);
+  const [currentEventId, setCurrentEventId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (eventId !== currentEventId) {
+      setInitialized(false);
+      setScores({});
+      setCurrentEventId(eventId);
+    }
+  }, [eventId, currentEventId]);
 
   const getCacheKey = useCallback(() => `${SCORES_CACHE_PREFIX}${eventId}`, [eventId]);
 
@@ -84,24 +93,38 @@ export default function TeamMeetScoresScreen() {
         const newScores: Record<number, AthleteScoreEntry> = {};
         const existingScores = scoresData?.scores || [];
         
+        console.log("[Scores] Initializing with server scores:", existingScores);
+        console.log("[Scores] Local cached scores:", cachedScores);
+        
         athletes.forEach((athlete: TeamAthlete) => {
-          const cachedScore = cachedScores?.[athlete.id];
           const existingScore = existingScores.find(
             (s) => s.athleteId === athlete.id
           );
+          const cachedScore = cachedScores?.[athlete.id];
           
-          if (cachedScore) {
+          if (existingScore) {
+            newScores[athlete.id] = {
+              athleteId: athlete.id,
+              athleteName: `${athlete.firstName} ${athlete.lastName}`,
+              levelName: athlete.level || athlete.levelName || "",
+              vault: existingScore.vault?.toString() || "",
+              bars: existingScore.bars?.toString() || "",
+              beam: existingScore.beam?.toString() || "",
+              floor: existingScore.floor?.toString() || "",
+              placement: existingScore.placement?.toString() || "",
+            };
+          } else if (cachedScore) {
             newScores[athlete.id] = cachedScore;
           } else {
             newScores[athlete.id] = {
               athleteId: athlete.id,
               athleteName: `${athlete.firstName} ${athlete.lastName}`,
               levelName: athlete.level || athlete.levelName || "",
-              vault: existingScore?.vault?.toString() || "",
-              bars: existingScore?.bars?.toString() || "",
-              beam: existingScore?.beam?.toString() || "",
-              floor: existingScore?.floor?.toString() || "",
-              placement: existingScore?.placement?.toString() || "",
+              vault: "",
+              bars: "",
+              beam: "",
+              floor: "",
+              placement: "",
             };
           }
         });
