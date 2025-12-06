@@ -26,9 +26,9 @@ A cross-platform mobile application for Pioneer Athletic Center built with Expo 
 - **Parent Portal**: Quick access to the external Jackrabbit account for billing and paperwork.
 - **Birthday Party Booking**: A multi-step wizard for package selection, availability checking, customization (guest count, add-ons), form submission, and review.
 - **Team Portal**: A secure section requiring JWT authentication for competitive team families, with:
-  - **Bottom Tab Navigation**: Home (dashboard), Events (RSVP), Chat (messaging), Meets (competitions)
-  - **Hamburger Drawer Menu**: Home, Announcements, Athletes, Competitions, Events, Chat, Documents, Logout
-  - **Full Screens**: TeamHome (dashboard with Next Competition, Scratch Reminders, Upcoming Events), TeamEvents, TeamMeets (competition list), TeamMeetDetail (RSVP, schedule by level, score entry), TeamMeetScores (enter apparatus scores), TeamChatList, TeamChatRoom, TeamAthletes (team directory), TeamDocuments, TeamAnnouncements
+  - **Bottom Tab Navigation**: Home (dashboard), Competitions (combined events/meets list), Updates (announcements), Chat (messaging)
+  - **Hamburger Drawer Menu**: Home, Updates, Athletes, Competitions, Chat, Documents, Logout
+  - **Full Screens**: TeamHome (dashboard with Next Competition, Scratch Reminders, Upcoming Events), TeamMeetsScreen (combined events and competitions list showing all event types with color-coded badges), TeamMeetDetail (RSVP, schedule by level, door fee, location with directions, score entry), TeamMeetScores (enter apparatus scores), TeamChatList, TeamChatRoom, TeamAthletes (team directory), TeamDocuments, TeamAnnouncements
   - Isolated with its own error boundary, state management, and offline caching with cache cleared on logout
 
 ### Design Guidelines

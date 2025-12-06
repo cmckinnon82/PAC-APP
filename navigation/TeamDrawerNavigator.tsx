@@ -148,12 +148,7 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
         <DrawerItem
           icon="award"
           label="Competitions"
-          onPress={() => navigateToScreen("TeamMeets")}
-        />
-        <DrawerItem
-          icon="calendar"
-          label="Events"
-          onPress={() => navigateToTab("TeamEventsTab")}
+          onPress={() => navigateToTab("TeamCompetitionsTab")}
         />
         <DrawerItem
           icon="message-circle"

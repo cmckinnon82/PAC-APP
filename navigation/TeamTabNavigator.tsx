@@ -6,13 +6,13 @@ import { Platform, StyleSheet } from "react-native";
 
 import { useTheme } from "@/hooks/useTheme";
 import TeamHomeScreen from "@/screens/team/TeamHomeScreen";
-import TeamEventsScreen from "@/screens/team/TeamEventsScreen";
+import TeamMeetsScreen from "@/screens/team/TeamMeetsScreen";
 import TeamChatListScreen from "@/screens/team/TeamChatListScreen";
 import TeamAnnouncementsScreen from "@/screens/team/TeamAnnouncementsScreen";
 
 export type TeamTabParamList = {
   TeamHomeTab: undefined;
-  TeamEventsTab: undefined;
+  TeamCompetitionsTab: undefined;
   TeamUpdatesTab: undefined;
   TeamChatTab: undefined;
 };
@@ -60,12 +60,12 @@ export default function TeamTabNavigator() {
         }}
       />
       <Tab.Screen
-        name="TeamEventsTab"
-        component={TeamEventsScreen}
+        name="TeamCompetitionsTab"
+        component={TeamMeetsScreen}
         options={{
-          title: "Events",
+          title: "Competitions",
           tabBarIcon: ({ color, size }) => (
-            <Feather name="calendar" size={size} color={color} />
+            <Feather name="award" size={size} color={color} />
           ),
         }}
       />

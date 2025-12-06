@@ -7,8 +7,8 @@ import {
   RefreshControl,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useNavigation, DrawerActions } from "@react-navigation/native";
+import type { DrawerNavigationProp } from "@react-navigation/drawer";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
@@ -19,28 +19,48 @@ import { Card } from "@/components/Card";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { formatDate, getDayOfMonth, getMonthAbbrev } from "@/utils/date";
-import type { TeamEvent } from "@/types/teamApi";
+import type { TeamEvent, EventType } from "@/types/teamApi";
+
+const EVENT_TYPE_CONFIG: Record<EventType, { label: string; bgColor: string; textColor: string }> = {
+  competition: { label: "Team Competition", bgColor: "#FEF3C7", textColor: "#92400E" },
+  practice: { label: "Practice", bgColor: "#DBEAFE", textColor: "#1E40AF" },
+  meeting: { label: "Meeting", bgColor: "#E0E7FF", textColor: "#3730A3" },
+  camp: { label: "Camp", bgColor: "#D1FAE5", textColor: "#065F46" },
+  show: { label: "Show", bgColor: "#FCE7F3", textColor: "#9D174D" },
+  other: { label: "Event", bgColor: "#F3F4F6", textColor: "#374151" },
+};
 
 export default function TeamMeetsScreen() {
   const { theme, isDark } = useTheme();
   const { paddingTop, paddingBottom } = useScreenInsets();
-  const navigation = useNavigation<NativeStackNavigationProp<any>>();
+  const navigation = useNavigation<DrawerNavigationProp<any>>();
   const { isOnline } = useNetworkStatus();
 
   const { data: events, isLoading, refetch, isRefetching } = useTeamEvents({ upcoming: true });
 
-  const competitions = events?.filter(e => e.eventType === "competition") || [];
+  const allEvents = events || [];
 
-  const goBack = () => {
-    navigation.goBack();
+  const openDrawer = () => {
+    const parent = navigation.getParent();
+    if (parent) {
+      parent.dispatch(DrawerActions.openDrawer());
+    } else {
+      navigation.dispatch(DrawerActions.openDrawer());
+    }
   };
 
-  const navigateToMeetDetail = (eventId: number) => {
-    navigation.navigate("TeamMeetDetail" as any, { eventId });
+  const navigateToEventDetail = (eventId: number) => {
+    const parent = navigation.getParent()?.getParent();
+    if (parent) {
+      parent.navigate("TeamMeetDetail" as any, { eventId });
+    }
   };
 
   const navigateToScores = (eventId: number) => {
-    navigation.navigate("TeamMeetScores" as any, { eventId });
+    const parent = navigation.getParent()?.getParent();
+    if (parent) {
+      parent.navigate("TeamMeetScores" as any, { eventId });
+    }
   };
 
   const getRsvpStatus = (event: TeamEvent) => {
@@ -56,9 +76,11 @@ export default function TeamMeetsScreen() {
     return { type: "complete", text: `${yesCount} Attending` };
   };
 
-  const renderCompetition = ({ item }: { item: TeamEvent }) => {
+  const renderEvent = ({ item }: { item: TeamEvent }) => {
     const rsvpStatus = getRsvpStatus(item);
     const isMultiDay = item.startDate !== item.endDate;
+    const isCompetition = item.eventType === "competition";
+    const typeConfig = EVENT_TYPE_CONFIG[item.eventType] || EVENT_TYPE_CONFIG.other;
 
     return (
       <Card style={styles.competitionCard}>
@@ -75,26 +97,28 @@ export default function TeamMeetsScreen() {
 
           <Pressable
             style={styles.competitionContent}
-            onPress={() => navigateToMeetDetail(item.id)}
+            onPress={() => navigateToEventDetail(item.id)}
           >
             <View style={styles.competitionHeader}>
               <ThemedText style={styles.competitionTitle} numberOfLines={2}>
                 {item.title}
               </ThemedText>
-              <Pressable
-                onPress={() => navigateToScores(item.id)}
-                style={styles.scoresLink}
-              >
-                <Feather name="users" size={14} color={theme.primary} />
-                <ThemedText style={[styles.scoresText, { color: theme.primary }]}>
-                  Scores
-                </ThemedText>
-              </Pressable>
+              {isCompetition ? (
+                <Pressable
+                  onPress={() => navigateToScores(item.id)}
+                  style={styles.scoresLink}
+                >
+                  <Feather name="users" size={14} color={theme.primary} />
+                  <ThemedText style={[styles.scoresText, { color: theme.primary }]}>
+                    Scores
+                  </ThemedText>
+                </Pressable>
+              ) : null}
             </View>
 
-            <View style={[styles.typeBadge, { backgroundColor: "#FEF3C7" }]}>
-              <ThemedText style={[styles.typeText, { color: "#92400E" }]}>
-                Team Competition
+            <View style={[styles.typeBadge, { backgroundColor: typeConfig.bgColor }]}>
+              <ThemedText style={[styles.typeText, { color: typeConfig.textColor }]}>
+                {typeConfig.label}
               </ThemedText>
             </View>
 
@@ -152,10 +176,10 @@ export default function TeamMeetsScreen() {
 
   const renderEmpty = () => (
     <View style={styles.emptyState}>
-      <Feather name="award" size={48} color={theme.textSecondary} />
-      <ThemedText style={styles.emptyTitle}>No Competitions</ThemedText>
+      <Feather name="calendar" size={48} color={theme.textSecondary} />
+      <ThemedText style={styles.emptyTitle}>No Upcoming Events</ThemedText>
       <ThemedText secondary style={styles.emptyDescription}>
-        Upcoming meets and competitions will appear here
+        Upcoming events and competitions will appear here
       </ThemedText>
     </View>
   );
@@ -164,11 +188,11 @@ export default function TeamMeetsScreen() {
     <View style={[styles.container, { backgroundColor: theme.primary }]}>
       <View style={[styles.header, { paddingTop: paddingTop + Spacing.sm }]}>
         <View style={styles.headerContent}>
-          <Pressable onPress={goBack} style={styles.backButton}>
-            <Feather name="arrow-left" size={24} color="#FFFFFF" />
+          <Pressable onPress={openDrawer} style={styles.menuButton}>
+            <Feather name="menu" size={24} color="#FFFFFF" />
           </Pressable>
           <View style={styles.headerTitleRow}>
-            <Feather name="award" size={24} color="#FFFFFF" />
+            <Feather name="calendar" size={24} color="#FFFFFF" />
             <ThemedText style={styles.headerTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
               Competitions
             </ThemedText>
@@ -178,8 +202,8 @@ export default function TeamMeetsScreen() {
       </View>
 
       <FlatList
-        data={competitions}
-        renderItem={renderCompetition}
+        data={allEvents}
+        renderItem={renderEvent}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={[
           styles.listContent,
@@ -223,7 +247,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginLeft: Spacing.sm,
   },
-  backButton: {
+  menuButton: {
     padding: Spacing.xs,
   },
   placeholder: {
