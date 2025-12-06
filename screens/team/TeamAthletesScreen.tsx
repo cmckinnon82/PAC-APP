@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   View,
   StyleSheet,
@@ -64,6 +64,21 @@ export default function TeamAthletesScreen() {
   const [selectedLevel, setSelectedLevel] = useState("All Levels");
   const [activePicker, setActivePicker] = useState<"view" | "level" | null>(null);
 
+  useEffect(() => {
+    if (athletes && athletes.length > 0) {
+      console.log("[Athletes] Sample athlete data:", JSON.stringify(athletes[0], null, 2));
+      console.log("[Athletes] First 3 athletes accessGroupNames:", athletes.slice(0, 3).map(a => ({
+        name: `${a.firstName} ${a.lastName}`,
+        levelName: a.levelName,
+        levelId: a.levelId,
+        accessGroupNames: a.accessGroupNames
+      })));
+    }
+    if (groups && groups.length > 0) {
+      console.log("[Athletes] Groups data:", groups.map(g => ({ id: g.id, name: g.name, type: g.groupType })));
+    }
+  }, [athletes, groups]);
+
   const goBack = () => {
     navigation.goBack();
   };
@@ -78,6 +93,19 @@ export default function TeamAthletesScreen() {
 
   const levels = useMemo(() => {
     const levelNames = new Set<string>();
+    
+    groups?.forEach(g => {
+      const lowerName = g.name.toLowerCase();
+      if (
+        lowerName.startsWith("level ") ||
+        /^level\s*\d+$/i.test(g.name) ||
+        ["bronze", "silver", "gold", "platinum", "diamond"].includes(lowerName) ||
+        /^(xcel\s*)?(bronze|silver|gold|platinum|diamond)$/i.test(g.name)
+      ) {
+        levelNames.add(g.name);
+      }
+    });
+    
     athletes?.forEach(a => {
       if (a.levelName) {
         levelNames.add(a.levelName);
@@ -86,6 +114,7 @@ export default function TeamAthletesScreen() {
         const lowerName = name.toLowerCase();
         if (
           lowerName.startsWith("level ") ||
+          /^level\s*\d+$/i.test(name) ||
           ["bronze", "silver", "gold", "platinum", "diamond"].includes(lowerName) ||
           /^(xcel\s*)?(bronze|silver|gold|platinum|diamond)$/i.test(name)
         ) {
@@ -93,6 +122,7 @@ export default function TeamAthletesScreen() {
         }
       });
     });
+    
     const sortedLevels = Array.from(levelNames).sort((a, b) => {
       const levelOrder = ["Level 1", "Level 2", "Level 3", "Level 4", "Level 5", 
         "Level 6", "Level 7", "Level 8", "Level 9", "Level 10",
@@ -105,7 +135,7 @@ export default function TeamAthletesScreen() {
       return a.localeCompare(b);
     });
     return ["All Levels", ...sortedLevels];
-  }, [athletes]);
+  }, [athletes, groups]);
 
   const filteredAthletes = useMemo(() => {
     if (!athletes) return [];
