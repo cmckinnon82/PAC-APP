@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   StyleSheet,
@@ -11,6 +11,7 @@ import { Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
@@ -21,6 +22,8 @@ import { Card } from "@/components/Card";
 import { ScreenKeyboardAwareScrollView } from "@/components/ScreenKeyboardAwareScrollView";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { TeamStackParamList } from "@/navigation/TeamNavigator";
+
+const SCORES_CACHE_PREFIX = "team_meet_scores_";
 
 type RouteParams = RouteProp<TeamStackParamList, "TeamMeetScores">;
 
@@ -51,29 +54,63 @@ export default function TeamMeetScoresScreen() {
   const [savingAthleteId, setSavingAthleteId] = useState<number | null>(null);
   const [initialized, setInitialized] = useState(false);
 
-  useEffect(() => {
-    if (athletes && !initialized) {
-      const newScores: Record<number, AthleteScoreEntry> = {};
-      const existingScores = scoresData?.scores || [];
-      athletes.forEach((athlete: TeamAthlete) => {
-        const existingScore = existingScores.find(
-          (s) => s.athleteId === athlete.id
-        );
-        newScores[athlete.id] = {
-          athleteId: athlete.id,
-          athleteName: `${athlete.firstName} ${athlete.lastName}`,
-          levelName: athlete.level || athlete.levelName || "",
-          vault: existingScore?.vault?.toString() || "",
-          bars: existingScore?.bars?.toString() || "",
-          beam: existingScore?.beam?.toString() || "",
-          floor: existingScore?.floor?.toString() || "",
-          placement: existingScore?.placement?.toString() || "",
-        };
-      });
-      setScores(newScores);
-      setInitialized(true);
+  const getCacheKey = useCallback(() => `${SCORES_CACHE_PREFIX}${eventId}`, [eventId]);
+
+  const loadCachedScores = useCallback(async (): Promise<Record<number, AthleteScoreEntry> | null> => {
+    try {
+      const cached = await AsyncStorage.getItem(getCacheKey());
+      if (cached) {
+        return JSON.parse(cached);
+      }
+    } catch (error) {
+      console.log("[Scores] Failed to load cached scores:", error);
     }
-  }, [athletes, scoresData, initialized]);
+    return null;
+  }, [getCacheKey]);
+
+  const saveCachedScores = useCallback(async (scoresToCache: Record<number, AthleteScoreEntry>) => {
+    try {
+      await AsyncStorage.setItem(getCacheKey(), JSON.stringify(scoresToCache));
+      console.log("[Scores] Cached scores locally");
+    } catch (error) {
+      console.log("[Scores] Failed to cache scores:", error);
+    }
+  }, [getCacheKey]);
+
+  useEffect(() => {
+    const initializeScores = async () => {
+      if (athletes && !initialized) {
+        const cachedScores = await loadCachedScores();
+        const newScores: Record<number, AthleteScoreEntry> = {};
+        const existingScores = scoresData?.scores || [];
+        
+        athletes.forEach((athlete: TeamAthlete) => {
+          const cachedScore = cachedScores?.[athlete.id];
+          const existingScore = existingScores.find(
+            (s) => s.athleteId === athlete.id
+          );
+          
+          if (cachedScore) {
+            newScores[athlete.id] = cachedScore;
+          } else {
+            newScores[athlete.id] = {
+              athleteId: athlete.id,
+              athleteName: `${athlete.firstName} ${athlete.lastName}`,
+              levelName: athlete.level || athlete.levelName || "",
+              vault: existingScore?.vault?.toString() || "",
+              bars: existingScore?.bars?.toString() || "",
+              beam: existingScore?.beam?.toString() || "",
+              floor: existingScore?.floor?.toString() || "",
+              placement: existingScore?.placement?.toString() || "",
+            };
+          }
+        });
+        setScores(newScores);
+        setInitialized(true);
+      }
+    };
+    initializeScores();
+  }, [athletes, scoresData, initialized, loadCachedScores]);
 
   const updateScore = (athleteId: number, field: keyof AthleteScoreEntry, value: string) => {
     setScores(prev => ({
@@ -109,13 +146,16 @@ export default function TeamMeetScoresScreen() {
       placement: athlete.placement ? parseInt(athlete.placement, 10) : undefined,
     };
     console.log("[Scores] Saving score for athlete:", athlete.athleteName, scoreData);
+    
+    await saveCachedScores(scores);
+    
     try {
       const result = await submitScore.mutateAsync(scoreData);
       console.log("[Scores] Save result:", result);
       Alert.alert("Success", `Scores saved for ${athlete.athleteName}`);
     } catch (error: any) {
       console.error("[Scores] Save error:", error);
-      Alert.alert("Error", error?.message || "Failed to save scores. Please try again.");
+      Alert.alert("Saved Locally", `Scores cached locally for ${athlete.athleteName}. Server sync may have failed.`);
     } finally {
       setSavingAthleteId(null);
     }
