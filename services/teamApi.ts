@@ -18,6 +18,7 @@ import type {
   TeamChatMessage,
   TeamDocument,
   RsvpRequest,
+  MemberRsvpRequest,
   SubmitScoreRequest,
   SendMessageRequest,
   TeamApiError as TeamApiErrorType,
@@ -354,6 +355,13 @@ class TeamApiClient {
 
   async rsvpToEvent(eventId: number, data: RsvpRequest): Promise<{ success: boolean }> {
     return this.fetch<{ success: boolean }>(`/events/${eventId}/rsvp`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async memberRsvpToEvent(eventId: number, data: MemberRsvpRequest): Promise<{ success: boolean }> {
+    return this.fetch<{ success: boolean }>(`/events/${eventId}/member-rsvp`, {
       method: "POST",
       body: JSON.stringify(data),
     });

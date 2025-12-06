@@ -92,6 +92,8 @@ export interface TeamEvent {
   eventType: EventType;
   startDate: string;
   endDate: string;
+  startTime?: string;
+  endTime?: string;
   location?: string;
   locationAddress?: string;
   locationUrl?: string;
@@ -274,6 +276,11 @@ export interface UpdateProfileRequest {
 
 export interface RsvpRequest {
   athleteId: number;
+  status: RsvpStatus;
+  notes?: string;
+}
+
+export interface MemberRsvpRequest {
   status: RsvpStatus;
   notes?: string;
 }
