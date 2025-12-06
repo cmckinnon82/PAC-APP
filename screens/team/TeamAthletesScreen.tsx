@@ -14,7 +14,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
-import { useTeamAthletes, useTeamGroups } from "@/hooks/useTeamApi";
+import { useTeamAthletes, useAllTeamAthletes, useTeamGroups } from "@/hooks/useTeamApi";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { Spacing, BorderRadius } from "@/constants/theme";
@@ -43,14 +43,24 @@ export default function TeamAthletesScreen() {
   const { paddingTop, paddingBottom } = useScreenInsets();
   const navigation = useNavigation<NativeStackNavigationProp<any>>();
 
-  const { data: athletes, isLoading, error, refetch, isRefetching } = useTeamAthletes();
+  const [viewMode, setViewMode] = useState<"directory" | "my-athletes">("directory");
+  
+  const { data: myAthletes, isLoading: isLoadingMy, error: errorMy, refetch: refetchMy, isRefetching: isRefetchingMy } = useTeamAthletes();
+  const { data: allAthletes, isLoading: isLoadingAll, error: errorAll, refetch: refetchAll, isRefetching: isRefetchingAll } = useAllTeamAthletes();
   const { data: groups } = useTeamGroups();
+
+  const athletes = viewMode === "directory" ? allAthletes : myAthletes;
+  const isLoading = viewMode === "directory" ? isLoadingAll : isLoadingMy;
+  const error = viewMode === "directory" ? errorAll : errorMy;
+  const refetch = viewMode === "directory" ? refetchAll : refetchMy;
+  const isRefetching = viewMode === "directory" ? isRefetchingAll : isRefetchingMy;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTeam, setSelectedTeam] = useState("All Teams");
   const [selectedLevel, setSelectedLevel] = useState("All Levels");
   const [showTeamDropdown, setShowTeamDropdown] = useState(false);
   const [showLevelDropdown, setShowLevelDropdown] = useState(false);
+  const [showViewDropdown, setShowViewDropdown] = useState(false);
 
   const goBack = () => {
     navigation.goBack();
@@ -188,16 +198,54 @@ export default function TeamAthletesScreen() {
             <Pressable
               style={[styles.filterButton, { borderColor: theme.primary }]}
               onPress={() => {
-                setShowTeamDropdown(!showTeamDropdown);
+                setShowViewDropdown(!showViewDropdown);
+                setShowTeamDropdown(false);
                 setShowLevelDropdown(false);
               }}
             >
               <ThemedText style={[styles.filterButtonText, { color: theme.primary }]}>
-                {selectedTeam === "All Teams" ? "Team Directory" : selectedTeam}
+                {viewMode === "directory" ? "Team Directory" : "My Athletes"}
               </ThemedText>
               <Feather name="chevron-down" size={18} color={theme.primary} />
             </Pressable>
-            {showTeamDropdown ? renderDropdown(teams, selectedTeam, setSelectedTeam, () => setShowTeamDropdown(false)) : null}
+            {showViewDropdown ? (
+              <View style={[styles.dropdown, { backgroundColor: theme.backgroundRoot, borderColor: theme.border }]}>
+                <Pressable
+                  style={[
+                    styles.dropdownItem,
+                    viewMode === "directory" && { backgroundColor: `${theme.primary}10` },
+                  ]}
+                  onPress={() => {
+                    setViewMode("directory");
+                    setShowViewDropdown(false);
+                  }}
+                >
+                  <ThemedText style={[styles.dropdownText, viewMode === "directory" && { color: theme.primary }]}>
+                    Team Directory
+                  </ThemedText>
+                  {viewMode === "directory" ? (
+                    <Feather name="check" size={16} color={theme.primary} />
+                  ) : null}
+                </Pressable>
+                <Pressable
+                  style={[
+                    styles.dropdownItem,
+                    viewMode === "my-athletes" && { backgroundColor: `${theme.primary}10` },
+                  ]}
+                  onPress={() => {
+                    setViewMode("my-athletes");
+                    setShowViewDropdown(false);
+                  }}
+                >
+                  <ThemedText style={[styles.dropdownText, viewMode === "my-athletes" && { color: theme.primary }]}>
+                    My Athletes
+                  </ThemedText>
+                  {viewMode === "my-athletes" ? (
+                    <Feather name="check" size={16} color={theme.primary} />
+                  ) : null}
+                </Pressable>
+              </View>
+            ) : null}
           </View>
 
           <View style={styles.filterContainer}>
@@ -205,6 +253,7 @@ export default function TeamAthletesScreen() {
               style={[styles.filterButton, { borderColor: theme.border }]}
               onPress={() => {
                 setShowLevelDropdown(!showLevelDropdown);
+                setShowViewDropdown(false);
                 setShowTeamDropdown(false);
               }}
             >

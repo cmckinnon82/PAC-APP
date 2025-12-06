@@ -133,6 +133,17 @@ export function useTeamAthletes() {
   });
 }
 
+export function useAllTeamAthletes() {
+  const isAuthenticated = useTeamAuthStore((state) => state.isAuthenticated);
+
+  return useQuery({
+    queryKey: ["allTeamAthletes"],
+    queryFn: () => teamApiClient.getAllAthletes(),
+    enabled: isAuthenticated,
+    staleTime: STALE_TIME,
+  });
+}
+
 export function useTeamGroups() {
   const isAuthenticated = useTeamAuthStore((state) => state.isAuthenticated);
 

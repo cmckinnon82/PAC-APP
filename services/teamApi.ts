@@ -268,6 +268,10 @@ class TeamApiClient {
     return response.json();
   }
 
+  async getAllAthletes(): Promise<TeamAthlete[]> {
+    return this.fetch<TeamAthlete[]>("/athletes");
+  }
+
   async getGroups(): Promise<TeamAccessGroup[]> {
     return this.fetch<TeamAccessGroup[]>("/groups", { requiresAuth: false });
   }
