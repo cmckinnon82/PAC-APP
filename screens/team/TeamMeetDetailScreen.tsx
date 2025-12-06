@@ -72,6 +72,17 @@ export default function TeamMeetDetailScreen() {
     return false;
   };
 
+  const getEventIcon = (): keyof typeof Feather.glyphMap => {
+    switch (event?.eventType) {
+      case "competition": return "award";
+      case "practice": return "activity";
+      case "meeting": return "users";
+      case "social": return "heart";
+      case "fundraiser": return "gift";
+      default: return "calendar";
+    }
+  };
+
   const handleRsvp = async (athleteId: number, status: "yes" | "no") => {
     if (pendingRsvps[athleteId]) return;
     
@@ -166,7 +177,7 @@ export default function TeamMeetDetailScreen() {
         <Pressable onPress={() => navigation.goBack()} style={styles.backButton}>
           <Feather name="arrow-left" size={24} color="#FFFFFF" />
           <ThemedText style={styles.backText} lightColor="#FFFFFF" darkColor="#FFFFFF">
-            Back to Competitions
+            Back to Events & Meets
           </ThemedText>
         </Pressable>
       </View>
@@ -194,7 +205,7 @@ export default function TeamMeetDetailScreen() {
 
           <View style={[styles.heroContent, !event.startDate && styles.heroContentFull]}>
             <View style={styles.heroTitleRow}>
-              <Feather name="award" size={20} color="#FFFFFF" />
+              <Feather name={getEventIcon()} size={20} color="#FFFFFF" />
               <ThemedText style={styles.heroTitle} lightColor="#FFFFFF" darkColor="#FFFFFF">
                 {event.title}
               </ThemedText>
@@ -216,13 +227,15 @@ export default function TeamMeetDetailScreen() {
           </View>
         </View>
 
-        <Pressable
-          onPress={handleEnterScores}
-          style={[styles.scoresButton, { backgroundColor: "#F59E0B" }]}
-        >
-          <Feather name="award" size={20} color="#FFFFFF" />
-          <ThemedText style={styles.scoresButtonText}>Enter Meet Scores</ThemedText>
-        </Pressable>
+        {event.eventType === "competition" ? (
+          <Pressable
+            onPress={handleEnterScores}
+            style={[styles.scoresButton, { backgroundColor: "#F59E0B" }]}
+          >
+            <Feather name="award" size={20} color="#FFFFFF" />
+            <ThemedText style={styles.scoresButtonText}>Enter Meet Scores</ThemedText>
+          </Pressable>
+        ) : null}
 
         {event.description ? (
           <ThemedText style={styles.description}>{event.description}</ThemedText>
