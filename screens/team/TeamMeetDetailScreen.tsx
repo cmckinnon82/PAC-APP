@@ -43,6 +43,31 @@ export default function TeamMeetDetailScreen() {
 
   const yesCount = event?.athleteRsvps?.filter(r => r.status === "yes").length || 0;
 
+  const normalizeLevel = (levelStr: string): string => {
+    const normalized = levelStr.toLowerCase().trim().replace(/\s+/g, " ");
+    const match = normalized.match(/(?:level\s*)?(\d+)/);
+    if (match) {
+      return match[1];
+    }
+    return normalized;
+  };
+
+  const meetLevelNumbers = (event?.levelSchedules || [])
+    .map(s => normalizeLevel(s.levelName))
+    .filter(l => l !== "");
+  
+  const eligibleAthletes = (athletes || []).filter((athlete) => {
+    const athleteLevel = normalizeLevel(athlete.level || athlete.levelName || "");
+    if (!athleteLevel) return false;
+    return meetLevelNumbers.includes(athleteLevel);
+  });
+
+  const ineligibleAthletes = (athletes || []).filter((athlete) => {
+    const athleteLevel = normalizeLevel(athlete.level || athlete.levelName || "");
+    if (!athleteLevel) return true;
+    return !meetLevelNumbers.includes(athleteLevel);
+  });
+
   const handleRsvp = async (athleteId: number, status: RsvpStatus) => {
     if (pendingRsvps[athleteId]) return;
     
@@ -224,6 +249,25 @@ export default function TeamMeetDetailScreen() {
           </View>
         </Card>
 
+        {event.scratchDate ? (
+          <Card style={styles.infoCard}>
+            <View style={styles.infoRow}>
+              <View style={[styles.infoIcon, { backgroundColor: "#EF444415" }]}>
+                <Feather name="alert-circle" size={20} color="#EF4444" />
+              </View>
+              <View style={styles.infoContent}>
+                <ThemedText style={styles.infoLabel}>Scratch Deadline</ThemedText>
+                <ThemedText style={[styles.infoValue, { color: "#EF4444" }]}>
+                  {formatDate(event.scratchDate, "long")}
+                </ThemedText>
+                <ThemedText secondary style={styles.scratchNote}>
+                  Submit scratches before this date to avoid penalties
+                </ThemedText>
+              </View>
+            </View>
+          </Card>
+        ) : null}
+
         <Card style={styles.infoCard}>
           <View style={styles.infoRow}>
             <View style={[styles.infoIcon, { backgroundColor: `${theme.primary}15` }]}>
@@ -247,6 +291,57 @@ export default function TeamMeetDetailScreen() {
             </View>
           </View>
         </Card>
+
+        {athletes && athletes.length > 0 && meetLevels.length > 0 ? (
+          <Card style={styles.eligibleCard}>
+            <View style={styles.eligibleHeader}>
+              <Feather name="check-circle" size={18} color="#10B981" />
+              <ThemedText style={styles.eligibleTitle}>Your Athletes at This Meet</ThemedText>
+            </View>
+            
+            {eligibleAthletes.length > 0 ? (
+              <View style={styles.eligibleSection}>
+                <ThemedText secondary style={styles.eligibleSectionLabel}>
+                  Eligible to Compete
+                </ThemedText>
+                {eligibleAthletes.map((athlete) => (
+                  <View key={athlete.id} style={styles.eligibleAthleteRow}>
+                    <View style={[styles.eligibleBadge, { backgroundColor: "#10B98115" }]}>
+                      <Feather name="check" size={12} color="#10B981" />
+                    </View>
+                    <ThemedText style={styles.eligibleAthleteName}>
+                      {athlete.firstName} {athlete.lastName}
+                    </ThemedText>
+                    <ThemedText secondary style={styles.eligibleAthleteLevel}>
+                      {athlete.level || athlete.levelName}
+                    </ThemedText>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            {ineligibleAthletes.length > 0 ? (
+              <View style={[styles.eligibleSection, eligibleAthletes.length > 0 && { marginTop: Spacing.md }]}>
+                <ThemedText secondary style={styles.eligibleSectionLabel}>
+                  Not in This Meet's Levels
+                </ThemedText>
+                {ineligibleAthletes.map((athlete) => (
+                  <View key={athlete.id} style={styles.eligibleAthleteRow}>
+                    <View style={[styles.eligibleBadge, { backgroundColor: "rgba(0,0,0,0.05)" }]}>
+                      <Feather name="minus" size={12} color={theme.textSecondary} />
+                    </View>
+                    <ThemedText secondary style={styles.eligibleAthleteName}>
+                      {athlete.firstName} {athlete.lastName}
+                    </ThemedText>
+                    <ThemedText secondary style={styles.eligibleAthleteLevel}>
+                      {athlete.level || athlete.levelName || "No level"}
+                    </ThemedText>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </Card>
+        ) : null}
 
         <Card style={styles.rsvpCard}>
           <View style={styles.rsvpHeader}>
@@ -521,6 +616,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: Spacing.xs,
   },
+  scratchNote: {
+    fontSize: 12,
+    marginTop: Spacing.xs,
+  },
   directionsButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -535,6 +634,49 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "500",
     marginLeft: Spacing.xs,
+  },
+  eligibleCard: {
+    marginBottom: Spacing.md,
+  },
+  eligibleHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: Spacing.md,
+  },
+  eligibleTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    marginLeft: Spacing.sm,
+  },
+  eligibleSection: {
+    
+  },
+  eligibleSectionLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    textTransform: "uppercase",
+    marginBottom: Spacing.sm,
+  },
+  eligibleAthleteRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: Spacing.sm,
+  },
+  eligibleBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: Spacing.sm,
+  },
+  eligibleAthleteName: {
+    fontSize: 14,
+    fontWeight: "500",
+    flex: 1,
+  },
+  eligibleAthleteLevel: {
+    fontSize: 13,
   },
   rsvpCard: {
     marginBottom: Spacing.md,
