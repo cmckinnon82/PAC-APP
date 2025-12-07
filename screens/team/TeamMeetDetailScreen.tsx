@@ -1,19 +1,30 @@
-import React, { useState } from "react";
+import React, { useState, ReactNode, memo } from "react";
 import {
   View,
   StyleSheet,
-  ScrollView,
   Pressable,
   Linking,
   ActivityIndicator,
   Alert,
+  TextInput,
+  Modal,
+  Dimensions,
+  Platform,
+  ScrollView,
+  ScrollViewProps,
+  StyleProp,
+  ViewStyle,
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { Image } from "expo-image";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
 import { useTeamEvent, useAthleteRsvps, useSubmitAthleteRsvp } from "@/hooks/useTeamApi";
@@ -24,13 +35,48 @@ import { Card } from "@/components/Card";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import { formatDate, getDayOfMonth, getMonthAbbrev, isSameDay } from "@/utils/date";
 import type { TeamStackParamList } from "@/navigation/TeamNavigator";
-import type { RsvpStatus } from "@/types/teamApi";
+import type { RsvpStatus, EventPhoto } from "@/types/teamApi";
 
 type RouteParams = RouteProp<TeamStackParamList, "TeamMeetDetail">;
+
+interface ContentScrollWrapperProps {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  contentContainerStyle?: StyleProp<ViewStyle>;
+}
+
+const ContentScrollWrapper = memo(function ContentScrollWrapper({ 
+  children, 
+  style, 
+  contentContainerStyle 
+}: ContentScrollWrapperProps) {
+  if (Platform.OS === "web") {
+    return (
+      <ScrollView
+        style={style}
+        contentContainerStyle={contentContainerStyle}
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+    );
+  }
+
+  return (
+    <KeyboardAwareScrollView
+      style={style}
+      contentContainerStyle={contentContainerStyle}
+      keyboardShouldPersistTaps="handled"
+    >
+      {children}
+    </KeyboardAwareScrollView>
+  );
+});
 
 export default function TeamMeetDetailScreen() {
   const { theme, isDark } = useTheme();
   const { paddingTop, paddingBottom } = useScreenInsets();
+  const safeAreaInsets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<TeamStackParamList>>();
   const route = useRoute<RouteParams>();
   const queryClient = useQueryClient();
@@ -42,6 +88,37 @@ export default function TeamMeetDetailScreen() {
   const { member, athletes: myAthletes } = useTeamAuthStore();
 
   const [pendingRsvps, setPendingRsvps] = useState<Record<number, boolean>>({});
+  const [photoCaption, setPhotoCaption] = useState("");
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [selectedPhoto, setSelectedPhoto] = useState<EventPhoto | null>(null);
+
+  const { data: eventPhotos = [], isLoading: photosLoading } = useQuery({
+    queryKey: ["event-photos", eventId],
+    queryFn: () => teamApiClient.getEventPhotos(eventId),
+    enabled: !!eventId,
+  });
+
+  const approvedPhotos = eventPhotos.filter((p) => p.status === "approved");
+
+  const uploadPhotoMutation = useMutation({
+    mutationFn: async ({ photoUri, caption }: { photoUri: string; caption?: string }) => {
+      return teamApiClient.uploadEventPhoto(eventId, photoUri, caption);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["event-photos", eventId] });
+      setPhotoCaption("");
+      Alert.alert(
+        "Photo Submitted",
+        "Your photo has been submitted and is pending approval."
+      );
+    },
+    onError: (error) => {
+      Alert.alert(
+        "Upload Failed",
+        error instanceof Error ? error.message : "Please try again."
+      );
+    },
+  });
 
   const memberRsvpMutation = useMutation({
     mutationFn: (status: RsvpStatus) =>
@@ -120,6 +197,69 @@ export default function TeamMeetDetailScreen() {
   };
 
   const rsvpDeadlinePassed = event?.rsvpDeadline ? new Date(event.rsvpDeadline) < new Date() : false;
+
+  const handleSelectPhoto = async () => {
+    try {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      
+      if (!permissionResult.granted) {
+        Alert.alert(
+          "Permission Required",
+          "Please allow access to your photo library to upload photos.",
+          [
+            { text: "Cancel", style: "cancel" },
+            ...(Platform.OS !== "web" ? [{
+              text: "Open Settings",
+              onPress: async () => {
+                try {
+                  await Linking.openSettings();
+                } catch {}
+              },
+            }] : []),
+          ]
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        quality: 0.8,
+        base64: false,
+      });
+
+      if (result.canceled) {
+        return;
+      }
+      
+      if (result.assets[0]) {
+        const asset = result.assets[0];
+        const captionToSend = photoCaption.trim() || undefined;
+        
+        const fileSizeBytes = asset.fileSize || 0;
+        const maxSizeBytes = 5 * 1024 * 1024;
+        
+        if (fileSizeBytes > maxSizeBytes) {
+          Alert.alert("File Too Large", "Please select an image smaller than 5MB.");
+          return;
+        }
+
+        setIsUploadingPhoto(true);
+        try {
+          await uploadPhotoMutation.mutateAsync({
+            photoUri: asset.uri,
+            caption: captionToSend,
+          });
+          setPhotoCaption("");
+        } finally {
+          setIsUploadingPhoto(false);
+        }
+      }
+    } catch (error) {
+      setIsUploadingPhoto(false);
+      Alert.alert("Error", "Failed to select photo. Please try again.");
+    }
+  };
 
   const handleGetDirections = () => {
     if (event?.locationUrl) {
@@ -207,7 +347,7 @@ export default function TeamMeetDetailScreen() {
         </Pressable>
       </View>
 
-      <ScrollView
+      <ContentScrollWrapper
         style={[styles.content, { backgroundColor: theme.backgroundRoot }]}
         contentContainerStyle={[styles.scrollContent, { paddingBottom }]}
       >
@@ -706,10 +846,137 @@ export default function TeamMeetDetailScreen() {
             </Card>
           );
         })() : null}
-      </ScrollView>
+
+        <Card style={styles.photosCard}>
+          <View style={styles.photosHeader}>
+            <Feather name="camera" size={18} color={theme.text} />
+            <ThemedText style={styles.photosTitle}>Event Photos</ThemedText>
+          </View>
+          <ThemedText secondary style={styles.photosSubtitle}>
+            Share your photos from this event
+          </ThemedText>
+
+          {approvedPhotos.length > 0 ? (
+            <View style={styles.photoGrid}>
+              {approvedPhotos.map((photo) => (
+                <Pressable
+                  key={photo.id}
+                  onPress={() => setSelectedPhoto(photo)}
+                  style={styles.photoThumbnailContainer}
+                >
+                  <Image
+                    source={{ uri: photo.thumbnailUrl || photo.photoUrl }}
+                    style={styles.photoThumbnail}
+                    contentFit="cover"
+                  />
+                </Pressable>
+              ))}
+            </View>
+          ) : (
+            <View style={[styles.noPhotosContainer, { backgroundColor: theme.backgroundSecondary }]}>
+              <Feather name="image" size={32} color={theme.textSecondary} />
+              <ThemedText secondary style={styles.noPhotosText}>
+                No photos yet. Be the first to share!
+              </ThemedText>
+            </View>
+          )}
+
+          <View style={styles.uploadSection}>
+            <ThemedText style={styles.uploadLabel}>Add a Photo</ThemedText>
+            <TextInput
+              value={photoCaption}
+              onChangeText={setPhotoCaption}
+              placeholder="Add a caption (optional)"
+              placeholderTextColor={theme.textSecondary}
+              style={[
+                styles.captionInput,
+                {
+                  backgroundColor: theme.backgroundSecondary,
+                  color: theme.text,
+                  borderColor: isDark ? theme.border : "#E5E7EB",
+                },
+              ]}
+              maxLength={200}
+            />
+            <Pressable
+              onPress={handleSelectPhoto}
+              disabled={isUploadingPhoto}
+              style={({ pressed }) => [
+                styles.uploadButton,
+                { backgroundColor: theme.primary },
+                (pressed || isUploadingPhoto) && { opacity: 0.7 },
+              ]}
+            >
+              {isUploadingPhoto ? (
+                <ActivityIndicator size={18} color="#FFFFFF" />
+              ) : (
+                <Feather name="upload" size={18} color="#FFFFFF" />
+              )}
+              <ThemedText style={styles.uploadButtonText}>
+                {isUploadingPhoto ? "Uploading..." : "Select Photo"}
+              </ThemedText>
+            </Pressable>
+            <ThemedText secondary style={styles.uploadNote}>
+              Photos are reviewed before appearing in the gallery
+            </ThemedText>
+          </View>
+        </Card>
+
+        <Modal
+          visible={!!selectedPhoto}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setSelectedPhoto(null)}
+        >
+          <Pressable
+            style={styles.modalOverlay}
+            onPress={() => setSelectedPhoto(null)}
+          >
+            <View style={styles.modalContent}>
+              {selectedPhoto ? (
+                <>
+                  <Image
+                    source={{ uri: selectedPhoto.photoUrl }}
+                    style={styles.modalImage}
+                    contentFit="contain"
+                  />
+                  {selectedPhoto.caption ? (
+                    <View style={[styles.modalCaption, { backgroundColor: "rgba(0,0,0,0.7)" }]}>
+                      <ThemedText style={styles.modalCaptionText} lightColor="#FFFFFF" darkColor="#FFFFFF">
+                        {selectedPhoto.caption}
+                      </ThemedText>
+                      <ThemedText style={styles.modalCaptionAuthor} lightColor="rgba(255,255,255,0.7)" darkColor="rgba(255,255,255,0.7)">
+                        by {selectedPhoto.memberName}
+                      </ThemedText>
+                    </View>
+                  ) : (
+                    <View style={[styles.modalCaption, { backgroundColor: "rgba(0,0,0,0.7)" }]}>
+                      <ThemedText style={styles.modalCaptionAuthor} lightColor="rgba(255,255,255,0.7)" darkColor="rgba(255,255,255,0.7)">
+                        by {selectedPhoto.memberName}
+                      </ThemedText>
+                    </View>
+                  )}
+                </>
+              ) : null}
+              <Pressable
+                onPress={() => setSelectedPhoto(null)}
+                style={[
+                  styles.modalCloseButton,
+                  { top: Math.max(safeAreaInsets.top + Spacing.sm, Spacing.lg) }
+                ]}
+              >
+                <Feather name="x" size={24} color="#FFFFFF" />
+              </Pressable>
+            </View>
+          </Pressable>
+        </Modal>
+      </ContentScrollWrapper>
     </View>
   );
 }
+
+const { width: screenWidth } = Dimensions.get("window");
+const photoSize = (screenWidth - Spacing.lg * 2 - Spacing.sm * 2 - Spacing.md * 2) / 3;
 
 const styles = StyleSheet.create({
   container: {
@@ -1078,5 +1345,125 @@ const styles = StyleSheet.create({
   retryButtonText: {
     fontSize: 15,
     fontWeight: "600",
+  },
+  photosCard: {
+    marginBottom: Spacing.md,
+  },
+  photosHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: Spacing.xs,
+  },
+  photosTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    marginLeft: Spacing.sm,
+  },
+  photosSubtitle: {
+    fontSize: 13,
+    marginBottom: Spacing.md,
+  },
+  photoGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: Spacing.sm,
+    marginBottom: Spacing.lg,
+  },
+  photoThumbnailContainer: {
+    width: photoSize,
+    height: photoSize,
+    borderRadius: BorderRadius.sm,
+    overflow: "hidden",
+  },
+  photoThumbnail: {
+    width: "100%",
+    height: "100%",
+  },
+  noPhotosContainer: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: Spacing.xl,
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.lg,
+  },
+  noPhotosText: {
+    fontSize: 14,
+    marginTop: Spacing.sm,
+    textAlign: "center",
+  },
+  uploadSection: {
+    borderTopWidth: 1,
+    borderTopColor: "rgba(0,0,0,0.05)",
+    paddingTop: Spacing.md,
+  },
+  uploadLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    marginBottom: Spacing.sm,
+  },
+  captionInput: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    fontSize: 15,
+    marginBottom: Spacing.md,
+  },
+  uploadButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: BorderRadius.md,
+  },
+  uploadButtonText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "600",
+    marginLeft: Spacing.sm,
+  },
+  uploadNote: {
+    fontSize: 12,
+    marginTop: Spacing.sm,
+    textAlign: "center",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.9)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  modalContent: {
+    width: "100%",
+    height: "100%",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  modalImage: {
+    width: "100%",
+    height: "70%",
+  },
+  modalCaption: {
+    position: "absolute",
+    bottom: 80,
+    left: Spacing.lg,
+    right: Spacing.lg,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.md,
+  },
+  modalCaptionText: {
+    fontSize: 15,
+    lineHeight: 22,
+  },
+  modalCaptionAuthor: {
+    fontSize: 13,
+    marginTop: Spacing.xs,
+  },
+  modalCloseButton: {
+    position: "absolute",
+    top: 60,
+    right: Spacing.lg,
+    padding: Spacing.md,
   },
 });
