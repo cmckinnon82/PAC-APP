@@ -11,6 +11,14 @@ A cross-platform mobile application for Pioneer Athletic Center built with Expo 
   - The API returns dates in multiple formats (midnight UTC, timed UTC, date-only)
 - **No Emojis**: The application should not use emojis.
 
+## Development Notes
+
+### Expo Go Configuration
+The app is configured for anonymous development to work with Expo Go on Replit:
+- The `owner` and `extra.eas.projectId` fields were removed from `app.json` to allow anonymous connections
+- This prevents the Expo login prompt from blocking Expo Go connections
+- To connect: Use URL `exp://<REPLIT_DEV_DOMAIN>` or scan the QR code from Replit's mobile menu
+
 ## System Architecture
 
 ### Stack
