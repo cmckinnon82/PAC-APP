@@ -1307,10 +1307,11 @@ const styles = StyleSheet.create({
     marginTop: Spacing.sm,
     borderTopWidth: 1,
     borderTopColor: "rgba(0,0,0,0.05)",
+    backgroundColor: "rgba(0,0,0,0.02)",
   },
   scheduleDateTextInline: {
-    fontSize: 12,
-    fontWeight: "500",
+    fontSize: 13,
+    fontWeight: "600",
   },
   scheduleTable: {
     borderTopWidth: 1,
