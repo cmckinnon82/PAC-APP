@@ -953,7 +953,10 @@ export default function TeamMeetDetailScreen() {
               maxLength={200}
             />
             <Pressable
-              onPress={handleSelectPhoto}
+              onPress={() => {
+                console.log("[PhotoUpload] SELECT PHOTO BUTTON PRESSED");
+                handleSelectPhoto();
+              }}
               disabled={isUploadingPhoto}
               style={({ pressed }) => [
                 styles.uploadButton,
