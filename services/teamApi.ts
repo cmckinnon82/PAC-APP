@@ -24,6 +24,8 @@ import type {
   TeamApiError as TeamApiErrorType,
   NotificationPreferences,
   AthleteRsvp,
+  EventPhoto,
+  UploadPhotoResponse,
 } from "@/types/teamApi";
 
 const TEAM_API_BASE_URL = "https://pioneerathleticcenter.com/api/team-app";
@@ -480,6 +482,59 @@ class TeamApiClient {
     return this.fetch<{ success: boolean }>(`/chat/rooms/${roomId}/mute`, {
       method: "PATCH",
       body: JSON.stringify({ isMuted }),
+    });
+  }
+
+  async getEventPhotos(eventId: number): Promise<EventPhoto[]> {
+    return this.fetch<EventPhoto[]>(`/events/${eventId}/photos`);
+  }
+
+  async uploadEventPhoto(
+    eventId: number,
+    photoUri: string,
+    caption?: string
+  ): Promise<UploadPhotoResponse> {
+    const formData = new FormData();
+    const filename = photoUri.split("/").pop() || "photo.jpg";
+    const match = /\.(\w+)$/.exec(filename);
+    const type = match ? `image/${match[1]}` : "image/jpeg";
+
+    formData.append("photo", {
+      uri: photoUri,
+      name: filename,
+      type,
+    } as unknown as Blob);
+
+    if (caption) {
+      formData.append("caption", caption);
+    }
+
+    const url = `${this.baseUrl}/events/${eventId}/photos`;
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "X-API-Key": this.apiKey,
+        Authorization: `Bearer ${this.token}`,
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      let errorData: TeamApiErrorType | null = null;
+      try {
+        errorData = await response.json();
+      } catch {}
+      const errorMessage = errorData?.error || `Upload failed: ${response.status}`;
+      throw new TeamApiRequestError(errorMessage, response.status);
+    }
+
+    const data = await response.json();
+    return transformKeys(data) as UploadPhotoResponse;
+  }
+
+  async deleteEventPhoto(eventId: number, photoId: number): Promise<{ success: boolean }> {
+    return this.fetch<{ success: boolean }>(`/events/${eventId}/photos/${photoId}`, {
+      method: "DELETE",
     });
   }
 }

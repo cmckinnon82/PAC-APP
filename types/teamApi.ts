@@ -300,6 +300,28 @@ export interface SendMessageRequest {
   messageType: MessageType;
 }
 
+export type PhotoStatus = "pending" | "approved" | "rejected";
+
+export interface EventPhoto {
+  id: number;
+  eventId: number;
+  memberId: number;
+  memberName: string;
+  photoUrl: string;
+  thumbnailUrl?: string;
+  caption?: string;
+  status: PhotoStatus;
+  createdAt: string;
+  approvedAt?: string;
+  approvedBy?: number;
+}
+
+export interface UploadPhotoResponse {
+  success: boolean;
+  photo: EventPhoto;
+  message?: string;
+}
+
 export interface TeamApiError {
   error: string;
   code?: string;
