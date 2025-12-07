@@ -216,73 +216,81 @@ export default function TeamMeetDetailScreen() {
   const rsvpDeadlinePassed = event?.rsvpDeadline ? new Date(event.rsvpDeadline) < new Date() : false;
 
   const handleSelectPhoto = async () => {
-    console.log("[PhotoUpload] handleSelectPhoto called");
+    console.log("[PhotoUpload] handleSelectPhoto called, platform:", Platform.OS);
     try {
-      console.log("[PhotoUpload] Requesting permission...");
-      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      console.log("[PhotoUpload] Permission result:", permissionResult);
-      
-      if (!permissionResult.granted) {
-        Alert.alert(
-          "Permission Required",
-          "Please allow access to your photo library to upload photos.",
-          [
-            { text: "Cancel", style: "cancel" },
-            ...(Platform.OS !== "web" ? [{
-              text: "Open Settings",
-              onPress: async () => {
-                try {
-                  await Linking.openSettings();
-                } catch {}
+      // Web doesn't require permissions - skip the permission request
+      if (Platform.OS !== "web") {
+        console.log("[PhotoUpload] Requesting permission...");
+        const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        console.log("[PhotoUpload] Permission result:", permissionResult);
+        
+        if (!permissionResult.granted) {
+          Alert.alert(
+            "Permission Required",
+            "Please allow access to your photo library to upload photos.",
+            [
+              { text: "Cancel", style: "cancel" },
+              {
+                text: "Open Settings",
+                onPress: async () => {
+                  try {
+                    await Linking.openSettings();
+                  } catch {}
+                },
               },
-            }] : []),
-          ]
-        );
-        return;
+            ]
+          );
+          return;
+        }
       }
 
       console.log("[PhotoUpload] Launching image picker...");
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ["images"],
         allowsEditing: true,
         quality: 0.8,
-        base64: false,
+        base64: true,
       });
-      console.log("[PhotoUpload] Picker result:", result.canceled ? "canceled" : "selected");
+      console.log("[PhotoUpload] Picker result:", result.canceled ? "canceled" : "selected", result);
 
-      if (result.canceled) {
+      // On web, canceled might not be reliably returned - check for assets
+      if (result.canceled || !result.assets || result.assets.length === 0) {
+        console.log("[PhotoUpload] No image selected or canceled");
         return;
       }
       
-      if (result.assets[0]) {
-        const asset = result.assets[0];
-        console.log("[PhotoUpload] Asset URI:", asset.uri);
-        console.log("[PhotoUpload] Asset file size:", asset.fileSize);
-        const captionToSend = photoCaption.trim() || undefined;
-        
-        const fileSizeBytes = asset.fileSize || 0;
-        const maxSizeBytes = 5 * 1024 * 1024;
-        
-        if (fileSizeBytes > maxSizeBytes) {
-          Alert.alert("File Too Large", "Please select an image smaller than 5MB.");
-          return;
-        }
+      const asset = result.assets[0];
+      console.log("[PhotoUpload] Asset URI:", asset.uri?.substring(0, 100));
+      console.log("[PhotoUpload] Asset file size:", asset.fileSize);
+      console.log("[PhotoUpload] Asset has base64:", !!asset.base64);
+      const captionToSend = photoCaption.trim() || undefined;
+      
+      // On web, fileSize might not be available - estimate from base64 if needed
+      let fileSizeBytes = asset.fileSize || 0;
+      if (!fileSizeBytes && asset.base64) {
+        fileSizeBytes = Math.ceil(asset.base64.length * 0.75);
+      }
+      const maxSizeBytes = 5 * 1024 * 1024;
+      
+      if (fileSizeBytes > maxSizeBytes) {
+        Alert.alert("File Too Large", "Please select an image smaller than 5MB.");
+        return;
+      }
 
-        setIsUploadingPhoto(true);
-        try {
-          console.log("[PhotoUpload] Starting upload mutation...");
-          await uploadPhotoMutation.mutateAsync({
-            photoUri: asset.uri,
-            caption: captionToSend,
-          });
-          console.log("[PhotoUpload] Upload successful!");
-          setPhotoCaption("");
-        } catch (uploadError) {
-          console.log("[PhotoUpload] Upload error:", uploadError);
-          throw uploadError;
-        } finally {
-          setIsUploadingPhoto(false);
-        }
+      setIsUploadingPhoto(true);
+      try {
+        console.log("[PhotoUpload] Starting upload mutation...");
+        await uploadPhotoMutation.mutateAsync({
+          photoUri: asset.uri,
+          caption: captionToSend,
+        });
+        console.log("[PhotoUpload] Upload successful!");
+        setPhotoCaption("");
+      } catch (uploadError) {
+        console.log("[PhotoUpload] Upload error:", uploadError);
+        throw uploadError;
+      } finally {
+        setIsUploadingPhoto(false);
       }
     } catch (error) {
       console.log("[PhotoUpload] Error:", error);
@@ -901,44 +909,6 @@ export default function TeamMeetDetailScreen() {
           );
         })() : null}
 
-        {Platform.OS === "web" ? (
-          <div
-            onClick={() => {
-              console.log("[TEST] Web div clicked!");
-              Alert.alert("Test", "Web div clicked!");
-            }}
-            style={{
-              backgroundColor: "red",
-              padding: 16,
-              marginBottom: 16,
-              borderRadius: 8,
-              textAlign: "center",
-              cursor: "pointer",
-            }}
-          >
-            <span style={{ color: "white", fontWeight: "bold" }}>
-              TEST BUTTON (Web div)
-            </span>
-          </div>
-        ) : (
-          <Pressable
-            onPress={() => {
-              console.log("[TEST] Test button pressed outside Card!");
-              Alert.alert("Test", "Button works outside Card!");
-            }}
-            style={{
-              backgroundColor: "red",
-              padding: 16,
-              marginBottom: 16,
-              borderRadius: 8,
-              alignItems: "center",
-            }}
-          >
-            <ThemedText style={{ color: "white", fontWeight: "bold" }}>
-              TEST BUTTON (Outside Card)
-            </ThemedText>
-          </Pressable>
-        )}
 
         <Card style={styles.photosCard}>
           <View style={styles.photosHeader}>
