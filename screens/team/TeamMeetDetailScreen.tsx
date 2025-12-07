@@ -384,7 +384,7 @@ export default function TeamMeetDetailScreen() {
           );
         })() : null}
 
-        {event.rsvpEnabled ? (
+        {event.rsvpEnabled && event.eventType !== "competition" ? (
           <Card style={styles.rsvpCard}>
             <View style={styles.rsvpHeader}>
               <Feather name="user" size={18} color={theme.text} />
