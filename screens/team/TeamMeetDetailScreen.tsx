@@ -81,7 +81,7 @@ export default function TeamMeetDetailScreen() {
   const route = useRoute<RouteParams>();
   const queryClient = useQueryClient();
 
-  const eventId = route.params?.eventId;
+  const eventId = route.params?.eventId ?? 0;
   const { data: event, isLoading, error } = useTeamEvent(eventId);
   const { data: athleteRsvps, isLoading: rsvpsLoading } = useAthleteRsvps(eventId);
   const rsvpMutation = useSubmitAthleteRsvp(eventId);
@@ -92,12 +92,13 @@ export default function TeamMeetDetailScreen() {
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<EventPhoto | null>(null);
 
-  const { data: eventPhotos = [], isLoading: photosLoading } = useQuery({
+  const { data: eventPhotosData, isLoading: photosLoading } = useQuery({
     queryKey: ["event-photos", eventId],
     queryFn: () => teamApiClient.getEventPhotos(eventId),
     enabled: !!eventId,
   });
 
+  const eventPhotos = Array.isArray(eventPhotosData) ? eventPhotosData : [];
   const approvedPhotos = eventPhotos.filter((p) => p.status === "approved");
 
   const uploadPhotoMutation = useMutation({
@@ -134,7 +135,8 @@ export default function TeamMeetDetailScreen() {
 
   const isMultiDay = event?.startDate && event?.endDate && !isSameDay(event.startDate, event.endDate);
 
-  const athleteRsvpsWithNames = myAthletes.map((athlete) => {
+  const safeAthletes = myAthletes || [];
+  const athleteRsvpsWithNames = safeAthletes.map((athlete) => {
     const rsvp = athleteRsvps?.find((r) => r.athleteId === athlete.id);
     return {
       athleteId: athlete.id,
@@ -146,9 +148,9 @@ export default function TeamMeetDetailScreen() {
 
   const yesCount = athleteRsvpsWithNames.filter(r => r.status === "yes").length;
 
-  const myAthleteLevelIds = new Set(myAthletes.map((a) => a.levelId).filter(Boolean));
-  const myAthleteLevelNames = new Set(myAthletes.map((a) => a.levelName || a.level).filter(Boolean));
-  const myAthleteIds = new Set(myAthletes.map((a) => a.id));
+  const myAthleteLevelIds = new Set(safeAthletes.map((a) => a.levelId).filter(Boolean));
+  const myAthleteLevelNames = new Set(safeAthletes.map((a) => a.levelName || a.level).filter(Boolean));
+  const myAthleteIds = new Set(safeAthletes.map((a) => a.id));
 
   const isLevelHighlighted = (schedule: { levelId: number; levelName: string }) => {
     return myAthleteLevelIds.has(schedule.levelId) || myAthleteLevelNames.has(schedule.levelName);
