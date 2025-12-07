@@ -19,8 +19,6 @@ type FAQScreenProps = {
   navigation: NativeStackNavigationProp<MoreStackParamList, "FAQ">;
 };
 
-const CATEGORIES = ["All", "Registration", "Classes", "Billing", "Policies", "General"];
-
 export default function FAQScreen({ navigation }: FAQScreenProps) {
   const { theme, isDark } = useTheme();
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -28,6 +26,23 @@ export default function FAQScreen({ navigation }: FAQScreenProps) {
   const [refreshing, setRefreshing] = useState(false);
 
   const { data: faqs, isLoading, refetch, error } = useFaqs();
+
+  const categories = useMemo(() => {
+    if (!faqs || faqs.length === 0) return ["All"];
+    
+    const categoryCount: Record<string, number> = {};
+    faqs.forEach((faq) => {
+      if (faq.category) {
+        categoryCount[faq.category] = (categoryCount[faq.category] || 0) + 1;
+      }
+    });
+    
+    const sortedCategories = Object.entries(categoryCount)
+      .sort((a, b) => b[1] - a[1])
+      .map(([category]) => category);
+    
+    return ["All", ...sortedCategories];
+  }, [faqs]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -42,7 +57,7 @@ export default function FAQScreen({ navigation }: FAQScreenProps) {
     
     if (selectedCategory !== "All") {
       filtered = filtered.filter((f) =>
-        f.category.toLowerCase() === selectedCategory.toLowerCase()
+        f.category === selectedCategory
       );
     }
     
@@ -91,7 +106,7 @@ export default function FAQScreen({ navigation }: FAQScreenProps) {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterScroll}
         >
-          {CATEGORIES.map((category) => (
+          {categories.map((category) => (
             <FilterChip
               key={category}
               label={category}
