@@ -162,6 +162,20 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
         />
       </View>
 
+      <View style={[styles.mainAppSection, { borderTopColor: theme.border }]}>
+        <DrawerItem
+          icon="arrow-left-circle"
+          label="Back to Main App"
+          onPress={() => {
+            navigation.closeDrawer();
+            const stackNav = navigation.getParent()?.getParent();
+            if (stackNav) {
+              stackNav.navigate("Main" as any);
+            }
+          }}
+        />
+      </View>
+
       <View style={[styles.logoutSection, { borderTopColor: theme.border }]}>
         <DrawerItem
           icon="log-out"
@@ -244,9 +258,14 @@ const styles = StyleSheet.create({
     marginLeft: Spacing.md,
     fontSize: 16,
   },
-  logoutSection: {
+  mainAppSection: {
     marginTop: "auto",
     paddingTop: Spacing.md,
+    paddingHorizontal: Spacing.sm,
+    borderTopWidth: 1,
+  },
+  logoutSection: {
+    paddingTop: Spacing.xs,
     paddingHorizontal: Spacing.sm,
     borderTopWidth: 1,
   },
