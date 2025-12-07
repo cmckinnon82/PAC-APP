@@ -741,10 +741,22 @@ export default function TeamMeetDetailScreen() {
                           >
                             {schedule.levelName}
                           </ThemedText>
-                          <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
+                          <ThemedText
+                            style={[
+                              styles.scheduleCell,
+                              styles.scheduleTimeCell,
+                              isHighlighted && { color: theme.primary, fontWeight: "500" },
+                            ]}
+                          >
                             {formatTimeDisplay(schedule.checkInTime)}
                           </ThemedText>
-                          <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
+                          <ThemedText
+                            style={[
+                              styles.scheduleCell,
+                              styles.scheduleTimeCell,
+                              isHighlighted && { color: theme.primary, fontWeight: "500" },
+                            ]}
+                          >
                             {formatTimeDisplay(schedule.warmupTime)}
                           </ThemedText>
                           <ThemedText
@@ -832,10 +844,22 @@ export default function TeamMeetDetailScreen() {
                           >
                             {session.sessionName || `Session ${session.sessionNumber}`}
                           </ThemedText>
-                          <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
+                          <ThemedText
+                            style={[
+                              styles.scheduleCell,
+                              styles.scheduleTimeCell,
+                              isHighlighted && { color: theme.primary, fontWeight: "500" },
+                            ]}
+                          >
                             {formatTimeDisplay(session.checkInTime)}
                           </ThemedText>
-                          <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>
+                          <ThemedText
+                            style={[
+                              styles.scheduleCell,
+                              styles.scheduleTimeCell,
+                              isHighlighted && { color: theme.primary, fontWeight: "500" },
+                            ]}
+                          >
                             {formatTimeDisplay(session.warmupTime)}
                           </ThemedText>
                           <ThemedText
