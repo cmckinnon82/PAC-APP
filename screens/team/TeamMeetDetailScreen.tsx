@@ -901,6 +901,24 @@ export default function TeamMeetDetailScreen() {
           );
         })() : null}
 
+        <Pressable
+          onPress={() => {
+            console.log("[TEST] Test button pressed outside Card!");
+            Alert.alert("Test", "Button works outside Card!");
+          }}
+          style={{
+            backgroundColor: "red",
+            padding: 16,
+            marginBottom: 16,
+            borderRadius: 8,
+            alignItems: "center",
+          }}
+        >
+          <ThemedText style={{ color: "white", fontWeight: "bold" }}>
+            TEST BUTTON (Outside Card)
+          </ThemedText>
+        </Pressable>
+
         <Card style={styles.photosCard}>
           <View style={styles.photosHeader}>
             <Feather name="camera" size={18} color={theme.text} />
@@ -958,10 +976,10 @@ export default function TeamMeetDetailScreen() {
                 handleSelectPhoto();
               }}
               disabled={isUploadingPhoto}
-              style={({ pressed }) => [
+              style={[
                 styles.uploadButton,
                 { backgroundColor: theme.primary },
-                (pressed || isUploadingPhoto) && { opacity: 0.7 },
+                isUploadingPhoto && { opacity: 0.7 },
               ]}
             >
               {isUploadingPhoto ? (
