@@ -494,10 +494,16 @@ class TeamApiClient {
     photoUri: string,
     caption?: string
   ): Promise<UploadPhotoResponse> {
+    console.log("[PhotoUpload] Starting upload for event:", eventId);
+    console.log("[PhotoUpload] Photo URI:", photoUri);
+    console.log("[PhotoUpload] Caption:", caption);
+
     const formData = new FormData();
     const filename = photoUri.split("/").pop() || "photo.jpg";
     const match = /\.(\w+)$/.exec(filename);
     const type = match ? `image/${match[1]}` : "image/jpeg";
+
+    console.log("[PhotoUpload] Filename:", filename, "Type:", type);
 
     formData.append("photo", {
       uri: photoUri,
@@ -510,26 +516,39 @@ class TeamApiClient {
     }
 
     const url = `${this.baseUrl}/events/${eventId}/photos`;
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "X-API-Key": this.apiKey,
-        Authorization: `Bearer ${this.token}`,
-      },
-      body: formData,
-    });
+    console.log("[PhotoUpload] Sending to URL:", url);
+    console.log("[PhotoUpload] Token present:", !!this.token);
+    console.log("[PhotoUpload] API Key present:", !!this.apiKey);
 
-    if (!response.ok) {
-      let errorData: TeamApiErrorType | null = null;
-      try {
-        errorData = await response.json();
-      } catch {}
-      const errorMessage = errorData?.error || `Upload failed: ${response.status}`;
-      throw new TeamApiRequestError(errorMessage, response.status);
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "X-API-Key": this.apiKey,
+          Authorization: `Bearer ${this.token}`,
+        },
+        body: formData,
+      });
+
+      console.log("[PhotoUpload] Response status:", response.status);
+
+      if (!response.ok) {
+        let errorData: TeamApiErrorType | null = null;
+        try {
+          errorData = await response.json();
+          console.log("[PhotoUpload] Error response:", JSON.stringify(errorData));
+        } catch {}
+        const errorMessage = errorData?.error || `Upload failed: ${response.status}`;
+        throw new TeamApiRequestError(errorMessage, response.status);
+      }
+
+      const data = await response.json();
+      console.log("[PhotoUpload] Success response:", JSON.stringify(data));
+      return transformKeys(data) as UploadPhotoResponse;
+    } catch (error) {
+      console.log("[PhotoUpload] Fetch error:", error);
+      throw error;
     }
-
-    const data = await response.json();
-    return transformKeys(data) as UploadPhotoResponse;
   }
 
   async deleteEventPhoto(eventId: number, photoId: number): Promise<{ success: boolean }> {
