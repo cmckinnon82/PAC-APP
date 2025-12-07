@@ -15,7 +15,7 @@ import {
   StyleProp,
   ViewStyle,
 } from "react-native";
-import * as ImagePicker from "expo-image-picker";
+import { pickPhoto } from "@/utils/photoPicker";
 import { Image } from "expo-image";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Feather } from "@expo/vector-icons";
@@ -218,57 +218,23 @@ export default function TeamMeetDetailScreen() {
   const handleSelectPhoto = async () => {
     console.log("[PhotoUpload] handleSelectPhoto called, platform:", Platform.OS);
     try {
-      // Web doesn't require permissions - skip the permission request
-      if (Platform.OS !== "web") {
-        console.log("[PhotoUpload] Requesting permission...");
-        const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        console.log("[PhotoUpload] Permission result:", permissionResult);
-        
-        if (!permissionResult.granted) {
-          Alert.alert(
-            "Permission Required",
-            "Please allow access to your photo library to upload photos.",
-            [
-              { text: "Cancel", style: "cancel" },
-              {
-                text: "Open Settings",
-                onPress: async () => {
-                  try {
-                    await Linking.openSettings();
-                  } catch {}
-                },
-              },
-            ]
-          );
-          return;
-        }
-      }
+      console.log("[PhotoUpload] Launching photo picker...");
+      const result = await pickPhoto();
+      console.log("[PhotoUpload] Picker result:", result.canceled ? "canceled" : "selected");
 
-      console.log("[PhotoUpload] Launching image picker...");
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ["images"],
-        allowsEditing: true,
-        quality: 0.8,
-        base64: true,
-      });
-      console.log("[PhotoUpload] Picker result:", result.canceled ? "canceled" : "selected", result);
-
-      // On web, canceled might not be reliably returned - check for assets
-      if (result.canceled || !result.assets || result.assets.length === 0) {
+      if (result.canceled || !result.uri) {
         console.log("[PhotoUpload] No image selected or canceled");
         return;
       }
       
-      const asset = result.assets[0];
-      console.log("[PhotoUpload] Asset URI:", asset.uri?.substring(0, 100));
-      console.log("[PhotoUpload] Asset file size:", asset.fileSize);
-      console.log("[PhotoUpload] Asset has base64:", !!asset.base64);
+      console.log("[PhotoUpload] Photo URI:", result.uri?.substring(0, 100));
+      console.log("[PhotoUpload] Photo file size:", result.fileSize);
+      console.log("[PhotoUpload] Photo has base64:", !!result.base64);
       const captionToSend = photoCaption.trim() || undefined;
       
-      // On web, fileSize might not be available - estimate from base64 if needed
-      let fileSizeBytes = asset.fileSize || 0;
-      if (!fileSizeBytes && asset.base64) {
-        fileSizeBytes = Math.ceil(asset.base64.length * 0.75);
+      let fileSizeBytes = result.fileSize || 0;
+      if (!fileSizeBytes && result.base64) {
+        fileSizeBytes = Math.ceil(result.base64.length * 0.75);
       }
       const maxSizeBytes = 5 * 1024 * 1024;
       
@@ -281,7 +247,7 @@ export default function TeamMeetDetailScreen() {
       try {
         console.log("[PhotoUpload] Starting upload mutation...");
         await uploadPhotoMutation.mutateAsync({
-          photoUri: asset.uri,
+          photoUri: result.uri,
           caption: captionToSend,
         });
         console.log("[PhotoUpload] Upload successful!");
