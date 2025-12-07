@@ -1,15 +1,15 @@
 import React, { useState, useMemo, useCallback } from "react";
-import { View, StyleSheet, ScrollView, RefreshControl, TextInput } from "react-native";
+import { View, StyleSheet, ScrollView, RefreshControl, TextInput, FlatList } from "react-native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
 
-import { ScreenFlatList } from "@/components/ScreenFlatList";
 import { FAQAccordion } from "@/components/FAQAccordion";
 import { FilterChip } from "@/components/FilterChip";
 import { ListItemSkeleton } from "@/components/SkeletonLoader";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { useTheme } from "@/hooks/useTheme";
+import { useScreenInsets } from "@/hooks/useScreenInsets";
 import { useFaqs } from "@/hooks/useApi";
 import { Spacing, BorderRadius } from "@/constants/theme";
 import type { MoreStackParamList } from "@/navigation/MoreStackNavigator";
@@ -21,6 +21,7 @@ type FAQScreenProps = {
 
 export default function FAQScreen({ navigation }: FAQScreenProps) {
   const { theme, isDark } = useTheme();
+  const { paddingTop, paddingBottom, scrollInsetBottom } = useScreenInsets();
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
@@ -78,103 +79,120 @@ export default function FAQScreen({ navigation }: FAQScreenProps) {
     setSearchQuery("");
   };
 
-  const renderHeader = () => (
-    <View style={styles.headerContainer}>
-      <View
-        style={[
-          styles.searchContainer,
-          {
-            backgroundColor: theme.backgroundDefault,
-          },
-          isDark && styles.darkBorder,
-        ]}
-      >
-        <Feather name="search" size={18} color={theme.textSecondary} />
-        <TextInput
-          style={[styles.searchInput, { color: theme.text }]}
-          placeholder="Search FAQs..."
-          placeholderTextColor={theme.textSecondary}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          returnKeyType="search"
-        />
-      </View>
-      
-      <View style={styles.filterContainer}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterScroll}
-        >
-          {categories.map((category) => (
-            <FilterChip
-              key={category}
-              label={category}
-              selected={selectedCategory === category}
-              onPress={() => setSelectedCategory(category)}
-            />
-          ))}
-        </ScrollView>
-      </View>
-    </View>
-  );
-
   const renderItem = ({ item }: { item: FAQ }) => (
     <View style={styles.faqContainer}>
       <FAQAccordion faq={item} />
     </View>
   );
 
-  if (error && !isLoading) {
+  const renderListContent = () => {
+    if (error && !isLoading) {
+      return (
+        <FlatList
+          data={[]}
+          renderItem={() => null}
+          style={[styles.list, { backgroundColor: theme.backgroundRoot }]}
+          contentContainerStyle={[styles.listContent, { paddingBottom }]}
+          scrollIndicatorInsets={{ bottom: scrollInsetBottom }}
+          ListEmptyComponent={<ErrorState onRetry={onRefresh} />}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />
+          }
+        />
+      );
+    }
+
+    if (isLoading) {
+      return (
+        <FlatList
+          data={[1, 2, 3, 4, 5]}
+          renderItem={() => <ListItemSkeleton />}
+          keyExtractor={(item) => String(item)}
+          style={[styles.list, { backgroundColor: theme.backgroundRoot }]}
+          contentContainerStyle={[styles.listContent, { paddingBottom }]}
+          scrollIndicatorInsets={{ bottom: scrollInsetBottom }}
+        />
+      );
+    }
+
     return (
-      <ScreenFlatList
-        data={[]}
-        renderItem={() => null}
-        ListHeaderComponent={renderHeader}
-        ListEmptyComponent={<ErrorState onRetry={onRefresh} />}
+      <FlatList
+        data={filteredFaqs}
+        renderItem={renderItem}
+        keyExtractor={(item) => item.id}
+        style={[styles.list, { backgroundColor: theme.backgroundRoot }]}
+        contentContainerStyle={[styles.listContent, { paddingBottom }]}
+        scrollIndicatorInsets={{ bottom: scrollInsetBottom }}
+        ListEmptyComponent={
+          <EmptyState
+            icon="help-circle"
+            title="No FAQs found"
+            message="Try adjusting your search or filters."
+            actionLabel="Reset Filters"
+            onAction={resetFilters}
+          />
+        }
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />
         }
       />
     );
-  }
-
-  if (isLoading) {
-    return (
-      <ScreenFlatList
-        data={[1, 2, 3, 4, 5]}
-        renderItem={() => <ListItemSkeleton />}
-        keyExtractor={(item) => String(item)}
-        ListHeaderComponent={renderHeader}
-      />
-    );
-  }
+  };
 
   return (
-    <ScreenFlatList
-      data={filteredFaqs}
-      renderItem={renderItem}
-      keyExtractor={(item) => item.id}
-      ListHeaderComponent={renderHeader}
-      ListEmptyComponent={
-        <EmptyState
-          icon="help-circle"
-          title="No FAQs found"
-          message="Try adjusting your search or filters."
-          actionLabel="Reset Filters"
-          onAction={resetFilters}
-        />
-      }
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.primary} />
-      }
-    />
+    <View style={[styles.container, { backgroundColor: theme.backgroundRoot }]}>
+      <View style={[styles.headerContainer, { paddingTop }]}>
+        <View
+          style={[
+            styles.searchContainer,
+            {
+              backgroundColor: theme.backgroundDefault,
+            },
+            isDark && styles.darkBorder,
+          ]}
+        >
+          <Feather name="search" size={18} color={theme.textSecondary} />
+          <TextInput
+            style={[styles.searchInput, { color: theme.text }]}
+            placeholder="Search FAQs..."
+            placeholderTextColor={theme.textSecondary}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            returnKeyType="search"
+            autoCorrect={false}
+          />
+        </View>
+        
+        <View style={styles.filterContainer}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterScroll}
+            keyboardShouldPersistTaps="handled"
+          >
+            {categories.map((category) => (
+              <FilterChip
+                key={category}
+                label={category}
+                selected={selectedCategory === category}
+                onPress={() => setSelectedCategory(category)}
+              />
+            ))}
+          </ScrollView>
+        </View>
+      </View>
+      
+      {renderListContent()}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
   headerContainer: {
-    marginBottom: Spacing.lg,
+    paddingHorizontal: Spacing.xl,
   },
   searchContainer: {
     flexDirection: "row",
@@ -182,7 +200,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.lg,
     height: 48,
     borderRadius: BorderRadius.md,
-    marginBottom: Spacing.lg,
+    marginBottom: Spacing.md,
     gap: Spacing.sm,
   },
   darkBorder: {
@@ -196,10 +214,17 @@ const styles = StyleSheet.create({
   },
   filterContainer: {
     marginHorizontal: -Spacing.xl,
+    marginBottom: Spacing.lg,
   },
   filterScroll: {
     paddingHorizontal: Spacing.xl,
     gap: Spacing.sm,
+  },
+  list: {
+    flex: 1,
+  },
+  listContent: {
+    paddingHorizontal: Spacing.xl,
   },
   faqContainer: {
     marginBottom: Spacing.md,
