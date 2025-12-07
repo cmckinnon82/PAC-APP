@@ -1,0 +1,109 @@
+{
+  "id": "a29d229f-110d-41e9-b77e-01a273175c57",
+  "createdAt": "2025-12-07T21:11:43.902Z",
+  "runtimeVersion": "exposdk:54.0.0",
+  "launchAsset": {
+    "key": "bundle-1765141903902-26795",
+    "contentType": "application/javascript",
+    "url": "https://d21f41a5-c35e-4b73-968c-c54d22ea2a39-00-12q9zfixh9egd.picard.replit.dev/1765141903902-26795/_expo/static/js/ios/bundle.js"
+  },
+  "assets": [],
+  "metadata": {},
+  "extra": {
+    "eas": {
+      "projectId": "ccae4c43-69e9-468b-b40c-a77ced1926fb"
+    },
+    "expoClient": {
+      "name": "Pioneer Athletic",
+      "slug": "pioneer-athletic",
+      "owner": "cmckinnon82",
+      "version": "1.0.0",
+      "orientation": "portrait",
+      "icon": "./assets/images/app-icon.png",
+      "scheme": "pioneerathletic",
+      "userInterfaceStyle": "automatic",
+      "newArchEnabled": true,
+      "ios": {
+        "supportsTablet": true,
+        "bundleIdentifier": "com.pioneerathletic.app",
+        "infoPlist": {
+          "ITSAppUsesNonExemptEncryption": false
+        }
+      },
+      "android": {
+        "adaptiveIcon": {
+          "backgroundColor": "#000000",
+          "foregroundImage": "./assets/images/app-icon.png",
+          "foregroundImageUrl": "https://d21f41a5-c35e-4b73-968c-c54d22ea2a39-00-12q9zfixh9egd.picard.replit.dev/assets/./assets/images/app-icon.png"
+        },
+        "edgeToEdgeEnabled": true,
+        "predictiveBackGestureEnabled": false,
+        "package": "com.pioneerathletic.app"
+      },
+      "web": {
+        "output": "single",
+        "favicon": "./assets/images/favicon.png"
+      },
+      "plugins": [
+        [
+          "expo-splash-screen",
+          {
+            "image": "./assets/images/pac-logo-black-bg.png",
+            "imageWidth": 280,
+            "resizeMode": "contain",
+            "backgroundColor": "#000000"
+          }
+        ],
+        "expo-web-browser"
+      ],
+      "experiments": {
+        "reactCompiler": true
+      },
+      "extra": {
+        "eas": {
+          "projectId": "ccae4c43-69e9-468b-b40c-a77ced1926fb"
+        }
+      },
+      "_internal": {
+        "isDebug": false,
+        "projectRoot": "/home/runner/workspace",
+        "dynamicConfigPath": {},
+        "staticConfigPath": "/home/runner/workspace/app.json",
+        "packageJsonPath": "/home/runner/workspace/package.json",
+        "pluginHistory": {
+          "expo-splash-screen": {
+            "name": "expo-splash-screen",
+            "version": "31.0.12"
+          },
+          "expo-web-browser": {
+            "name": "expo-web-browser",
+            "version": "15.0.10"
+          }
+        }
+      },
+      "sdkVersion": "54.0.0",
+      "platforms": [
+        "ios",
+        "android",
+        "web"
+      ],
+      "androidStatusBar": {
+        "backgroundColor": "#000000"
+      },
+      "iconUrl": "https://d21f41a5-c35e-4b73-968c-c54d22ea2a39-00-12q9zfixh9egd.picard.replit.dev/assets/./assets/images/app-icon.png",
+      "hostUri": "d21f41a5-c35e-4b73-968c-c54d22ea2a39-00-12q9zfixh9egd.picard.replit.dev/ios"
+    },
+    "expoGo": {
+      "debuggerHost": "d21f41a5-c35e-4b73-968c-c54d22ea2a39-00-12q9zfixh9egd.picard.replit.dev/ios",
+      "developer": {
+        "tool": "expo-cli",
+        "projectRoot": "/home/runner/workspace"
+      },
+      "packagerOpts": {
+        "dev": false
+      },
+      "mainModuleName": "index"
+    },
+    "scopeKey": "@anonymous/pioneer-athletic-e2417b1a-dd0f-478a-99d7-7647243fd22a"
+  }
+}
