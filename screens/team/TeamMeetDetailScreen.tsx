@@ -12,11 +12,13 @@ import { Feather } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useTheme } from "@/hooks/useTheme";
 import { useScreenInsets } from "@/hooks/useScreenInsets";
 import { useTeamEvent, useAthleteRsvps, useSubmitAthleteRsvp } from "@/hooks/useTeamApi";
 import { useTeamAuthStore } from "@/stores/teamAuthStore";
+import { teamApiClient } from "@/services/teamApi";
 import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { Spacing, BorderRadius } from "@/constants/theme";
@@ -31,14 +33,27 @@ export default function TeamMeetDetailScreen() {
   const { paddingTop, paddingBottom } = useScreenInsets();
   const navigation = useNavigation<NativeStackNavigationProp<TeamStackParamList>>();
   const route = useRoute<RouteParams>();
+  const queryClient = useQueryClient();
 
   const eventId = route.params?.eventId;
   const { data: event, isLoading, error } = useTeamEvent(eventId);
   const { data: athleteRsvps, isLoading: rsvpsLoading } = useAthleteRsvps(eventId);
   const rsvpMutation = useSubmitAthleteRsvp(eventId);
-  const { athletes: myAthletes } = useTeamAuthStore();
+  const { member, athletes: myAthletes } = useTeamAuthStore();
 
   const [pendingRsvps, setPendingRsvps] = useState<Record<number, boolean>>({});
+
+  const memberRsvpMutation = useMutation({
+    mutationFn: (status: RsvpStatus) =>
+      teamApiClient.memberRsvpToEvent(eventId, { status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["team-event", eventId] });
+      queryClient.invalidateQueries({ queryKey: ["team-events"] });
+    },
+    onError: (error) => {
+      Alert.alert("RSVP Failed", error instanceof Error ? error.message : "Please try again.");
+    },
+  });
 
   const isMultiDay = event?.startDate && event?.endDate && !isSameDay(event.startDate, event.endDate);
 
@@ -95,6 +110,16 @@ export default function TeamMeetDetailScreen() {
       setPendingRsvps(prev => ({ ...prev, [athleteId]: false }));
     }
   };
+
+  const handleMemberRsvp = (status: RsvpStatus) => {
+    memberRsvpMutation.mutate(status);
+  };
+
+  const getMemberRsvpStatus = (): RsvpStatus | null => {
+    return event?.userRsvp?.status || null;
+  };
+
+  const rsvpDeadlinePassed = event?.rsvpDeadline ? new Date(event.rsvpDeadline) < new Date() : false;
 
   const handleGetDirections = () => {
     if (event?.locationUrl) {
@@ -358,6 +383,70 @@ export default function TeamMeetDetailScreen() {
             </Card>
           );
         })() : null}
+
+        {event.rsvpEnabled ? (
+          <Card style={styles.rsvpCard}>
+            <View style={styles.rsvpHeader}>
+              <Feather name="user" size={18} color={theme.text} />
+              <ThemedText style={styles.rsvpTitle}>Your RSVP</ThemedText>
+            </View>
+            {event.rsvpDeadline ? (
+              <ThemedText secondary style={styles.rsvpSubtitle}>
+                {rsvpDeadlinePassed ? "RSVP deadline has passed" : `RSVP by ${formatDate(event.rsvpDeadline, "medium")}`}
+              </ThemedText>
+            ) : null}
+
+            <View style={styles.memberRsvpButtons}>
+              {(["yes", "maybe", "no"] as const).map((status) => {
+                const currentStatus = getMemberRsvpStatus();
+                const isActive = currentStatus === status;
+                const isPending = memberRsvpMutation.isPending;
+
+                return (
+                  <Pressable
+                    key={status}
+                    onPress={() => handleMemberRsvp(status)}
+                    disabled={isPending || rsvpDeadlinePassed}
+                    style={({ pressed }) => [
+                      styles.memberRsvpButton,
+                      isActive && styles.memberRsvpButtonActive,
+                      isActive && status === "yes" && { backgroundColor: "#10B98115", borderColor: "#10B981" },
+                      isActive && status === "no" && { backgroundColor: "#EF444415", borderColor: "#EF4444" },
+                      isActive && status === "maybe" && { backgroundColor: "#F59E0B15", borderColor: "#F59E0B" },
+                      !isActive && { borderColor: isDark ? theme.border : "#E5E7EB" },
+                      (pressed || isPending) && { opacity: 0.7 },
+                      rsvpDeadlinePassed && { opacity: 0.5 },
+                    ]}
+                  >
+                    <Feather
+                      name={status === "yes" ? "check-circle" : status === "no" ? "x-circle" : "help-circle"}
+                      size={18}
+                      color={
+                        isActive
+                          ? status === "yes"
+                            ? "#10B981"
+                            : status === "no"
+                            ? "#EF4444"
+                            : "#F59E0B"
+                          : theme.textSecondary
+                      }
+                    />
+                    <ThemedText
+                      style={[
+                        styles.memberRsvpButtonText,
+                        isActive && status === "yes" && { color: "#10B981" },
+                        isActive && status === "no" && { color: "#EF4444" },
+                        isActive && status === "maybe" && { color: "#F59E0B" },
+                      ]}
+                    >
+                      {status === "yes" ? "Yes, I'll attend" : status === "no" ? "No, I can't" : "Maybe"}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Card>
+        ) : null}
 
         {event.rsvpEnabled && athleteRsvpsWithNames.length > 0 ? (
           <Card style={styles.rsvpCard}>
@@ -863,6 +952,27 @@ const styles = StyleSheet.create({
   },
   rsvpButtonTextActive: {
     color: "#FFFFFF",
+  },
+  memberRsvpButtons: {
+    flexDirection: "column",
+    gap: Spacing.sm,
+    marginTop: Spacing.md,
+  },
+  memberRsvpButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: BorderRadius.md,
+    borderWidth: 1,
+    gap: Spacing.sm,
+  },
+  memberRsvpButtonActive: {
+    borderWidth: 2,
+  },
+  memberRsvpButtonText: {
+    fontSize: 15,
+    fontWeight: "500",
   },
   deadlineBadge: {
     alignSelf: "flex-start",
