@@ -44,10 +44,26 @@ async function pickPhotoNative(): Promise<PhotoPickerResult> {
 
 function pickPhotoWeb(): Promise<PhotoPickerResult> {
   return new Promise((resolve) => {
+    if (typeof document === "undefined") {
+      console.error("[PhotoPicker] document is not available");
+      resolve({ canceled: true });
+      return;
+    }
+    
     const input = document.createElement("input");
     input.type = "file";
     input.accept = "image/*";
     input.style.display = "none";
+    
+    const cleanup = () => {
+      try {
+        if (input.parentNode) {
+          input.parentNode.removeChild(input);
+        }
+      } catch (e) {
+        // Ignore cleanup errors
+      }
+    };
     
     input.onchange = async (event) => {
       const target = event.target as HTMLInputElement;
@@ -55,15 +71,15 @@ function pickPhotoWeb(): Promise<PhotoPickerResult> {
       
       if (!file) {
         resolve({ canceled: true });
-        document.body.removeChild(input);
+        cleanup();
         return;
       }
 
       try {
-        const base64 = await fileToBase64(file);
+        const base64 = await fileToBase64Web(file);
         const objectUrl = URL.createObjectURL(file);
         
-        const img = new Image();
+        const img = new (window as any).Image();
         img.onload = () => {
           resolve({
             canceled: false,
@@ -74,7 +90,7 @@ function pickPhotoWeb(): Promise<PhotoPickerResult> {
             fileSize: file.size,
             mimeType: file.type,
           });
-          document.body.removeChild(input);
+          cleanup();
         };
         img.onerror = () => {
           resolve({
@@ -84,19 +100,19 @@ function pickPhotoWeb(): Promise<PhotoPickerResult> {
             fileSize: file.size,
             mimeType: file.type,
           });
-          document.body.removeChild(input);
+          cleanup();
         };
         img.src = objectUrl;
       } catch (error) {
         console.error("[PhotoPicker] Error processing file:", error);
         resolve({ canceled: true });
-        document.body.removeChild(input);
+        cleanup();
       }
     };
 
     input.oncancel = () => {
       resolve({ canceled: true });
-      document.body.removeChild(input);
+      cleanup();
     };
 
     document.body.appendChild(input);
@@ -104,7 +120,7 @@ function pickPhotoWeb(): Promise<PhotoPickerResult> {
   });
 }
 
-function fileToBase64(file: File): Promise<string> {
+function fileToBase64Web(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
