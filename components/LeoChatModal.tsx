@@ -7,10 +7,12 @@ import {
   TextInput,
   FlatList,
   ActivityIndicator,
+  Keyboard,
+  Platform,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/ThemedText";
 import { ThemedView } from "@/components/ThemedView";
@@ -25,6 +27,36 @@ export function LeoChatModal() {
   const insets = useSafeAreaInsets();
   const flatListRef = useRef<FlatList>(null);
   const [inputText, setInputText] = useState("");
+  const keyboardHeight = useSharedValue(0);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent = Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+    const showSubscription = Keyboard.addListener(showEvent, (e) => {
+      keyboardHeight.value = withTiming(e.endCoordinates.height, { duration: 250 });
+    });
+    const hideSubscription = Keyboard.addListener(hideEvent, () => {
+      keyboardHeight.value = withTiming(0, { duration: 250 });
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, [keyboardHeight]);
+
+  const animatedInputStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ translateY: -keyboardHeight.value }],
+    };
+  });
+
+  const animatedListStyle = useAnimatedStyle(() => {
+    return {
+      marginBottom: keyboardHeight.value,
+    };
+  });
   
   const isLeoOpen = useAppStore((state) => state.isLeoOpen);
   const setLeoOpen = useAppStore((state) => state.setLeoOpen);
@@ -148,72 +180,68 @@ export function LeoChatModal() {
       presentationStyle="pageSheet"
       onRequestClose={handleClose}
     >
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior="padding"
-        keyboardVerticalOffset={0}
-      >
-        <ThemedView style={styles.container}>
-          <View
-            style={[
-              styles.header,
-              { 
-                paddingTop: insets.top + Spacing.md,
-                borderBottomColor: theme.border,
-                backgroundColor: theme.backgroundRoot,
-              },
-            ]}
-          >
-            <View style={styles.headerTitleContainer}>
-              <View style={[styles.headerIcon, { backgroundColor: theme.primary }]}>
-                <Feather name="message-circle" size={20} color="#FFFFFF" />
-              </View>
-              <ThemedText type="h4">LEO Assistant</ThemedText>
+      <ThemedView style={styles.container}>
+        <View
+          style={[
+            styles.header,
+            { 
+              paddingTop: insets.top + Spacing.md,
+              borderBottomColor: theme.border,
+              backgroundColor: theme.backgroundRoot,
+            },
+          ]}
+        >
+          <View style={styles.headerTitleContainer}>
+            <View style={[styles.headerIcon, { backgroundColor: theme.primary }]}>
+              <Feather name="message-circle" size={20} color="#FFFFFF" />
             </View>
-            <Pressable
-              onPress={handleClose}
-              style={({ pressed }) => [
-                styles.closeButton,
-                { opacity: pressed ? 0.6 : 1 },
-              ]}
-              accessibilityLabel="Close chat"
-              accessibilityRole="button"
-            >
-              <Feather name="x" size={24} color={theme.text} />
-            </Pressable>
+            <ThemedText type="h4">LEO Assistant</ThemedText>
           </View>
-
-          <FlatList
-            ref={flatListRef}
-            data={chatMessages}
-            renderItem={renderMessage}
-            keyExtractor={(item) => item.id}
-            style={styles.messageList}
-            contentContainerStyle={[
-              styles.messagesList,
-              chatMessages.length === 0 && styles.emptyList,
-              { paddingBottom: INPUT_CONTAINER_HEIGHT + Spacing.md },
+          <Pressable
+            onPress={handleClose}
+            style={({ pressed }) => [
+              styles.closeButton,
+              { opacity: pressed ? 0.6 : 1 },
             ]}
-            ListEmptyComponent={renderEmptyState}
-            onContentSizeChange={() => {
-              if (chatMessages.length > 0) {
-                flatListRef.current?.scrollToEnd({ animated: true });
-              }
-            }}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="interactive"
-          />
-
-          <View
-            style={[
-              styles.inputContainer,
-              { 
-                paddingBottom: Math.max(insets.bottom, Spacing.md),
-                borderTopColor: theme.border,
-                backgroundColor: theme.backgroundRoot,
-              },
-            ]}
+            accessibilityLabel="Close chat"
+            accessibilityRole="button"
           >
+            <Feather name="x" size={24} color={theme.text} />
+          </Pressable>
+        </View>
+
+        <Animated.FlatList
+          ref={flatListRef}
+          data={chatMessages}
+          renderItem={renderMessage}
+          keyExtractor={(item) => item.id}
+          style={[styles.messageList, animatedListStyle]}
+          contentContainerStyle={[
+            styles.messagesList,
+            chatMessages.length === 0 && styles.emptyList,
+            { paddingBottom: INPUT_CONTAINER_HEIGHT + Spacing.md },
+          ]}
+          ListEmptyComponent={renderEmptyState}
+          onContentSizeChange={() => {
+            if (chatMessages.length > 0) {
+              flatListRef.current?.scrollToEnd({ animated: true });
+            }
+          }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+        />
+
+        <Animated.View
+          style={[
+            styles.inputContainer,
+            { 
+              paddingBottom: Math.max(insets.bottom, Spacing.md),
+              borderTopColor: theme.border,
+              backgroundColor: theme.backgroundRoot,
+            },
+            animatedInputStyle,
+          ]}
+        >
             <TextInput
               style={[
                 styles.input,
@@ -251,9 +279,8 @@ export function LeoChatModal() {
                 <Feather name="send" size={20} color="#FFFFFF" />
               )}
             </Pressable>
-          </View>
-        </ThemedView>
-      </KeyboardAvoidingView>
+        </Animated.View>
+      </ThemedView>
     </Modal>
   );
 }
