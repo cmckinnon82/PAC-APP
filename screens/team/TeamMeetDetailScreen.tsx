@@ -102,7 +102,7 @@ export default function TeamMeetDetailScreen() {
     enabled: !!eventId,
   });
 
-  const eventPhotos = Array.isArray(eventPhotosData) ? eventPhotosData : [];
+  const eventPhotos = eventPhotosData?.photos ?? [];
   console.log("[PhotosDebug] Event photos count:", eventPhotos.length);
   console.log("[PhotosDebug] Photo statuses:", eventPhotos.map(p => p.status));
   const approvedPhotos = eventPhotos.filter((p) => p.status === "approved");
@@ -906,7 +906,7 @@ export default function TeamMeetDetailScreen() {
                   style={styles.photoThumbnailContainer}
                 >
                   <Image
-                    source={{ uri: photo.thumbnailUrl || photo.photoUrl }}
+                    source={{ uri: photo.thumbnailUrl || photo.originalUrl }}
                     style={styles.photoThumbnail}
                     contentFit="cover"
                   />
@@ -977,7 +977,7 @@ export default function TeamMeetDetailScreen() {
               {selectedPhoto ? (
                 <>
                   <Image
-                    source={{ uri: selectedPhoto.photoUrl }}
+                    source={{ uri: selectedPhoto.originalUrl }}
                     style={styles.modalImage}
                     contentFit="contain"
                   />
@@ -987,13 +987,13 @@ export default function TeamMeetDetailScreen() {
                         {selectedPhoto.caption}
                       </ThemedText>
                       <ThemedText style={styles.modalCaptionAuthor} lightColor="rgba(255,255,255,0.7)" darkColor="rgba(255,255,255,0.7)">
-                        by {selectedPhoto.memberName}
+                        by {selectedPhoto.uploaderName}
                       </ThemedText>
                     </View>
                   ) : (
                     <View style={[styles.modalCaption, { backgroundColor: "rgba(0,0,0,0.7)" }]}>
                       <ThemedText style={styles.modalCaptionAuthor} lightColor="rgba(255,255,255,0.7)" darkColor="rgba(255,255,255,0.7)">
-                        by {selectedPhoto.memberName}
+                        by {selectedPhoto.uploaderName}
                       </ThemedText>
                     </View>
                   )}
