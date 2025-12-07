@@ -117,9 +117,12 @@ class TeamApiClient {
     const { requiresAuth = true, ...fetchOptions } = options || {};
 
     const headers: Record<string, string> = {
-      "Content-Type": "application/json",
       "X-API-Key": this.apiKey,
     };
+
+    if (fetchOptions.body) {
+      headers["Content-Type"] = "application/json";
+    }
 
     if (requiresAuth && this.token) {
       headers["Authorization"] = `Bearer ${this.token}`;
