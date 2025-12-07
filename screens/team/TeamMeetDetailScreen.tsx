@@ -148,9 +148,17 @@ export default function TeamMeetDetailScreen() {
 
   const yesCount = athleteRsvpsWithNames.filter(r => r.status === "yes").length;
 
-  const myAthleteLevelIds = new Set(safeAthletes.map((a) => a.levelId).filter(Boolean));
-  const myAthleteLevelNames = new Set(safeAthletes.map((a) => a.levelName || a.level).filter(Boolean));
-  const myAthleteIds = new Set(safeAthletes.map((a) => a.id));
+  const yesAthleteIds = new Set(
+    athleteRsvpsWithNames
+      .filter((r) => r.status === "yes")
+      .map((r) => r.athleteId)
+  );
+
+  const athletesWithYesRsvp = safeAthletes.filter((a) => yesAthleteIds.has(a.id));
+
+  const myAthleteLevelIds = new Set(athletesWithYesRsvp.map((a) => a.levelId).filter(Boolean));
+  const myAthleteLevelNames = new Set(athletesWithYesRsvp.map((a) => a.levelName || a.level).filter(Boolean));
+  const myAthleteIds = new Set(athletesWithYesRsvp.map((a) => a.id));
 
   const isLevelHighlighted = (schedule: { levelId: number; levelName: string }) => {
     return myAthleteLevelIds.has(schedule.levelId) || myAthleteLevelNames.has(schedule.levelName);
