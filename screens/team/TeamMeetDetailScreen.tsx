@@ -901,23 +901,44 @@ export default function TeamMeetDetailScreen() {
           );
         })() : null}
 
-        <Pressable
-          onPress={() => {
-            console.log("[TEST] Test button pressed outside Card!");
-            Alert.alert("Test", "Button works outside Card!");
-          }}
-          style={{
-            backgroundColor: "red",
-            padding: 16,
-            marginBottom: 16,
-            borderRadius: 8,
-            alignItems: "center",
-          }}
-        >
-          <ThemedText style={{ color: "white", fontWeight: "bold" }}>
-            TEST BUTTON (Outside Card)
-          </ThemedText>
-        </Pressable>
+        {Platform.OS === "web" ? (
+          <div
+            onClick={() => {
+              console.log("[TEST] Web div clicked!");
+              Alert.alert("Test", "Web div clicked!");
+            }}
+            style={{
+              backgroundColor: "red",
+              padding: 16,
+              marginBottom: 16,
+              borderRadius: 8,
+              textAlign: "center",
+              cursor: "pointer",
+            }}
+          >
+            <span style={{ color: "white", fontWeight: "bold" }}>
+              TEST BUTTON (Web div)
+            </span>
+          </div>
+        ) : (
+          <Pressable
+            onPress={() => {
+              console.log("[TEST] Test button pressed outside Card!");
+              Alert.alert("Test", "Button works outside Card!");
+            }}
+            style={{
+              backgroundColor: "red",
+              padding: 16,
+              marginBottom: 16,
+              borderRadius: 8,
+              alignItems: "center",
+            }}
+          >
+            <ThemedText style={{ color: "white", fontWeight: "bold" }}>
+              TEST BUTTON (Outside Card)
+            </ThemedText>
+          </Pressable>
+        )}
 
         <Card style={styles.photosCard}>
           <View style={styles.photosHeader}>
