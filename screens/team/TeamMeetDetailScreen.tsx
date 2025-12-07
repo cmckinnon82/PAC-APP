@@ -697,22 +697,22 @@ export default function TeamMeetDetailScreen() {
                 Check-in, warm-up, and competition times for each level
               </ThemedText>
 
-              {dateKeys.map((dateKey) => (
-                <View key={dateKey} style={styles.scheduleDateGroup}>
-                  {hasMultipleDates ? (
-                    <View style={styles.scheduleDateHeader}>
-                      <Feather name="calendar" size={14} color={theme.textSecondary} />
-                      <ThemedText style={styles.scheduleDateText}>{dateKey}</ThemedText>
-                    </View>
-                  ) : null}
-                  
-                  <View style={styles.scheduleTable}>
-                    <View style={[styles.scheduleRow, styles.scheduleHeaderRow]}>
-                      <ThemedText style={[styles.scheduleCell, styles.scheduleLevelCell]}>Level</ThemedText>
-                      <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Check-in</ThemedText>
-                      <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Warm-up</ThemedText>
-                      <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Compete</ThemedText>
-                    </View>
+              <View style={styles.scheduleTable}>
+                <View style={[styles.scheduleRow, styles.scheduleHeaderRow]}>
+                  <ThemedText style={[styles.scheduleCell, styles.scheduleLevelCell]}>Level</ThemedText>
+                  <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Check-in</ThemedText>
+                  <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Warm-up</ThemedText>
+                  <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Compete</ThemedText>
+                </View>
+
+                {dateKeys.map((dateKey) => (
+                  <View key={dateKey}>
+                    {hasMultipleDates ? (
+                      <View style={styles.scheduleDateHeaderInline}>
+                        <Feather name="calendar" size={12} color={theme.textSecondary} />
+                        <ThemedText style={styles.scheduleDateTextInline}>{dateKey}</ThemedText>
+                      </View>
+                    ) : null}
 
                     {schedulesByDate[dateKey].schedules.map((schedule) => {
                       const isHighlighted = isLevelHighlighted(schedule);
@@ -752,8 +752,8 @@ export default function TeamMeetDetailScreen() {
                       );
                     })}
                   </View>
-                </View>
-              ))}
+                ))}
+              </View>
             </Card>
           );
         })() : null}
@@ -788,22 +788,22 @@ export default function TeamMeetDetailScreen() {
                 Check-in, warm-up, and competition times for each session
               </ThemedText>
 
-              {dateKeys.map((dateKey) => (
-                <View key={dateKey} style={styles.scheduleDateGroup}>
-                  {hasMultipleDates ? (
-                    <View style={styles.scheduleDateHeader}>
-                      <Feather name="calendar" size={14} color={theme.textSecondary} />
-                      <ThemedText style={styles.scheduleDateText}>{dateKey}</ThemedText>
-                    </View>
-                  ) : null}
-                  
-                  <View style={styles.scheduleTable}>
-                    <View style={[styles.scheduleRow, styles.scheduleHeaderRow]}>
-                      <ThemedText style={[styles.scheduleCell, styles.scheduleLevelCell]}>Session</ThemedText>
-                      <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Check-in</ThemedText>
-                      <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Warm-up</ThemedText>
-                      <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Compete</ThemedText>
-                    </View>
+              <View style={styles.scheduleTable}>
+                <View style={[styles.scheduleRow, styles.scheduleHeaderRow]}>
+                  <ThemedText style={[styles.scheduleCell, styles.scheduleLevelCell]}>Session</ThemedText>
+                  <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Check-in</ThemedText>
+                  <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Warm-up</ThemedText>
+                  <ThemedText style={[styles.scheduleCell, styles.scheduleTimeCell]}>Compete</ThemedText>
+                </View>
+
+                {dateKeys.map((dateKey) => (
+                  <View key={dateKey}>
+                    {hasMultipleDates ? (
+                      <View style={styles.scheduleDateHeaderInline}>
+                        <Feather name="calendar" size={12} color={theme.textSecondary} />
+                        <ThemedText style={styles.scheduleDateTextInline}>{dateKey}</ThemedText>
+                      </View>
+                    ) : null}
 
                     {sessionsByDate[dateKey].sessions.map((session) => {
                       const isHighlighted = isSessionHighlighted(session);
@@ -843,8 +843,8 @@ export default function TeamMeetDetailScreen() {
                       );
                     })}
                   </View>
-                </View>
-              ))}
+                ))}
+              </View>
             </Card>
           );
         })() : null}
@@ -1297,6 +1297,20 @@ const styles = StyleSheet.create({
   scheduleDateText: {
     fontSize: 14,
     fontWeight: "600",
+  },
+  scheduleDateHeaderInline: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.sm,
+    marginTop: Spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(0,0,0,0.05)",
+  },
+  scheduleDateTextInline: {
+    fontSize: 12,
+    fontWeight: "500",
   },
   scheduleTable: {
     borderTopWidth: 1,
