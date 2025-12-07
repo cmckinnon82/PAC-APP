@@ -51,16 +51,16 @@ export default function TeamMeetsScreen() {
   };
 
   const navigateToEventDetail = (eventId: number) => {
-    const parent = navigation.getParent()?.getParent();
-    if (parent) {
-      parent.navigate("TeamMeetDetail" as any, { eventId });
+    const stackNav = navigation.getParent()?.getParent()?.getParent();
+    if (stackNav) {
+      stackNav.navigate("TeamMeetDetail" as any, { eventId });
     }
   };
 
   const navigateToScores = (eventId: number) => {
-    const parent = navigation.getParent()?.getParent();
-    if (parent) {
-      parent.navigate("TeamMeetScores" as any, { eventId });
+    const stackNav = navigation.getParent()?.getParent()?.getParent();
+    if (stackNav) {
+      stackNav.navigate("TeamMeetScores" as any, { eventId });
     }
   };
 
