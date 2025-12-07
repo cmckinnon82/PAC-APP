@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useMemo } from "react";
 import {
   View,
   StyleSheet,
@@ -6,6 +6,7 @@ import {
   Pressable,
   RefreshControl,
   Image,
+  TextInput,
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation, DrawerActions } from "@react-navigation/native";
@@ -19,7 +20,7 @@ import { ThemedText } from "@/components/ThemedText";
 import { Card } from "@/components/Card";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { Spacing, BorderRadius } from "@/constants/theme";
-import { formatDate, getDayOfMonth, getMonthAbbrev, isSameDay } from "@/utils/date";
+import { formatDate, getDayOfMonth, getMonthAbbrev, isSameDay, isUpcoming, parseLocalDate } from "@/utils/date";
 import type { TeamEvent, EventType } from "@/types/teamApi";
 
 const EVENT_TYPE_CONFIG: Record<EventType, { label: string; bgColor: string; textColor: string }> = {
@@ -31,15 +32,45 @@ const EVENT_TYPE_CONFIG: Record<EventType, { label: string; bgColor: string; tex
   other: { label: "Event", bgColor: "#F3F4F6", textColor: "#374151" },
 };
 
+const isEventUpcoming = (event: TeamEvent): boolean => {
+  const dateToCheck = event.endDate || event.startDate;
+  return isUpcoming(dateToCheck);
+};
+
 export default function TeamMeetsScreen() {
   const { theme, isDark } = useTheme();
   const { paddingTop, paddingBottom } = useScreenInsets();
   const navigation = useNavigation<DrawerNavigationProp<any>>();
   const { isOnline } = useNetworkStatus();
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const { data: events, isLoading, refetch, isRefetching } = useTeamEvents({ upcoming: true });
+  const { data: events, isLoading, refetch, isRefetching } = useTeamEvents();
 
   const allEvents = events || [];
+
+  const filteredEvents = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    
+    if (!query) {
+      return allEvents
+        .filter(isEventUpcoming)
+        .sort((a, b) => parseLocalDate(a.startDate).getTime() - parseLocalDate(b.startDate).getTime());
+    }
+
+    return allEvents
+      .filter((event) => {
+        const searchFields = [
+          event.title,
+          event.location,
+          event.description,
+          event.eventType,
+        ].filter(Boolean).join(" ").toLowerCase();
+        return searchFields.includes(query);
+      })
+      .sort((a, b) => parseLocalDate(b.startDate).getTime() - parseLocalDate(a.startDate).getTime());
+  }, [allEvents, searchQuery]);
+
+  const isSearching = searchQuery.trim().length > 0;
 
   const openDrawer = () => {
     const parent = navigation.getParent();
@@ -82,11 +113,12 @@ export default function TeamMeetsScreen() {
     const isMultiDay = !isSameDay(item.startDate, item.endDate);
     const isCompetition = item.eventType === "competition";
     const typeConfig = EVENT_TYPE_CONFIG[item.eventType] || EVENT_TYPE_CONFIG.other;
+    const isPastEvent = !isEventUpcoming(item);
 
     return (
-      <Card style={styles.competitionCard}>
+      <Card style={[styles.competitionCard, isPastEvent && styles.pastEventCard]}>
         <View style={styles.competitionRow}>
-          <View style={[styles.dateBadge, { backgroundColor: theme.primary }]}>
+          <View style={[styles.dateBadge, { backgroundColor: isPastEvent ? theme.textSecondary : theme.primary }]}>
             <ThemedText style={styles.dateMonth} lightColor="#FFFFFF" darkColor="#FFFFFF">
               {getMonthAbbrev(item.startDate)}
             </ThemedText>
@@ -117,10 +149,17 @@ export default function TeamMeetsScreen() {
               ) : null}
             </View>
 
-            <View style={[styles.typeBadge, { backgroundColor: typeConfig.bgColor }]}>
-              <ThemedText style={[styles.typeText, { color: typeConfig.textColor }]}>
-                {typeConfig.label}
-              </ThemedText>
+            <View style={styles.badgeRow}>
+              <View style={[styles.typeBadge, { backgroundColor: typeConfig.bgColor }]}>
+                <ThemedText style={[styles.typeText, { color: typeConfig.textColor }]}>
+                  {typeConfig.label}
+                </ThemedText>
+              </View>
+              {isPastEvent ? (
+                <View style={[styles.typeBadge, styles.pastBadge]}>
+                  <ThemedText style={styles.pastBadgeText}>Past Event</ThemedText>
+                </View>
+              ) : null}
             </View>
 
             <View style={styles.detailRow}>
@@ -172,15 +211,42 @@ export default function TeamMeetsScreen() {
   const renderHeader = () => (
     <View>
       {!isOnline ? <OfflineBanner /> : null}
+      <View style={[styles.searchContainer, { backgroundColor: theme.backgroundDefault }]}>
+        <Feather name="search" size={18} color={theme.textSecondary} />
+        <TextInput
+          style={[styles.searchInput, { color: theme.text }]}
+          placeholder="Search events..."
+          placeholderTextColor={theme.textSecondary}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        {searchQuery.length > 0 ? (
+          <Pressable onPress={() => setSearchQuery("")} hitSlop={8}>
+            <Feather name="x-circle" size={18} color={theme.textSecondary} />
+          </Pressable>
+        ) : null}
+      </View>
+      {isSearching ? (
+        <ThemedText secondary style={styles.searchHint}>
+          Showing all matching events including past events
+        </ThemedText>
+      ) : null}
     </View>
   );
 
   const renderEmpty = () => (
     <View style={styles.emptyState}>
       <Feather name="calendar" size={48} color={theme.textSecondary} />
-      <ThemedText style={styles.emptyTitle}>No Upcoming Events</ThemedText>
+      <ThemedText style={styles.emptyTitle}>
+        {isSearching ? "No Events Found" : "No Upcoming Events"}
+      </ThemedText>
       <ThemedText secondary style={styles.emptyDescription}>
-        Upcoming events and competitions will appear here
+        {isSearching
+          ? `No events match "${searchQuery}"`
+          : "Upcoming events and competitions will appear here"}
       </ThemedText>
     </View>
   );
@@ -206,7 +272,7 @@ export default function TeamMeetsScreen() {
       </View>
 
       <FlatList
-        data={allEvents}
+        data={filteredEvents}
         renderItem={renderEvent}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={[
@@ -313,16 +379,52 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     marginLeft: Spacing.xs,
   },
+  badgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: Spacing.xs,
+    marginBottom: Spacing.sm,
+  },
   typeBadge: {
     alignSelf: "flex-start",
     paddingHorizontal: Spacing.sm,
     paddingVertical: 2,
     borderRadius: BorderRadius.sm,
-    marginBottom: Spacing.sm,
   },
   typeText: {
     fontSize: 11,
     fontWeight: "600",
+  },
+  pastBadge: {
+    backgroundColor: "#6B7280",
+  },
+  pastBadgeText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#FFFFFF",
+  },
+  pastEventCard: {
+    opacity: 0.8,
+  },
+  searchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: BorderRadius.lg,
+    marginBottom: Spacing.md,
+    gap: Spacing.sm,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    paddingVertical: Spacing.xs,
+  },
+  searchHint: {
+    fontSize: 12,
+    marginBottom: Spacing.md,
+    textAlign: "center",
   },
   detailRow: {
     flexDirection: "row",
