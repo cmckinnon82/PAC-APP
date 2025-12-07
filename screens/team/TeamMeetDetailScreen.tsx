@@ -94,12 +94,19 @@ export default function TeamMeetDetailScreen() {
 
   const { data: eventPhotosData, isLoading: photosLoading } = useQuery({
     queryKey: ["event-photos", eventId],
-    queryFn: () => teamApiClient.getEventPhotos(eventId),
+    queryFn: async () => {
+      const result = await teamApiClient.getEventPhotos(eventId);
+      console.log("[PhotosDebug] Raw API response:", JSON.stringify(result));
+      return result;
+    },
     enabled: !!eventId,
   });
 
   const eventPhotos = Array.isArray(eventPhotosData) ? eventPhotosData : [];
+  console.log("[PhotosDebug] Event photos count:", eventPhotos.length);
+  console.log("[PhotosDebug] Photo statuses:", eventPhotos.map(p => p.status));
   const approvedPhotos = eventPhotos.filter((p) => p.status === "approved");
+  console.log("[PhotosDebug] Approved photos count:", approvedPhotos.length);
 
   const uploadPhotoMutation = useMutation({
     mutationFn: async ({ photoUri, caption }: { photoUri: string; caption?: string }) => {
