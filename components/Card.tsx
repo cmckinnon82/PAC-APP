@@ -55,37 +55,42 @@ export function Card({ children, elevation = 1, onPress, style, noPadding }: Car
   }));
 
   const handlePressIn = () => {
-    if (onPress) {
-      scale.value = withSpring(0.98, springConfig);
-    }
+    scale.value = withSpring(0.98, springConfig);
   };
 
   const handlePressOut = () => {
-    if (onPress) {
-      scale.value = withSpring(1, springConfig);
-    }
+    scale.value = withSpring(1, springConfig);
   };
 
+  const cardStyles = [
+    styles.card,
+    {
+      backgroundColor: cardBackgroundColor,
+    },
+    !isDark && Shadows.card,
+    isDark && styles.darkBorder,
+    noPadding && styles.noPadding,
+    style,
+    animatedStyle,
+  ];
+
+  if (onPress) {
+    return (
+      <AnimatedPressable
+        onPress={onPress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
+        style={cardStyles}
+      >
+        {children}
+      </AnimatedPressable>
+    );
+  }
+
   return (
-    <AnimatedPressable
-      onPress={onPress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      disabled={!onPress}
-      style={[
-        styles.card,
-        {
-          backgroundColor: cardBackgroundColor,
-        },
-        !isDark && Shadows.card,
-        isDark && styles.darkBorder,
-        noPadding && styles.noPadding,
-        style,
-        animatedStyle,
-      ]}
-    >
+    <Animated.View style={cardStyles}>
       {children}
-    </AnimatedPressable>
+    </Animated.View>
   );
 }
 
