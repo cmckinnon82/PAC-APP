@@ -216,8 +216,11 @@ export default function TeamMeetDetailScreen() {
   const rsvpDeadlinePassed = event?.rsvpDeadline ? new Date(event.rsvpDeadline) < new Date() : false;
 
   const handleSelectPhoto = async () => {
+    console.log("[PhotoUpload] handleSelectPhoto called");
     try {
+      console.log("[PhotoUpload] Requesting permission...");
       const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      console.log("[PhotoUpload] Permission result:", permissionResult);
       
       if (!permissionResult.granted) {
         Alert.alert(
@@ -238,12 +241,14 @@ export default function TeamMeetDetailScreen() {
         return;
       }
 
+      console.log("[PhotoUpload] Launching image picker...");
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         quality: 0.8,
         base64: false,
       });
+      console.log("[PhotoUpload] Picker result:", result.canceled ? "canceled" : "selected");
 
       if (result.canceled) {
         return;
@@ -251,6 +256,8 @@ export default function TeamMeetDetailScreen() {
       
       if (result.assets[0]) {
         const asset = result.assets[0];
+        console.log("[PhotoUpload] Asset URI:", asset.uri);
+        console.log("[PhotoUpload] Asset file size:", asset.fileSize);
         const captionToSend = photoCaption.trim() || undefined;
         
         const fileSizeBytes = asset.fileSize || 0;
@@ -263,16 +270,22 @@ export default function TeamMeetDetailScreen() {
 
         setIsUploadingPhoto(true);
         try {
+          console.log("[PhotoUpload] Starting upload mutation...");
           await uploadPhotoMutation.mutateAsync({
             photoUri: asset.uri,
             caption: captionToSend,
           });
+          console.log("[PhotoUpload] Upload successful!");
           setPhotoCaption("");
+        } catch (uploadError) {
+          console.log("[PhotoUpload] Upload error:", uploadError);
+          throw uploadError;
         } finally {
           setIsUploadingPhoto(false);
         }
       }
     } catch (error) {
+      console.log("[PhotoUpload] Error:", error);
       setIsUploadingPhoto(false);
       Alert.alert("Error", "Failed to select photo. Please try again.");
     }
