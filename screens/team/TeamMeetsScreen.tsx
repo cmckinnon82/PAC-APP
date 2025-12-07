@@ -51,14 +51,14 @@ export default function TeamMeetsScreen() {
   };
 
   const navigateToEventDetail = (eventId: number) => {
-    const stackNav = navigation.getParent()?.getParent()?.getParent();
+    const stackNav = navigation.getParent()?.getParent();
     if (stackNav) {
       stackNav.navigate("TeamMeetDetail" as any, { eventId });
     }
   };
 
   const navigateToScores = (eventId: number) => {
-    const stackNav = navigation.getParent()?.getParent()?.getParent();
+    const stackNav = navigation.getParent()?.getParent();
     if (stackNav) {
       stackNav.navigate("TeamMeetScores" as any, { eventId });
     }

@@ -121,14 +121,14 @@ export default function TeamHomeScreen() {
   const upcomingEvents = events?.slice(0, 5) || [];
 
   const navigateToMeetDetail = (eventId: number) => {
-    const stackNav = navigation.getParent()?.getParent()?.getParent();
+    const stackNav = navigation.getParent()?.getParent();
     if (stackNav) {
       stackNav.navigate("TeamMeetDetail" as any, { eventId });
     }
   };
 
   const navigateToAnnouncement = (announcementId: number) => {
-    const stackNav = navigation.getParent()?.getParent()?.getParent();
+    const stackNav = navigation.getParent()?.getParent();
     if (stackNav) {
       stackNav.navigate("TeamAnnouncementDetail" as any, { announcementId });
     }
