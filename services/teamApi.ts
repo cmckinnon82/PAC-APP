@@ -130,6 +130,8 @@ class TeamApiClient {
 
     console.log(`[TeamAPI] ${fetchOptions?.method || "GET"} ${url}`);
     console.log(`[TeamAPI] API Key present: ${!!this.apiKey}`);
+    console.log(`[TeamAPI] Token present: ${!!this.token}`);
+    console.log(`[TeamAPI] Headers:`, JSON.stringify(headers));
 
     try {
       const response = await fetch(url, {
