@@ -486,7 +486,12 @@ class TeamApiClient {
   }
 
   async getEventPhotos(eventId: number): Promise<EventPhoto[]> {
-    return this.fetch<EventPhoto[]>(`/events/${eventId}/photos`);
+    const result = await this.fetch<EventPhoto[] | { photos: EventPhoto[] }>(`/events/${eventId}/photos`);
+    console.log("[TeamAPI] getEventPhotos raw result:", JSON.stringify(result));
+    if (result && typeof result === "object" && "photos" in result) {
+      return result.photos;
+    }
+    return result as EventPhoto[];
   }
 
   async uploadEventPhoto(
