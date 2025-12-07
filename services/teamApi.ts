@@ -25,7 +25,9 @@ import type {
   NotificationPreferences,
   AthleteRsvp,
   EventPhoto,
+  EventPhotosResponse,
   UploadPhotoResponse,
+  DeletePhotoResponse,
 } from "@/types/teamApi";
 
 const TEAM_API_BASE_URL = "https://pioneerathleticcenter.com/api/team-app";
@@ -490,13 +492,16 @@ class TeamApiClient {
     });
   }
 
-  async getEventPhotos(eventId: number): Promise<EventPhoto[]> {
-    const result = await this.fetch<EventPhoto[] | { photos: EventPhoto[] }>(`/events/${eventId}/photos`);
+  async getEventPhotos(eventId: number, options?: { limit?: number; cursor?: number }): Promise<EventPhotosResponse> {
+    const params = new URLSearchParams();
+    if (options?.limit) params.append("limit", options.limit.toString());
+    if (options?.cursor) params.append("cursor", options.cursor.toString());
+    const queryString = params.toString();
+    const endpoint = `/events/${eventId}/photos${queryString ? `?${queryString}` : ""}`;
+    
+    const result = await this.fetch<EventPhotosResponse>(endpoint);
     console.log("[TeamAPI] getEventPhotos raw result:", JSON.stringify(result));
-    if (result && typeof result === "object" && "photos" in result) {
-      return result.photos;
-    }
-    return result as EventPhoto[];
+    return result;
   }
 
   async uploadEventPhoto(
@@ -524,6 +529,9 @@ class TeamApiClient {
     if (caption) {
       formData.append("caption", caption);
     }
+
+    const uploadSource = Platform.OS === "ios" ? "mobile_ios" : Platform.OS === "android" ? "mobile_android" : "mobile_web";
+    formData.append("uploadSource", uploadSource);
 
     const url = `${this.baseUrl}/events/${eventId}/photos`;
     console.log("[PhotoUpload] Sending to URL:", url);
@@ -561,8 +569,8 @@ class TeamApiClient {
     }
   }
 
-  async deleteEventPhoto(eventId: number, photoId: number): Promise<{ success: boolean }> {
-    return this.fetch<{ success: boolean }>(`/events/${eventId}/photos/${photoId}`, {
+  async deleteEventPhoto(eventId: number, photoId: number): Promise<DeletePhotoResponse> {
+    return this.fetch<DeletePhotoResponse>(`/events/${eventId}/photos/${photoId}`, {
       method: "DELETE",
     });
   }

@@ -305,21 +305,36 @@ export type PhotoStatus = "pending" | "approved" | "rejected";
 export interface EventPhoto {
   id: number;
   eventId: number;
-  memberId: number;
-  memberName: string;
-  photoUrl: string;
+  cloudinaryPublicId?: string;
+  originalUrl: string;
   thumbnailUrl?: string;
+  width?: number;
+  height?: number;
+  bytes?: number;
   caption?: string;
   status: PhotoStatus;
+  uploadedByMemberId: number;
+  uploaderName: string;
+  isOwner: boolean;
   createdAt: string;
-  approvedAt?: string;
-  approvedBy?: number;
+}
+
+export interface EventPhotosResponse {
+  photos: EventPhoto[];
+  nextCursor?: number;
 }
 
 export interface UploadPhotoResponse {
-  success: boolean;
-  photo: EventPhoto;
+  id: number;
+  eventId: number;
+  originalUrl: string;
+  thumbnailUrl?: string;
+  status: PhotoStatus;
   message?: string;
+}
+
+export interface DeletePhotoResponse {
+  success: boolean;
 }
 
 export interface TeamApiError {
